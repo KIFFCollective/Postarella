@@ -13,6 +13,7 @@ maintainer says "get started on M0", read `docs/roadmap/v1.md` and begin there.
 - `docs/DECISIONS.md`: one entry per non-obvious choice, newest at the bottom.
 - `docs/TODO.md`: open work, flagged [Operator] (needs the maintainer) or [Agent].
 - `docs/REFERENCES.md`: docs, sources, and upstream issues behind the spec.
+- `docs/UI-LIBRARIES.md`: shortlist of Svelte UI libraries, in case the dashboard needs one.
 
 ## Session rules
 

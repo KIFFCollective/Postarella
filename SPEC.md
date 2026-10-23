@@ -74,7 +74,7 @@ Cheese words are for humans. Code uses plain names.
 | App framework | Void (native Void app, Cloudflare Workers target) | https://void.cloud/guide/ . New framework, pin versions. VERIFY license compatibility with AGPL |
 | Package manager | npm | Simplest for newcomers. Exact versions pinned (no `^` or `~`) |
 | Toolchain | Vite+ (`vite-plus`, `vp` CLI): Vite, Vitest, Oxlint, Oxfmt | https://viteplus.dev/guide/ . Void's default build tool. `vp check` runs format, lint, and type checks. VERIFY Svelte support in Oxlint and Oxfmt |
-| Type checking | TypeScript + `svelte-check` | |
+| Type checking | TypeScript 7 via `vp check` (`.ts` only) | `svelte-check` dropped for now: it does not support TypeScript 7. `.svelte` files are not type-checked yet; revisit later |
 | Validation | `zod` | Required by the MCP SDK; reuse it for env, forms, and tool inputs |
 | Dates | `Temporal` (native in Workers if available) | VERIFY runtime support. Reported Aug 2026 incident: native Temporal shipped with a clock stuck at epoch 0. Add a test that `Temporal.Now` is sane |
 | IDs | UUID v7 (time-sortable) | Workers only has `crypto.randomUUID()` (v4). Ask before choosing a package versus a small tested function |

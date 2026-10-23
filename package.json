@@ -1,0 +1,39 @@
+{
+  "name": "postarella",
+  "version": "0.0.0",
+  "private": true,
+  "description": "A tiny, self-hosted cross-posting router with an MCP server.",
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "scripts": {
+    "dev": "vp dev",
+    "build": "vp build",
+    "preview": "vp preview",
+    "check": "vp check && svelte-check --tsconfig ./tsconfig.json",
+    "fix": "vp check --fix",
+    "test": "vp test run",
+    "db:generate": "void db generate",
+    "deploy": "void deploy",
+    "postinstall": "void prepare"
+  },
+  "dependencies": {
+    "@better-auth/cimd": "1.7.12",
+    "@better-auth/mcp": "1.7.12",
+    "@modelcontextprotocol/server": "2.3.1",
+    "better-auth": "1.7.12",
+    "hono": "4.13.13",
+    "svelte": "5.57.2",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@void/svelte": "1.2.1",
+    "svelte-check": "4.7.7",
+    "typescript": "6.0.3",
+    "vite": "npm:@voidzero-dev/vite-plus-core@1.4.0",
+    "vite-plus": "1.4.0",
+    "void": "1.2.1"
+  },
+  "overrides": {
+    "vite": "npm:@voidzero-dev/vite-plus-core@1.4.0"
+  }
+}

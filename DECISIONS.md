@@ -15,3 +15,8 @@ One short entry per non-obvious choice. Newest at the bottom.
   owner through.
 - 2026-10-23: Native Void app with `@void/svelte`, not SvelteKit, because Void-managed
   auth is not available in framework mode (void.cloud/guide/app-types).
+- 2026-10-23: Toolchain is Vite+ (Vitest, Oxlint, Oxfmt via `vp`), because it is Void's
+  default and one tool replaces several. Types: TypeScript + `svelte-check`.
+  Validation: `zod`. Dates: `Temporal`. IDs: UUID v7.
+- 2026-10-23: Maintainer flagged X as the trickiest network; M3 starts with a provider
+  review before any code.

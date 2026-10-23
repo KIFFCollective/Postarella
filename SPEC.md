@@ -72,6 +72,11 @@ Cheese words are for humans. Code uses plain names.
 |---|---|---|
 | App framework | Void (native Void app, Cloudflare Workers target) | https://void.cloud/guide/ . New framework, pin versions. VERIFY license compatibility with AGPL |
 | Package manager | npm | Simplest for newcomers. Exact versions pinned (no `^` or `~`) |
+| Toolchain | Vite+ (`vite-plus`, `vp` CLI): Vite, Vitest, Oxlint, Oxfmt | https://viteplus.dev/guide/ . Void's default build tool. `vp check` runs format, lint, and type checks. VERIFY Svelte support in Oxlint and Oxfmt |
+| Type checking | TypeScript + `svelte-check` | |
+| Validation | `zod` | Required by the MCP SDK; reuse it for env, forms, and tool inputs |
+| Dates | `Temporal` (native in Workers if available) | VERIFY runtime support. Reported Aug 2026 incident: native Temporal shipped with a clock stuck at epoch 0. Add a test that `Temporal.Now` is sane |
+| IDs | UUID v7 (time-sortable) | Workers only has `crypto.randomUUID()` (v4). Ask before choosing a package versus a small tested function |
 | UI | Svelte via Void pages routing (`@void/svelte`, `voidSvelte()` Vite plugin) | Must be a native Void app, not SvelteKit: Void-managed auth is not supported in framework mode. Void docs show no Svelte page examples; VERIFY Svelte version and file names from the scaffold |
 | Server routes | Void `routes/` (Hono underneath) | Handlers may return a raw `Response`. Dot folders are ignored except `.well-known` |
 | Database | D1 + Drizzle via `void/db` | Migrations via `void db generate`, committed |
@@ -269,6 +274,10 @@ Facts below are from research on 2026-10-22 and 23. VERIFY each against official
 - Media is uploaded first, then attached. Alt text is supported.
 
 **X**
+- MAINTAINER NOTE: X is trickier than the other networks. Before M3 starts, review
+  the X provider thoroughly: Better Auth's Twitter/X provider (scopes, PKCE, refresh,
+  `media.write`), the generic OAuth fallback, X developer app setup, and current pricing
+  and rate limits. Report findings before writing the adapter.
 - Pay-per-use API. Reported: $0.015 per plain post, $0.20 per post containing a URL.
   VERIFY on docs.x.com. README must warn that link-heavy posts cost much more.
 - No scheduling endpoint, so scheduling is entirely this app's job.

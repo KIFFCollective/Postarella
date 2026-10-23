@@ -16,6 +16,7 @@ Files: this spec is the stable contract. Work is split into sessions:
 - `CLAUDE.md`: working agreement for every session
 - `DECISIONS.md`: running log of choices
 - `LICENSE.md`: AGPL-3.0 license text
+- `REFERENCES.md`: docs and sources behind this spec
 
 Versioning: Postarella follows Semantic Versioning (https://semver.org). The first
 release (end of v1, M6) is `0.1.0`. Until `1.0.0`, minor versions may break things.

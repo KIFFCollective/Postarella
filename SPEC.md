@@ -83,7 +83,7 @@ Cheese words are for humans. Code uses plain names.
 | Database | D1 + Drizzle via `void/db` | Migrations via `void db generate`, committed |
 | Auth | Better Auth, configured by Void (`auth.ts`, `defineAuth`) | Native Void apps only. Spread `defaults` explicitly (no deep merge). Plugin tables must appear in `void db generate` output. VERIFY: Void docs do not mention plugins |
 | MCP transport | Stateless route using the official MCP TypeScript SDK v2 (`@modelcontextprotocol/server`, `createMcpHandler`) | No Durable Objects, no `McpAgent` in v1 |
-| MCP auth | Better Auth `mcp()` plugin (`@better-auth/mcp`) + `jwt()` + `cimd()` (`@better-auth/cimd`) | `mcp()` is itself the OAuth provider; do not also add `oauthProvider()`. Plugin versions must match the Better Auth version Void bundles. VERIFY that version at install |
+| MCP auth | Better Auth `mcp()` plugin (`@better-auth/mcp`) + `jwt()`, clients register via DCR | `mcp()` is itself the OAuth provider; do not also add `oauthProvider()`. Plugin versions must match the Better Auth version Void bundles (1.7.12 at M0). CIMD deferred to research item R1 |
 | Files | R2 via `void/storage` | Staged media |
 | Scheduling | Void `crons/` | `export const cron = "..."` + `defineScheduled` |
 | Queues | Void `queues/` | v2 only. Void configures no dead-letter queue |
@@ -154,14 +154,20 @@ SPEC.md  CLAUDE.md  DECISIONS.md  README.md  LICENSE.md
 
 ### 7.2 MCP clients (Claude and others)
 - Postarella acts as an OAuth 2.1 authorization server and as the protected resource,
-  using Better Auth's `mcp()` plugin with `jwt()` and `cimd()`. (Draft v0.2 said
-  `mcp()` was deprecated; Better Auth 1.7 docs say the opposite. It is the recommended
-  plugin for MCP servers and is not labelled beta.)
-- Client identity: Client ID Metadata Documents (CIMD) first. Claude supports CIMD and
-  uses it when the authorization server metadata advertises
-  `client_id_metadata_document_supported` and `none` in
-  `token_endpoint_auth_methods_supported`. Dynamic client registration (DCR) is off by
-  default in `mcp()`; enable it only if M0 shows a client needs it.
+  using Better Auth's `mcp()` plugin with `jwt()`. (Draft v0.2 said `mcp()` was
+  deprecated; Better Auth 1.7 docs say the opposite. It is the recommended plugin for
+  MCP servers and is not labelled beta.)
+- Client identity, for now: Dynamic Client Registration (DCR), open to unauthenticated
+  callers (`allowDynamicClientRegistration` and
+  `allowUnauthenticatedClientRegistration`). Postarella makes no outbound fetch to
+  register a client. Cost: anyone can add rows to the OAuth client table (rate limited);
+  nobody gets a token without the owner signing in and approving consent.
+- Client identity, later: Client ID Metadata Documents (CIMD, `@better-auth/cimd`).
+  The MCP 2026-07-28 revision prefers CIMD and deprecates DCR. CIMD makes the server
+  fetch a URL a client hands it, so it needs an SSRF-safe fetcher. Better Auth only
+  ships a Node fetcher (DNS pinning via `node:dns`, `node:net`, `node:https`) whose
+  guarantees do not hold on Workers. Research item R1 (roadmap, before M4) decides how
+  to do this; it may become its own project.
 - Discovery: Better Auth serves RFC 8414 authorization server metadata and RFC 9728
   protected resource metadata itself, at locations derived from the issuer (Void mounts
   auth at `/api/auth`). VERIFY in M0 that the URLs Claude requests actually reach the

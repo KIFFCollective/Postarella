@@ -17,7 +17,6 @@
     "postinstall": "void prepare"
   },
   "dependencies": {
-    "@better-auth/cimd": "1.7.12",
     "@better-auth/mcp": "1.7.12",
     "@modelcontextprotocol/server": "2.3.1",
     "better-auth": "1.7.12",

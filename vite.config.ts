@@ -15,6 +15,8 @@ const isUnitTest = process.env.VITEST === "true";
  * This adds an exact-match alias. It has to come from a plugin listed after Void's:
  * Vite puts aliases from later plugins first, and the first matching alias wins.
  * Remove once Void matches its alias exactly.
+ * Upstream: https://github.com/voidzero-dev/void/issues/565 (open as of 2026-10-23;
+ * the issue suggests this same workaround).
  */
 function betterAuthClientPluginsAlias(): Plugin {
   return {

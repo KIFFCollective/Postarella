@@ -23,6 +23,9 @@ npm run check      # format, lint, and type checks (Vite+)
 npm test           # unit tests
 ```
 
+After editing `auth.ts` or a file it imports, restart `npm run dev`: Void 1.2.1 keeps
+the first version it loaded ([void#550](https://github.com/voidzero-dev/void/issues/550)).
+
 Open http://localhost:5173 and create the owner account. The first account is the
 owner, and sign-up closes after that.
 

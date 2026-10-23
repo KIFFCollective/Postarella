@@ -50,9 +50,20 @@ One short entry per non-obvious choice. Newest at the bottom.
   because `void db generate` loads `auth.ts` with Node, which needs them.
 - 2026-10-23: Workaround in `vite.config.ts` for a Void 1.2.1 dev bug: its prefix alias
   for `better-auth/client` breaks `better-auth/client/plugins`. An exact alias from a
-  later plugin wins. Production builds are unaffected. Report upstream.
+  later plugin wins. Production builds are unaffected. Upstream: voidzero-dev/void#565
+  (open). It also explains the SSR `No such module "workers/runner-worker/file:…"`
+  error seen during M0, which was this bug and not a Windows path problem.
 - 2026-10-23: Unit tests run without the Void plugins (they start a second dev server
   under Vitest). End-to-end checks use `scripts/smoke-mcp-oauth.ts` against a running
   server, never in CI.
+- 2026-10-23: Void issue review. Known upstream:
+  - void#565 (open): the `better-auth/client` alias bug above.
+  - void#550 / PR void#554 (open): in dev, Void caches `auth.ts` and the files it
+    imports (`server/owner.ts`, `server/mcp-resource.ts`). Restart `npm run dev` after
+    editing them until #554 ships.
+  - PR void#508 (merged before 1.2.1): `routes/.well-known/` routes are discovered.
+    Our discovery route relies on it.
+    No issue yet for: a public accessor for the Better Auth instance (`__voidAuth`), or
+    Vitest failing when `voidPlugin()` is loaded. Candidates to file.
 - 2026-10-23: Temporal check deferred to M1, where dates are first used. Worker
   `compatibility_date` is the scaffold's 2026-02-24.

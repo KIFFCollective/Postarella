@@ -14,10 +14,12 @@
     "test": "vp test run",
     "db:generate": "void db generate",
     "deploy": "void deploy",
-    "postinstall": "void prepare"
+    "postinstall": "void prepare",
+    "smoke:mcp": "node scripts/smoke-mcp-oauth.ts"
   },
   "dependencies": {
     "@better-auth/mcp": "1.7.12",
+    "@better-auth/oauth-provider": "1.7.12",
     "@modelcontextprotocol/server": "2.3.1",
     "better-auth": "1.7.12",
     "hono": "4.13.13",

@@ -11,6 +11,7 @@ Status: draft v0.3 (docs checked against Void and Better Auth 1.7 docs on 2026-1
 Audience: Claude Code (implementer) and the maintainer (reviewer, decision maker)
 
 Files: this spec is the stable contract. Work is split into sessions:
+
 - `docs/roadmap/v1.md`: milestones M0 to M6 (the first release)
 - `docs/roadmap/v2.md`: outbox with Cloudflare Queues, image optimization, extras
 - `CLAUDE.md`: working agreement for every session
@@ -25,13 +26,13 @@ release (end of v1, M6) is `0.1.0`. Until `1.0.0`, minor versions may break thin
 
 Cheese words are for humans. Code uses plain names.
 
-| Word | Meaning | Code name |
-|---|---|---|
-| Wheel | A post, before it is divided | `posts` |
-| Slice | One post going to one network | `deliveries` |
-| Board | The queue and history view | `/` page |
-| Cellar | The media library | `media` |
-| Cheese Knife | The foundation milestone (M0): proves the stack can cut | M0 |
+| Word         | Meaning                                                 | Code name    |
+| ------------ | ------------------------------------------------------- | ------------ |
+| Wheel        | A post, before it is divided                            | `posts`      |
+| Slice        | One post going to one network                           | `deliveries` |
+| Board        | The queue and history view                              | `/` page     |
+| Cellar       | The media library                                       | `media`      |
+| Cheese Knife | The foundation milestone (M0): proves the stack can cut | M0           |
 
 ## 2. Goals
 
@@ -69,27 +70,27 @@ Cheese words are for humans. Code uses plain names.
 
 ## 5. Stack
 
-| Concern | Choice | Notes |
-|---|---|---|
-| App framework | Void (native Void app, Cloudflare Workers target) | https://void.cloud/guide/ . New framework, pin versions. VERIFY license compatibility with AGPL |
-| Package manager | npm | Simplest for newcomers. Exact versions pinned (no `^` or `~`) |
-| Toolchain | Vite+ (`vite-plus`, `vp` CLI): Vite, Vitest, Oxlint, Oxfmt | https://viteplus.dev/guide/ . Void's default build tool. `vp check` runs format, lint, and type checks. VERIFY Svelte support in Oxlint and Oxfmt |
-| Type checking | TypeScript 7 via `vp check` (`.ts` only) | `svelte-check` dropped for now: it does not support TypeScript 7. `.svelte` files are not type-checked yet; revisit later |
-| Validation | `zod` | Required by the MCP SDK; reuse it for env, forms, and tool inputs |
-| Dates | `Temporal` (native in Workers if available) | VERIFY runtime support. Reported Aug 2026 incident: native Temporal shipped with a clock stuck at epoch 0. Add a test that `Temporal.Now` is sane |
-| IDs | UUID v7 (time-sortable) | Workers only has `crypto.randomUUID()` (v4). Ask before choosing a package versus a small tested function |
-| UI | Svelte via Void pages routing (`@void/svelte`, `voidSvelte()` Vite plugin) | Must be a native Void app, not SvelteKit: Void-managed auth is not supported in framework mode. Void docs show no Svelte page examples; VERIFY Svelte version and file names from the scaffold |
-| Server routes | Void `routes/` (Hono underneath) | Handlers may return a raw `Response`. Dot folders are ignored except `.well-known` |
-| Database | D1 + Drizzle via `void/db` | Migrations via `void db generate`, committed |
-| Auth | Better Auth, configured by Void (`auth.ts`, `defineAuth`) | Native Void apps only. Spread `defaults` explicitly (no deep merge). Plugin tables must appear in `void db generate` output. VERIFY: Void docs do not mention plugins |
-| MCP transport | Stateless route using the official MCP TypeScript SDK v2 (`@modelcontextprotocol/server`, `createMcpHandler`) | No Durable Objects, no `McpAgent` in v1 |
-| MCP auth | Better Auth `mcp()` plugin (`@better-auth/mcp`) + `jwt()`, clients register via DCR | `mcp()` is itself the OAuth provider; do not also add `oauthProvider()`. Plugin versions must match the Better Auth version Void bundles (1.7.12 at M0). CIMD deferred to research item R1 |
-| Files | R2 via `void/storage` | Staged media |
-| Scheduling | Void `crons/` | `export const cron = "..."` + `defineScheduled` |
-| Queues | Void `queues/` | v2 only. Void configures no dead-letter queue |
-| Images | Cloudflare Images transformations | v2 only |
-| Secrets | `env.ts` + `void secret put` | `BETTER_AUTH_SECRET` is created by Void on deploy |
-| Deploy | `void deploy` to the owner's Cloudflare account | Commit `void.lock.json` |
+| Concern         | Choice                                                                                                        | Notes                                                                                                                                                                                          |
+| --------------- | ------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| App framework   | Void (native Void app, Cloudflare Workers target)                                                             | https://void.cloud/guide/ . New framework, pin versions. VERIFY license compatibility with AGPL                                                                                                |
+| Package manager | npm                                                                                                           | Simplest for newcomers. Exact versions pinned (no `^` or `~`)                                                                                                                                  |
+| Toolchain       | Vite+ (`vite-plus`, `vp` CLI): Vite, Vitest, Oxlint, Oxfmt                                                    | https://viteplus.dev/guide/ . Void's default build tool. `vp check` runs format, lint, and type checks. VERIFY Svelte support in Oxlint and Oxfmt                                              |
+| Type checking   | TypeScript 7 via `vp check` (`.ts` only)                                                                      | `svelte-check` dropped for now: it does not support TypeScript 7. `.svelte` files are not type-checked yet; revisit later                                                                      |
+| Validation      | `zod`                                                                                                         | Required by the MCP SDK; reuse it for env, forms, and tool inputs                                                                                                                              |
+| Dates           | `Temporal` (native in Workers if available)                                                                   | VERIFY runtime support. Reported Aug 2026 incident: native Temporal shipped with a clock stuck at epoch 0. Add a test that `Temporal.Now` is sane                                              |
+| IDs             | UUID v7 (time-sortable)                                                                                       | Workers only has `crypto.randomUUID()` (v4). Ask before choosing a package versus a small tested function                                                                                      |
+| UI              | Svelte via Void pages routing (`@void/svelte`, `voidSvelte()` Vite plugin)                                    | Must be a native Void app, not SvelteKit: Void-managed auth is not supported in framework mode. Void docs show no Svelte page examples; VERIFY Svelte version and file names from the scaffold |
+| Server routes   | Void `routes/` (Hono underneath)                                                                              | Handlers may return a raw `Response`. Dot folders are ignored except `.well-known`                                                                                                             |
+| Database        | D1 + Drizzle via `void/db`                                                                                    | Migrations via `void db generate`, committed                                                                                                                                                   |
+| Auth            | Better Auth, configured by Void (`auth.ts`, `defineAuth`)                                                     | Native Void apps only. Spread `defaults` explicitly (no deep merge). Plugin tables must appear in `void db generate` output. VERIFY: Void docs do not mention plugins                          |
+| MCP transport   | Stateless route using the official MCP TypeScript SDK v2 (`@modelcontextprotocol/server`, `createMcpHandler`) | No Durable Objects, no `McpAgent` in v1                                                                                                                                                        |
+| MCP auth        | Better Auth `mcp()` plugin (`@better-auth/mcp`) + `jwt()`, clients register via DCR                           | `mcp()` is itself the OAuth provider; do not also add `oauthProvider()`. Plugin versions must match the Better Auth version Void bundles (1.7.12 at M0). CIMD deferred to research item R1     |
+| Files           | R2 via `void/storage`                                                                                         | Staged media                                                                                                                                                                                   |
+| Scheduling      | Void `crons/`                                                                                                 | `export const cron = "..."` + `defineScheduled`                                                                                                                                                |
+| Queues          | Void `queues/`                                                                                                | v2 only. Void configures no dead-letter queue                                                                                                                                                  |
+| Images          | Cloudflare Images transformations                                                                             | v2 only                                                                                                                                                                                        |
+| Secrets         | `env.ts` + `void secret put`                                                                                  | `BETTER_AUTH_SECRET` is created by Void on deploy                                                                                                                                              |
+| Deploy          | `void deploy` to the owner's Cloudflare account                                                               | Commit `void.lock.json`                                                                                                                                                                        |
 
 ## 6. Architecture
 
@@ -139,6 +140,7 @@ SPEC.md  CLAUDE.md  DECISIONS.md  README.md  LICENSE.md
 ## 7. Auth and credentials
 
 ### 7.1 Who can do what
+
 - Single owner. The first account created becomes the owner. After that, sign-up is
   closed. Claude Code must make this airtight and add a test.
 - Mechanism (checked in Better Auth docs): a `databaseHooks.user.create.before` hook
@@ -153,6 +155,7 @@ SPEC.md  CLAUDE.md  DECISIONS.md  README.md  LICENSE.md
   count; consider it in M0 if cheap.
 
 ### 7.2 MCP clients (Claude and others)
+
 - Postarella acts as an OAuth 2.1 authorization server and as the protected resource,
   using Better Auth's `mcp()` plugin with `jwt()`. (Draft v0.2 said `mcp()` was
   deprecated; Better Auth 1.7 docs say the opposite. It is the recommended plugin for
@@ -168,10 +171,12 @@ SPEC.md  CLAUDE.md  DECISIONS.md  README.md  LICENSE.md
   ships a Node fetcher (DNS pinning via `node:dns`, `node:net`, `node:https`) whose
   guarantees do not hold on Workers. Research item R1 (roadmap, before M4) decides how
   to do this; it may become its own project.
-- Discovery: Better Auth serves RFC 8414 authorization server metadata and RFC 9728
-  protected resource metadata itself, at locations derived from the issuer (Void mounts
-  auth at `/api/auth`). VERIFY in M0 that the URLs Claude requests actually reach the
-  auth handler; mount the helper routes under `routes/.well-known/` only if they do not.
+- Discovery (checked in M0): Better Auth builds RFC 8414 authorization server metadata
+  and RFC 9728 protected resource metadata itself, but Void only forwards `/api/auth/*`
+  to it. `routes/.well-known/[...path].ts` passes the root discovery URLs through. The
+  issuer is `<origin>/api/auth`, so the metadata lives at
+  `/.well-known/oauth-authorization-server/api/auth`; the resource metadata is at
+  `/.well-known/oauth-protected-resource/mcp`.
 - `/mcp` is wrapped with `requireMcpAuth`, which returns `401` with a
   `WWW-Authenticate` pointer to the resource metadata. Claude needs that `401`.
 - The consent screen is a Svelte page (`consentPage` option). Only the owner can
@@ -182,17 +187,19 @@ SPEC.md  CLAUDE.md  DECISIONS.md  README.md  LICENSE.md
   it as the lesser option. Do not build it unless M0 shows the primary path is blocked.
 
 ### 7.3 Network credentials (the "setup flows")
+
 Better Auth does not cover every network. Use it where it fits, and a plain encrypted
 form where it does not.
 
-| Network | Connection method | Stored where |
-|---|---|---|
-| X | OAuth 2.0 with PKCE via Better Auth account linking. Scopes: `tweet.read tweet.write users.read media.write offline.access`. Access tokens last about 2 hours, so refresh is required | Better Auth `account` table |
-| YouTube | Google provider via `linkSocial` with scope `youtube.upload`, `accessType: "offline"`, `prompt: "select_account consent"` so a refresh token is always issued | Better Auth `account` table |
-| Bluesky | Form: handle + app password | `connections`, AES-GCM encrypted |
-| Mastodon | Form: instance URL + access token | `connections`, AES-GCM encrypted |
+| Network  | Connection method                                                                                                                                                                     | Stored where                     |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
+| X        | OAuth 2.0 with PKCE via Better Auth account linking. Scopes: `tweet.read tweet.write users.read media.write offline.access`. Access tokens last about 2 hours, so refresh is required | Better Auth `account` table      |
+| YouTube  | Google provider via `linkSocial` with scope `youtube.upload`, `accessType: "offline"`, `prompt: "select_account consent"` so a refresh token is always issued                         | Better Auth `account` table      |
+| Bluesky  | Form: handle + app password                                                                                                                                                           | `connections`, AES-GCM encrypted |
+| Mastodon | Form: instance URL + access token                                                                                                                                                     | `connections`, AES-GCM encrypted |
 
 Rules:
+
 - Better Auth has a built-in Twitter/X provider (docs: authentication/twitter). VERIFY
   in M3 that its scopes are configurable; if not, use the generic OAuth plugin.
 - Better Auth can encrypt stored OAuth tokens: `account.encryptOAuthTokens` (default
@@ -210,13 +217,13 @@ Rules:
 
 Drizzle schema in `db/schema.ts`. Better Auth tables are generated by Void.
 
-| Table | Key columns |
-|---|---|
-| `posts` | id, body, media_ids (JSON), created_at |
-| `deliveries` | id, post_id, network, body_override, scheduled_at (UTC ISO), status, attempts, remote_id, remote_url, error, claimed_at, updated_at |
-| `connections` | network (primary key), encrypted_credentials, label, status, updated_at (Bluesky and Mastodon only) |
-| `media` | id, r2_key, mime, bytes, alt_text, created_at |
-| `settings` | key, value (timezone, default networks) |
+| Table         | Key columns                                                                                                                         |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `posts`       | id, body, media_ids (JSON), created_at                                                                                              |
+| `deliveries`  | id, post_id, network, body_override, scheduled_at (UTC ISO), status, attempts, remote_id, remote_url, error, claimed_at, updated_at |
+| `connections` | network (primary key), encrypted_credentials, label, status, updated_at (Bluesky and Mastodon only)                                 |
+| `media`       | id, r2_key, mime, bytes, alt_text, created_at                                                                                       |
+| `settings`    | key, value (timezone, default networks)                                                                                             |
 
 Indexes: `deliveries(status, scheduled_at)`.
 All timestamps UTC. `schedule_post` rejects any time without an explicit offset, so a
@@ -232,6 +239,7 @@ pending --cancel--> canceled
 ```
 
 Rules:
+
 - Claim with one conditional update:
   `UPDATE deliveries SET status='sending', claimed_at=? WHERE id=? AND status='pending'`.
   Proceed only if exactly one row changed. This stops double posting if runs overlap.
@@ -253,7 +261,10 @@ export interface PublishJob {
   text: string;
   media: { bytes: ReadableStream; mime: string; altText?: string }[];
 }
-export interface PublishResult { remoteId: string; url: string }
+export interface PublishResult {
+  remoteId: string;
+  url: string;
+}
 
 export interface Adapter {
   network: "bluesky" | "mastodon" | "x" | "youtube";
@@ -270,17 +281,20 @@ returns a clear error, and never truncates silently.
 Facts below are from research on 2026-10-22 and 23. VERIFY each against official docs.
 
 **Bluesky**
+
 - App password, create a session, create a record. VERIFY endpoints.
 - Links and mentions need manually built "facets" (byte offsets in UTF-8) to be
   clickable. Text limit is by graphemes. VERIFY the number.
 - Images are uploaded as blobs first, then referenced.
 
 **Mastodon**
+
 - Access token on the user's instance. Post via the statuses endpoint. VERIFY.
 - Character limit is per instance. Read it from the instance. Never hardcode 500.
 - Media is uploaded first, then attached. Alt text is supported.
 
 **X**
+
 - MAINTAINER NOTE: X is trickier than the other networks. Before M3 starts, review
   the X provider thoroughly: Better Auth's Twitter/X provider (scopes, PKCE, refresh,
   `media.write`), the generic OAuth fallback, X developer app setup, and current pricing
@@ -294,6 +308,7 @@ Facts below are from research on 2026-10-22 and 23. VERIFY each against official
   15 minutes per user. VERIFY.
 
 **YouTube** (highest risk, built last)
+
 - Uploads from an unaudited API project created after 28 July 2020 are forced to private.
   The Google Cloud project must pass the YouTube API compliance audit. Document loudly.
 - An OAuth app in Testing mode has refresh tokens that expire after 7 days. For personal
@@ -306,17 +321,18 @@ Facts below are from research on 2026-10-22 and 23. VERIFY each against official
 
 ## 12. MCP surface
 
-| Tool | Purpose |
-|---|---|
-| `list_connections` | Which networks are connected and healthy |
-| `upload_media` | Stage a file from a public URL into R2, return a media id |
-| `schedule_post` | Create a wheel and one slice per network. Args: text, networks, optional `scheduled_at` with offset (default: next dispatch), optional per-network text, optional media ids |
-| `list_queue` | Upcoming and recent slices with status |
-| `get_post` | One wheel with per-network status, errors, URLs |
-| `cancel_post` | Cancel pending slices |
-| `retry_failed` | Move failed slices back to pending |
+| Tool               | Purpose                                                                                                                                                                     |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `list_connections` | Which networks are connected and healthy                                                                                                                                    |
+| `upload_media`     | Stage a file from a public URL into R2, return a media id                                                                                                                   |
+| `schedule_post`    | Create a wheel and one slice per network. Args: text, networks, optional `scheduled_at` with offset (default: next dispatch), optional per-network text, optional media ids |
+| `list_queue`       | Upcoming and recent slices with status                                                                                                                                      |
+| `get_post`         | One wheel with per-network status, errors, URLs                                                                                                                             |
+| `cancel_post`      | Cancel pending slices                                                                                                                                                       |
+| `retry_failed`     | Move failed slices back to pending                                                                                                                                          |
 
 Rules:
+
 - No `publish_now` in v1. A near-future `schedule_post` leaves a window to cancel.
 - Tool results never echo credentials or raw upstream error bodies.
 - `upload_media` fetches arbitrary URLs. Require https, cap size, check content type,

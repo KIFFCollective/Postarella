@@ -1,0 +1,13 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1792745947291,
+      "tag": "20261023085907_ambiguous_the_hunter",
+      "breakpoints": true
+    }
+  ]
+}

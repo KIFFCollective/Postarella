@@ -7,9 +7,8 @@ One short entry per non-obvious choice. Newest at the bottom.
   pinned to exact versions, upgraded deliberately with an entry here. Package manager: npm.
 - 2026-10-23: MCP auth uses Better Auth's `mcp()` plugin with `jwt()`, not
   `oauthProvider()`. Spec v0.2 called `mcp()` deprecated; Better Auth 1.7 docs
-  (better-auth.com/docs/plugins/mcp) recommend it for MCP servers. CIMD first, DCR only
-  as an opt-in fallback, because the MCP 2026-07-28 revision deprecates DCR and Claude
-  supports CIMD.
+  (better-auth.com/docs/plugins/mcp) recommend it for MCP servers. (Client
+  registration: see the DCR entry below.)
 - 2026-10-23: Owner-only sign-up uses a `databaseHooks.user.create.before` hook, not
   `disableSignUp`, because the hook also covers social sign-in and still lets the first
   owner through.
@@ -28,3 +27,32 @@ One short entry per non-obvious choice. Newest at the bottom.
   `@better-auth/cimd` removed until then.
 - 2026-10-23: MCP handler uses `createMcpHandler`'s default `legacy: 'stateless'`, not
   the docs' `'reject'`, so clients still on the 2025 protocol can connect.
+- 2026-10-23: Pinned at M0: void 1.2.1, @void/svelte 1.2.1, svelte 5.57.2, vite-plus
+  1.4.0, typescript 7.0.2, better-auth 1.7.12 (+ @better-auth/mcp and
+  @better-auth/oauth-provider 1.7.12), @modelcontextprotocol/server 2.3.1, zod 4.6.7,
+  hono 4.13.13. All MIT or Apache-2.0 (AGPL compatible). `.npmrc` sets `save-exact`.
+- 2026-10-23: `@better-auth/oauth-provider` is a direct dependency because the dashboard
+  imports its client plugin (it carries the signed OAuth query through sign-in and
+  consent). Same version as `mcp()` uses.
+- 2026-10-23: Routes reach the Better Auth instance through `c.get("__voidAuth")`, an
+  undocumented Void 1.2.1 internal, wrapped in `server/void-auth.ts` only. Needed by
+  `requireMcpAuth` and the discovery route. Ask Void for a public accessor; recheck on
+  every Void upgrade.
+- 2026-10-23: Void only forwards `/api/auth/*` to Better Auth, so
+  `routes/.well-known/[...path].ts` passes the OAuth discovery URLs through. The issuer
+  is `<origin>/api/auth`; metadata is at `/.well-known/oauth-authorization-server/api/auth`.
+- 2026-10-23: The MCP resource URL (token audience) is derived from the request origin,
+  so local dev and each deploy work without configuration.
+- 2026-10-23: Owner-only rule is "count users, then insert", not atomic. Two sign-ups
+  racing on a brand new deploy could both pass. Accepted: the window only exists before
+  the owner signs up, right after deploy. Flagged in `server/owner.ts`.
+- 2026-10-23: Local imports use explicit `.ts` extensions (`allowImportingTsExtensions`),
+  because `void db generate` loads `auth.ts` with Node, which needs them.
+- 2026-10-23: Workaround in `vite.config.ts` for a Void 1.2.1 dev bug: its prefix alias
+  for `better-auth/client` breaks `better-auth/client/plugins`. An exact alias from a
+  later plugin wins. Production builds are unaffected. Report upstream.
+- 2026-10-23: Unit tests run without the Void plugins (they start a second dev server
+  under Vitest). End-to-end checks use `scripts/smoke-mcp-oauth.ts` against a running
+  server, never in CI.
+- 2026-10-23: Temporal check deferred to M1, where dates are first used. Worker
+  `compatibility_date` is the scaffold's 2026-02-24.

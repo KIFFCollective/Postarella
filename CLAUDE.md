@@ -6,6 +6,7 @@ Milestone names: M0 is called "the Cheese Knife" (the foundation spike). If the
 maintainer says "get started on M0", read `docs/roadmap/v1.md` and begin there.
 
 ## Session rules
+
 - One milestone per session. Do not build ahead.
 - Before writing code, restate the plan in under 10 lines and list the VERIFY items
   you will check. Wait for a go-ahead if a decision from SPEC section 17 is involved.
@@ -16,6 +17,7 @@ maintainer says "get started on M0", read `docs/roadmap/v1.md` and begin there.
   stop and ask.
 
 ## Style
+
 - Simple and readable beats clever and fast. Code should read like a good tutorial:
   small functions, clear names, comments that explain why. No jokes in comments.
 - Cheese theming lives in dashboard copy and docs only. Code uses plain names.
@@ -25,8 +27,10 @@ maintainer says "get started on M0", read `docs/roadmap/v1.md` and begin there.
   reply. Never silently pick either side. No lock-free or clever concurrency.
 
 ## Safety
+
 - Never commit credentials. Never log tokens. Never echo secrets in tool results.
 
 ## End of session
+
 - Update `DECISIONS.md` (one short entry per non-obvious choice) and tick the milestone
   checklist. Summarize what is done, what is blocked, and what you recommend next.

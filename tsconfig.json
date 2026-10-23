@@ -7,9 +7,9 @@
     "strict": true,
     "esModuleInterop": true,
     "skipLibCheck": true,
-    "types": [
-      "void/env"
-    ]
+    "types": ["void/env"],
+    "allowImportingTsExtensions": true,
+    "noEmit": true
   },
   "include": [
     "src",
@@ -18,6 +18,11 @@
     "middleware",
     "crons",
     "queues",
-    "db"
+    "db",
+    "server",
+    "test",
+    "auth.ts",
+    "client",
+    "scripts"
   ]
 }

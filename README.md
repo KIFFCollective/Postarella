@@ -6,10 +6,42 @@ A tiny, self-hosted cross-posting router for your own Cloudflare account. An AI 
 (like Claude) posts through an MCP server, and a small dashboard handles setup and shows
 the queue. Free software under AGPL-3.0-or-later.
 
-**Status:** planning. Nothing is built yet. The first milestone is the Cheese Knife (M0),
-a foundation spike that proves the stack works.
+**Status:** early. The Cheese Knife (M0) is in progress: owner sign-in, an OAuth-protected
+MCP endpoint, and one tool (`list_connections`, which has no networks to list yet).
+Nothing posts anywhere yet.
 
 Networks planned, in order: Bluesky, Mastodon, X, YouTube.
+
+## Run it locally
+
+Needs Node.js 23 or newer.
+
+```sh
+npm install
+npm run dev        # http://localhost:5173 (local D1 database, migrations applied)
+npm run check      # format, lint, and type checks (Vite+)
+npm test           # unit tests
+```
+
+Open http://localhost:5173 and create the owner account. The first account is the
+owner, and sign-up closes after that.
+
+To try the whole Claude-style OAuth flow against a running server:
+
+```sh
+POSTARELLA_EMAIL=you@example.com POSTARELLA_PASSWORD=... npm run smoke:mcp -- http://localhost:5173
+```
+
+## Deploy
+
+```sh
+npx void connect --platform cloudflare   # opens your browser to sign in to Cloudflare
+npx void deploy                          # builds, creates D1, applies migrations, deploys
+```
+
+Right after the first deploy, open your deployed URL and create the owner account.
+Until you do, anyone who finds the URL could claim it. Then add `<your URL>/mcp` to
+Claude as a custom connector.
 
 ## Where to start
 

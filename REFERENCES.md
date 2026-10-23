@@ -6,6 +6,7 @@ before relying on any fact here: these projects move fast.
 Last reviewed: 2026-10-23.
 
 ## Void
+
 - Guide (index): https://void.cloud/guide/
 - Quickstart: https://void.cloud/guide/quickstart
 - App types (native Void app vs meta framework): https://void.cloud/guide/app-types
@@ -14,6 +15,7 @@ Last reviewed: 2026-10-23.
 - Server routing (`routes/`, `.well-known`, middleware): https://void.cloud/guide/server-routing
 
 ## Better Auth (docs for v1.7)
+
 - Docs index for LLMs: https://better-auth.com/llms.txt and https://better-auth.com/docs/llms.txt
 - MCP plugin (`mcp()`, `requireMcpAuth`, CIMD): https://better-auth.com/docs/plugins/mcp
 - OAuth provider plugin (DCR options, metadata, token verification): https://better-auth.com/docs/plugins/oauth-provider
@@ -30,17 +32,21 @@ Last reviewed: 2026-10-23.
 - Rate limit: https://better-auth.com/docs/concepts/rate-limit
 
 ## Claude and MCP
+
 - Claude connector authentication (CIMD, DCR): https://www.claude.com/docs/connectors/building/authentication
 - Claude connector compatibility notes (third party): https://zuplo.com/learn/mcp/compatibility/clients/claude-connectors
 
 ## Toolchain
+
 - Vite+ guide: https://viteplus.dev/guide/
 
 ## Cloudflare Workers
+
 - Node.js compatibility: https://developers.cloudflare.com/workers/platform/nodejs-compatibility/
 - Native Temporal incident, Aug 2026 (third-party mirrors, unconfirmed by Cloudflare):
   https://isdown.app/status/cloudflare-workers/incidents/633013-cloudflare-workers-runtime-api-issues
   and https://pulsetic.com/status/cloudflare/incidents/6138/
 
 ## Standards
+
 - Semantic Versioning: https://semver.org

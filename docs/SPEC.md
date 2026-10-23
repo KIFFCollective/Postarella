@@ -14,10 +14,11 @@ Files: this spec is the stable contract. Work is split into sessions:
 
 - `docs/roadmap/v1.md`: milestones M0 to M6 (the first release)
 - `docs/roadmap/v2.md`: outbox with Cloudflare Queues, image optimization, extras
-- `CLAUDE.md`: working agreement for every session
-- `DECISIONS.md`: running log of choices
+- `AGENTS.md`: working agreement for every session
+- `docs/DECISIONS.md`: running log of choices
 - `LICENSE.md`: AGPL-3.0 license text
-- `REFERENCES.md`: docs and sources behind this spec
+- `docs/REFERENCES.md`: docs and sources behind this spec
+- `docs/TODO.md`: open work flagged [Operator] or [Agent]
 
 Versioning: Postarella follows Semantic Versioning (https://semver.org). The first
 release (end of v1, M6) is `0.1.0`. Until `1.0.0`, minor versions may break things.
@@ -133,8 +134,9 @@ server/
   crypto.ts              AES-GCM for manually entered credentials
   limits.ts              per-network text and media rules
 test/
+docs/                    SPEC.md, DECISIONS.md, TODO.md, REFERENCES.md
 docs/roadmap/            v1.md, v2.md
-SPEC.md  CLAUDE.md  DECISIONS.md  README.md  LICENSE.md
+README.md  AGENTS.md  LICENSE.md
 ```
 
 ## 7. Auth and credentials
@@ -389,5 +391,5 @@ layer does not also expose.
    `encryptOAuthTokens` makes it cheap. Recommendation: yes, from M3.
 4. Decided 2026-10-23: Postarella uses Semantic Versioning, first release `0.1.0`.
    Dependencies are pinned to exact versions with npm and upgraded deliberately, one
-   `DECISIONS.md` entry per upgrade.
+   `docs/DECISIONS.md` entry per upgrade.
 5. Is a hosted demo worth the effort? (Default: no.)

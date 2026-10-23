@@ -48,13 +48,15 @@ Claude as a custom connector.
 
 ## Where to start
 
-- `SPEC.md`: the stable contract (goals, stack, architecture, data model).
+- `docs/SPEC.md`: the stable contract (goals, stack, architecture, data model).
 - `docs/roadmap/v1.md`: first release, split into session-sized milestones.
 - `docs/roadmap/v2.md`: outbox with Cloudflare Queues, image optimization, extras.
-- `CLAUDE.md`: the working agreement for AI coding sessions.
+- `docs/DECISIONS.md`: why things are the way they are.
+- `docs/TODO.md`: open work, flagged for the maintainer (Operator) or a coding agent.
+- `AGENTS.md`: the working agreement for AI coding sessions.
 
 Starting a session: open the repo in Claude Code and say
-"Get started on M0" (it will read `CLAUDE.md`, `SPEC.md`, and the v1 roadmap first).
+"Get started on M0" (it will read `AGENTS.md`, `docs/SPEC.md`, and the v1 roadmap first).
 
 ## License
 

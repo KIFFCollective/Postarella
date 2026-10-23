@@ -1,6 +1,6 @@
 # References
 
-Sources consulted while writing and correcting `SPEC.md`. Check the official docs again
+Sources consulted while writing and correcting `docs/SPEC.md`. Check the official docs again
 before relying on any fact here: these projects move fast.
 
 Last reviewed: 2026-10-23.
@@ -16,7 +16,7 @@ Last reviewed: 2026-10-23.
 
 ## Void issues that affect Postarella
 
-Reviewed 2026-10-23. See `DECISIONS.md` for what we do about each.
+Reviewed 2026-10-23. See `docs/DECISIONS.md` for what we do about each.
 
 - #565 (open) `better-auth/client/plugins` fails to resolve in dev (prefix alias): https://github.com/voidzero-dev/void/issues/565
 - #550 (open) auth config regeneration in dev can reuse a cached config: https://github.com/voidzero-dev/void/issues/550

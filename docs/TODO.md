@@ -5,7 +5,7 @@ Open work that is not a roadmap checklist item. Each item names who needs to act
 - **[Operator]**: needs the maintainer (a decision, an account login, or a real-world check).
 - **[Agent]**: Claude Code can do it in a session once it is approved or scheduled.
 
-Move an item to `DECISIONS.md` when it is decided, or delete it when it is done.
+Move an item to `docs/DECISIONS.md` when it is decided, or delete it when it is done.
 
 ---
 
@@ -28,7 +28,7 @@ M0 code was finished and verified locally on 2026-10-23. The last two roadmap bo
 - [ ] **[Operator]** In Claude, add `https://<your-url>/mcp` as a custom connector, approve
       the consent screen, and ask it to call `list_connections`. This is M0's definition
       of done.
-- [ ] **[Agent]** After the Operator reports back: record the outcome in `DECISIONS.md`
+- [ ] **[Agent]** After the Operator reports back: record the outcome in `docs/DECISIONS.md`
       and tick the last two M0 boxes in `docs/roadmap/v1.md`. If Claude could not connect,
       stop and propose the bearer token fallback (SPEC 7.2) instead.
 
@@ -51,7 +51,7 @@ M0 code was finished and verified locally on 2026-10-23. The last two roadmap bo
       plugin alias). Remove once Void fixes it.
 - [ ] **[Operator]** `auth.ts`: open Dynamic Client Registration (anyone can register an
       OAuth client; nobody gets a token without owner consent).
-- [ ] **[Operator]** `DECISIONS.md`: one entry per non-obvious M0 choice.
+- [ ] **[Operator]** `docs/DECISIONS.md`: one entry per non-obvious M0 choice.
 
 ---
 

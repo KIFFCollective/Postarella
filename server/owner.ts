@@ -6,7 +6,7 @@
 // see zero users. The window exists only before the owner account exists, and the
 // owner creates it by hand right after deploying. Closing it fully would need a
 // database constraint that Better Auth's user table does not have. Flagged in
-// DECISIONS.md.
+// docs/DECISIONS.md.
 
 import { APIError } from "better-auth/api";
 

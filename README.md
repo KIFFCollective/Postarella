@@ -24,5 +24,5 @@ Starting a session: open the repo in Claude Code and say
 ## License
 
 AGPL-3.0-or-later. Personal deployments are unaffected. If you run a modified version as
-a public service, you must publish your changes. The full license text lands with the
-open source readiness milestone (M6) unless a `LICENSE` file is already present.
+a public service, you must publish your changes. The full license text is in
+`LICENSE.md`.

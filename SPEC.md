@@ -7,14 +7,18 @@ an MCP server so an AI client can post for you, and ships a small dashboard for 
 and for watching the queue. Free software (AGPL-3.0-or-later), built to cost close to
 nothing to run.
 
-Status: draft v0.2
+Status: draft v0.3 (docs checked against Void and Better Auth 1.7 docs on 2026-10-23)
 Audience: Claude Code (implementer) and the maintainer (reviewer, decision maker)
 
 Files: this spec is the stable contract. Work is split into sessions:
 - `docs/roadmap/v1.md`: milestones M0 to M6 (the first release)
 - `docs/roadmap/v2.md`: outbox with Cloudflare Queues, image optimization, extras
 - `CLAUDE.md`: working agreement for every session
-- `DECISIONS.md`: running log of choices (create in M0)
+- `DECISIONS.md`: running log of choices
+- `LICENSE.md`: AGPL-3.0 license text
+
+Versioning: Postarella follows Semantic Versioning (https://semver.org). The first
+release (end of v1, M6) is `0.1.0`. Until `1.0.0`, minor versions may break things.
 
 ## 1. Vocabulary (dashboard and docs only)
 
@@ -67,12 +71,13 @@ Cheese words are for humans. Code uses plain names.
 | Concern | Choice | Notes |
 |---|---|---|
 | App framework | Void (native Void app, Cloudflare Workers target) | https://void.cloud/guide/ . New framework, pin versions. VERIFY license compatibility with AGPL |
-| UI | Svelte via Void pages routing | VERIFY Void's Svelte conventions and Svelte version |
-| Server routes | Void `routes/` (Hono underneath) | Handlers may return a raw `Response`; `.well-known` paths are routable |
+| Package manager | npm | Simplest for newcomers. Exact versions pinned (no `^` or `~`) |
+| UI | Svelte via Void pages routing (`@void/svelte`, `voidSvelte()` Vite plugin) | Must be a native Void app, not SvelteKit: Void-managed auth is not supported in framework mode. Void docs show no Svelte page examples; VERIFY Svelte version and file names from the scaffold |
+| Server routes | Void `routes/` (Hono underneath) | Handlers may return a raw `Response`. Dot folders are ignored except `.well-known` |
 | Database | D1 + Drizzle via `void/db` | Migrations via `void db generate`, committed |
-| Auth | Better Auth, configured by Void (`auth.ts`) | Native Void apps only. Includes Better Auth plugin tables in migrations |
-| MCP transport | Stateless Streamable HTTP route using the official MCP TypeScript SDK | VERIFY package name and web-standard transport. No Durable Objects, no `McpAgent` in v1 |
-| MCP auth | Better Auth OAuth 2.1 provider plugin (+ JWT plugin) | Legacy `mcp()` plugin is deprecated. VERIFY which Better Auth version Void bundles |
+| Auth | Better Auth, configured by Void (`auth.ts`, `defineAuth`) | Native Void apps only. Spread `defaults` explicitly (no deep merge). Plugin tables must appear in `void db generate` output. VERIFY: Void docs do not mention plugins |
+| MCP transport | Stateless route using the official MCP TypeScript SDK v2 (`@modelcontextprotocol/server`, `createMcpHandler`) | No Durable Objects, no `McpAgent` in v1 |
+| MCP auth | Better Auth `mcp()` plugin (`@better-auth/mcp`) + `jwt()` + `cimd()` (`@better-auth/cimd`) | `mcp()` is itself the OAuth provider; do not also add `oauthProvider()`. Plugin versions must match the Better Auth version Void bundles. VERIFY that version at install |
 | Files | R2 via `void/storage` | Staged media |
 | Scheduling | Void `crons/` | `export const cron = "..."` + `defineScheduled` |
 | Queues | Void `queues/` | v2 only. Void configures no dead-letter queue |
@@ -110,7 +115,7 @@ auth.ts                  Better Auth customization (plugins, owner-only rules)
 db/schema.ts             Drizzle schema (app tables; auth tables come from Void)
 routes/
   mcp.ts                 the MCP endpoint
-  .well-known/           OAuth discovery metadata (names per MCP spec)
+  .well-known/           only if Void does not forward Better Auth's discovery URLs
   api/                   upload, media serving, OAuth link callbacks if needed
 pages/                   Svelte dashboard (file conventions per Void docs)
 crons/dispatch.ts        v1 dispatcher
@@ -122,30 +127,45 @@ server/
   limits.ts              per-network text and media rules
 test/
 docs/roadmap/            v1.md, v2.md
-SPEC.md  CLAUDE.md  DECISIONS.md  README.md  LICENSE
+SPEC.md  CLAUDE.md  DECISIONS.md  README.md  LICENSE.md
 ```
 
 ## 7. Auth and credentials
 
 ### 7.1 Who can do what
 - Single owner. The first account created becomes the owner. After that, sign-up is
-  closed. Claude Code must make this airtight and add a test. VERIFY the right Better
-  Auth mechanism (option or hook) rather than guessing option names.
-- Linked-provider flows (X, Google) must not be usable to create new users.
-- Auth endpoints keep Void's default per-IP rate limits (reported: 3 sign-in attempts
-  per 10 seconds). Do not weaken them.
+  closed. Claude Code must make this airtight and add a test.
+- Mechanism (checked in Better Auth docs): a `databaseHooks.user.create.before` hook
+  that throws `APIError` when any user already exists. A database hook covers every
+  path that creates a user (email sign-up and social sign-in), unlike
+  `emailAndPassword.disableSignUp`, which cannot allow the first owner through.
+- Linked-provider flows (X, Google) must not be usable to create new users. The hook
+  above covers this; also set `disableImplicitSignUp` on those providers.
+- Auth endpoints keep Void's default rate limits (Better Auth default: 3 sign-in
+  attempts per 10 seconds per client IP). Do not weaken them. Note: the default memory
+  store counts per Worker instance. `rateLimit: { storage: 'database' }` shares the
+  count; consider it in M0 if cheap.
 
 ### 7.2 MCP clients (Claude and others)
-- Postarella acts as an OAuth 2.1 authorization server using Better Auth's OAuth
-  provider plugin (plus its JWT plugin), and as the protected resource.
-- Serve RFC 8414 authorization server metadata and RFC 9728 protected resource
-  metadata under `/.well-known/`. VERIFY exact paths and what Better Auth serves itself.
-- The consent screen is a Svelte page. Only the owner can approve.
-- Claude must be able to register as a client (dynamic client registration or client ID
-  metadata documents). VERIFY this is supported by the chosen plugin version. M0 is not
-  done until a real Claude connection succeeds.
-- Do not use Better Auth's beta MCP package without maintainer approval.
-- Fallback if the OAuth provider path is blocked: a long random bearer token stored as
+- Postarella acts as an OAuth 2.1 authorization server and as the protected resource,
+  using Better Auth's `mcp()` plugin with `jwt()` and `cimd()`. (Draft v0.2 said
+  `mcp()` was deprecated; Better Auth 1.7 docs say the opposite. It is the recommended
+  plugin for MCP servers and is not labelled beta.)
+- Client identity: Client ID Metadata Documents (CIMD) first. Claude supports CIMD and
+  uses it when the authorization server metadata advertises
+  `client_id_metadata_document_supported` and `none` in
+  `token_endpoint_auth_methods_supported`. Dynamic client registration (DCR) is off by
+  default in `mcp()`; enable it only if M0 shows a client needs it.
+- Discovery: Better Auth serves RFC 8414 authorization server metadata and RFC 9728
+  protected resource metadata itself, at locations derived from the issuer (Void mounts
+  auth at `/api/auth`). VERIFY in M0 that the URLs Claude requests actually reach the
+  auth handler; mount the helper routes under `routes/.well-known/` only if they do not.
+- `/mcp` is wrapped with `requireMcpAuth`, which returns `401` with a
+  `WWW-Authenticate` pointer to the resource metadata. Claude needs that `401`.
+- The consent screen is a Svelte page (`consentPage` option). Only the owner can
+  approve, and only the owner can sign in, so this follows from 7.1.
+- M0 is not done until a real Claude connection succeeds.
+- Fallback if the OAuth path is blocked: a long random bearer token stored as
   a Worker secret, for clients that accept a static header (Claude Code does). Document
   it as the lesser option. Do not build it unless M0 shows the primary path is blocked.
 
@@ -161,10 +181,10 @@ form where it does not.
 | Mastodon | Form: instance URL + access token | `connections`, AES-GCM encrypted |
 
 Rules:
-- VERIFY Better Auth has a built-in X provider and that its scopes are configurable.
-  If not, use its generic OAuth plugin.
-- VERIFY whether Better Auth can encrypt stored OAuth tokens at rest. If not, either add
-  encryption ourselves or document that tokens sit in D1 unencrypted. Ask the maintainer.
+- Better Auth has a built-in Twitter/X provider (docs: authentication/twitter). VERIFY
+  in M3 that its scopes are configurable; if not, use the generic OAuth plugin.
+- Better Auth can encrypt stored OAuth tokens: `account.encryptOAuthTokens` (default
+  `false`). Plan: turn it on when X is added (M3). See open decision 3.
 - Always read tokens through Better Auth's `getAccessToken` so refresh is handled once.
 - FLAG: Better Auth is built for sign-in. Using it as a token vault for outbound
   posting is a stretch, but it removes a lot of custom OAuth code. Revisit if it fights us.
@@ -321,10 +341,11 @@ layer does not also expose.
 
 ## 16. License and open source
 
-- AGPL-3.0-or-later. Add `LICENSE`, SPDX identifiers in source headers, and note in the
+- AGPL-3.0-or-later. `LICENSE.md` is in the repo. Add SPDX identifiers in source headers, and note in the
   README what AGPL means in plain words: personal deploys are unaffected, anyone running
   a modified public service must publish their changes.
-- VERIFY every dependency's license is AGPL compatible (Void, Better Auth, MCP SDK).
+- VERIFY every dependency's license is AGPL compatible (Void, `@void/svelte`, Better
+  Auth and its `@better-auth/*` plugins, MCP SDK, zod).
 - Never commit credentials. Scan git history before the first public push.
 - Name: Postarella is a working title. Check GitHub, npm, and domain availability.
 
@@ -332,6 +353,9 @@ layer does not also expose.
 
 1. Confirm the name (one search found no collisions; that is not a clearance).
 2. Make X optional at deploy time so users can skip pay-per-use setup?
-3. Is encrypting stored OAuth tokens required for v1, or is documenting the risk enough?
-4. Pin Void and Better Auth versions at M0 and decide an upgrade policy.
+3. Is encrypting stored OAuth tokens required for v1? Better Auth's built-in
+   `encryptOAuthTokens` makes it cheap. Recommendation: yes, from M3.
+4. Decided 2026-10-23: Postarella uses Semantic Versioning, first release `0.1.0`.
+   Dependencies are pinned to exact versions with npm and upgraded deliberately, one
+   `DECISIONS.md` entry per upgrade.
 5. Is a hosted demo worth the effort? (Default: no.)

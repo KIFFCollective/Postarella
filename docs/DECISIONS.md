@@ -84,3 +84,6 @@ One short entry per non-obvious choice. Newest at the bottom.
   1.4.0. Better Auth stays at 1.7.12 (Void needs ^1.7.11; 1.7.15 exists, not taken
   here). Checked: `vp check`, `vp test`, `vp build`, and dev-server requests for the
   pages, discovery URLs, JWKS, the 401 from `/mcp`, and the OAuth provider client module.
+- 2026-11-01: Added `.gitattributes` (`* text=auto eol=lf`) and `.editorconfig` (UTF-8, LF,
+  two-space indent). Git for Windows sets `core.autocrlf=true`, which checked files out
+  with CRLF, and `vp check` then failed on formatting. The repo already stored LF.

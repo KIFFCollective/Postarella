@@ -16,12 +16,12 @@ M0 code was finished and verified locally on 2026-10-23. The last two roadmap bo
 
 ### Deploy and connect
 
-- [ ] **[Operator]** Sign in to Cloudflare: `npx void connect --platform cloudflare`.
-- [ ] **[Operator]** Deploy: `npx void deploy`. This creates D1, applies migrations, and
+- [X] **[Operator]** Sign in to Cloudflare: `npx void connect --platform cloudflare`.
+- [X] **[Operator]** Deploy: `npx void deploy`. This creates D1, applies migrations, and
       deploys the Worker.
-- [ ] **[Operator]** Straight after the first deploy, open the deployed URL and create the
+- [X] **[Operator]** Straight after the first deploy, open the deployed URL and create the
       owner account. Until then, anyone who finds the URL could claim it.
-- [ ] **[Operator]** Commit `void.lock.json` if the deploy generates it (Void docs say to).
+- [X] **[Operator]** Commit `void.lock.json` if the deploy generates it (Void docs say to).
 - [ ] **[Operator]** Optional check of the deployed site:
       `POSTARELLA_EMAIL=... POSTARELLA_PASSWORD=... npm run smoke:mcp -- https://<your-url>`.
       Each run registers one extra OAuth client.

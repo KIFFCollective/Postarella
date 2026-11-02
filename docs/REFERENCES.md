@@ -22,6 +22,7 @@ Reviewed 2026-11-01 (first review 2026-10-23). See `docs/DECISIONS.md` for what 
 - #550 (closed, fixed in Void 1.3.0) auth config regeneration in dev can reuse a cached config: https://github.com/voidzero-dev/void/issues/550
 - PR #554 (merged, in Void 1.3.0) reload the auth config and its local imports in dev: https://github.com/voidzero-dev/void/pull/554
 - PR #508 (merged) discover routes under `routes/.well-known`: https://github.com/voidzero-dev/void/pull/508
+- #661 (open, filed by us) expose the per-request Better Auth instance to server routes: https://github.com/voidzero-dev/void/issues/661
 
 ## Better Auth (docs for v1.7)
 

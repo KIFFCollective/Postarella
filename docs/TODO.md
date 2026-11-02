@@ -85,8 +85,8 @@ M0 code was finished and verified locally on 2026-10-23. The last two roadmap bo
       tested function (M1).
 - [ ] **[Agent]** Re-enable `.svelte` type checking when `svelte-check` supports
       TypeScript 7.
-- [ ] **[Agent]** Ask Void for a public accessor for the Better Auth instance, so
-      `server/void-auth.ts` can stop reading `__voidAuth`. Still internal in Void 1.4.0.
+- [ ] **[Agent]** Watch void#661 (public accessor for the Better Auth instance). When
+      Void ships one, replace the `__voidAuth` read in `server/void-auth.ts` with it.
 - [ ] **[Agent]** `npm audit` reports 18 findings, all in transitive dependencies
       (undici, esbuild, minimatch, deepmerge and others). Review before M1 ships
       anything that faces the internet beyond M0.

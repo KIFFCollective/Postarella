@@ -77,3 +77,10 @@ One short entry per non-obvious choice. Newest at the bottom.
   would mean replacing `requireMcpAuth` with Better Auth's lower-level verifier.
 - 2026-11-01: M0 done. Deployed to the maintainer's Cloudflare account and connected
   from Claude Code over OAuth; `list_connections` returned an empty list.
+- 2026-11-01: Upgraded void and @void/svelte from 1.2.1 to 1.4.0 (exact pins), before
+  M1. Void 1.3.0 fixed void#565 (Better Auth client alias) and void#550 / PR #554 (stale
+  auth config in dev), so the alias workaround in `vite.config.ts` and the README's
+  "restart dev after editing `auth.ts`" note are gone. `__voidAuth` is unchanged in
+  1.4.0. Better Auth stays at 1.7.12 (Void needs ^1.7.11; 1.7.15 exists, not taken
+  here). Checked: `vp check`, `vp test`, `vp build`, and dev-server requests for the
+  pages, discovery URLs, JWKS, the 401 from `/mcp`, and the OAuth provider client module.

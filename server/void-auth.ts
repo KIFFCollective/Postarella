@@ -5,7 +5,7 @@
 // `getUser`, `getSession`, and `requireAuth`, not the instance.
 //
 // RISK: Void's auth middleware stores the instance on the Hono context under the
-// key "__voidAuth". That key is internal to Void 1.2.1 and undocumented, so a Void
+// key "__voidAuth". That key is internal to Void (checked in 1.2.1 and 1.4.0) and undocumented, so a Void
 // upgrade could rename it. Every use goes through this one function so the failure
 // is loud and the fix is in one place. Recorded in docs/DECISIONS.md. No Void issue asks
 // for a public accessor yet (searched 2026-10-23); worth filing one.

@@ -16,16 +16,16 @@ M0 code was finished and verified locally on 2026-10-23. The last two roadmap bo
 
 ### Deploy and connect
 
-- [X] **[Operator]** Sign in to Cloudflare: `npx void connect --platform cloudflare`.
-- [X] **[Operator]** Deploy: `npx void deploy`. This creates D1, applies migrations, and
+- [x] **[Operator]** Sign in to Cloudflare: `npx void connect --platform cloudflare`.
+- [x] **[Operator]** Deploy: `npx void deploy`. This creates D1, applies migrations, and
       deploys the Worker.
-- [X] **[Operator]** Straight after the first deploy, open the deployed URL and create the
+- [x] **[Operator]** Straight after the first deploy, open the deployed URL and create the
       owner account. Until then, anyone who finds the URL could claim it.
-- [X] **[Operator]** Commit `void.lock.json` if the deploy generates it (Void docs say to).
+- [x] **[Operator]** Commit `void.lock.json` if the deploy generates it (Void docs say to).
 - [ ] **[Operator]** Optional check of the deployed site:
       `POSTARELLA_EMAIL=... POSTARELLA_PASSWORD=... npm run smoke:mcp -- https://<your-url>`.
       Each run registers one extra OAuth client.
-- [X] **[Operator]** Connect Claude to `https://<your-url>/mcp` over OAuth and call
+- [x] **[Operator]** Connect Claude to `https://<your-url>/mcp` over OAuth and call
       `list_connections`. Done 2026-11-01 from Claude Code; it returned
       `{"connections":[]}`. M0's definition of done is met.
 - [ ] **[Operator]** Optional: also add the URL as a custom connector in the claude.ai
@@ -47,8 +47,6 @@ M0 code was finished and verified locally on 2026-10-23. The last two roadmap bo
 - [ ] **[Operator]** `server/owner.ts`: the owner-only rule counts users, then inserts. Two
       sign-ups in the same instant on a brand new deploy could both pass. Accepted because
       the window closes once the owner signs up.
-- [ ] **[Operator]** `vite.config.ts`: dev-only workaround for void#565 (Better Auth client
-      plugin alias). Remove once Void fixes it.
 - [ ] **[Operator]** `auth.ts`: open Dynamic Client Registration (anyone can register an
       OAuth client; nobody gets a token without owner consent).
 - [ ] **[Operator]** `docs/DECISIONS.md`: one entry per non-obvious M0 choice.
@@ -87,8 +85,14 @@ M0 code was finished and verified locally on 2026-10-23. The last two roadmap bo
       tested function (M1).
 - [ ] **[Agent]** Re-enable `.svelte` type checking when `svelte-check` supports
       TypeScript 7.
-- [ ] **[Agent]** Watch void#565 and PR void#554. Remove the alias workaround when #565 is
-      fixed; drop the "restart dev after editing `auth.ts`" note when #554 ships.
+- [ ] **[Agent]** Ask Void for a public accessor for the Better Auth instance, so
+      `server/void-auth.ts` can stop reading `__voidAuth`. Still internal in Void 1.4.0.
+- [ ] **[Agent]** `npm audit` reports 18 findings, all in transitive dependencies
+      (undici, esbuild, minimatch, deepmerge and others). Review before M1 ships
+      anything that faces the internet beyond M0.
+- [ ] **[Agent]** The Void-managed block in `AGENTS.md` still says
+      `injected-by-void-v1.2.1`; `void prepare` on 1.4.0 did not update it. Leave it to
+      Void.
 - [ ] **[Agent]** Research item R1 (safe outbound fetch and CIMD) before M4. See
       `docs/roadmap/v1.md`.
 - [ ] **[Agent]** SPDX license headers in source files (scheduled for M6).

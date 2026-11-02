@@ -29,6 +29,14 @@ export default defineAuth(({ defaults, request }) => ({
     },
   },
 
+  // Keep rate limit counts (sign-in attempts, client registrations) in the database,
+  // so every Worker instance shares one count per client IP. The default keeps a
+  // separate count in each instance's memory. Costs one D1 write per auth request.
+  rateLimit: {
+    ...defaults.rateLimit,
+    storage: "database",
+  },
+
   // The JWT plugin has its own /token route, which clashes with the OAuth token
   // endpoint. Better Auth's OAuth provider docs disable it.
   disabledPaths: ["/token"],

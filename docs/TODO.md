@@ -55,18 +55,16 @@ M0 code was finished and verified locally on 2026-10-23. The last two roadmap bo
 
 ## Decisions wanted before M1: Operator attention
 
-- [ ] **[Operator]** Shared rate limiting. Each Worker instance keeps its own count of
-      sign-in attempts and client registrations today. SPEC 7.1 asked to consider
-      `rateLimit: { storage: 'database' }` in M0 if cheap. Cost: one line, one migration,
-      and a D1 write per auth request (free tier: 100,000 writes per day). Recommendation:
-      turn it on. Then **[Agent]** implements it.
+- [x] **[Operator]** Shared rate limiting. Done 2026-11-02: `auth.ts` sets
+      `rateLimit: { storage: 'database' }`, with migration `20261102053642_melted_namora`
+      (the `rateLimit` table). Void only enables rate limiting on deployed Workers, so it
+      is first exercised after the next deploy.
 - [ ] **[Operator]** CI. The repo is now on GitHub. A small GitHub Actions workflow could run
       `npm run check` and `npm test` on every push. Recommendation: add it. Then
       **[Agent]** writes it.
 - [ ] **[Operator]** File upstream Void issues (no existing issue found on 2026-10-23).
       **[Agent]** can draft them:
-  - A public way to get the Better Auth instance from a route, so `__voidAuth` is not
-    needed.
+  - Done: a public way to get the Better Auth instance from a route, filed as void#661.
   - Vitest fails when `voidPlugin()` is loaded (it starts a second dev server).
 - [ ] **[Operator]** SPEC section 17 open decisions still unanswered:
   - 1: confirm the name (GitHub, npm, and domain checks are M6).

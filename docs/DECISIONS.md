@@ -87,5 +87,11 @@ One short entry per non-obvious choice. Newest at the bottom.
 - 2026-11-01: Added `.gitattributes` (`* text=auto eol=lf`) and `.editorconfig` (UTF-8, LF,
   two-space indent). Git for Windows sets `core.autocrlf=true`, which checked files out
   with CRLF, and `vp check` then failed on formatting. The repo already stored LF.
+- 2026-11-02: Rate limit counts are stored in D1 (`rateLimit: { storage: "database" }`
+  in `auth.ts`), so all Worker instances share one count per client IP. Cost: one D1
+  write per auth request. Better Auth updates the count with conditional writes and a
+  unique key, so concurrent instances don't lose counts. Void turns rate limiting on
+  only for deployed requests that have a Cloudflare client IP, so dev never writes to
+  the table.
 - 2026-11-26: Dropped `Temporal` from the stack; we do not need it. This replaces the
   earlier `Dates: Temporal` choice and the deferred M1 runtime check.

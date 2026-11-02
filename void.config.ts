@@ -4,5 +4,10 @@ import { defineConfig } from "void/config";
 export default defineConfig({
   worker: {
     compatibility_date: "2026-02-24",
+    // The MCP route verifies access tokens by fetching this Worker's own JWKS URL.
+    // Without this flag, Cloudflare routes a Worker's fetch to its own workers.dev
+    // hostname to the (non-existent) origin and it returns 404. With it, the fetch
+    // goes through the public front door and reaches this Worker. See DECISIONS.md.
+    compatibility_flags: ["global_fetch_strictly_public"],
   },
 });

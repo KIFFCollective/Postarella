@@ -25,12 +25,12 @@ M0 code was finished and verified locally on 2026-10-23. The last two roadmap bo
 - [ ] **[Operator]** Optional check of the deployed site:
       `POSTARELLA_EMAIL=... POSTARELLA_PASSWORD=... npm run smoke:mcp -- https://<your-url>`.
       Each run registers one extra OAuth client.
-- [ ] **[Operator]** In Claude, add `https://<your-url>/mcp` as a custom connector, approve
-      the consent screen, and ask it to call `list_connections`. This is M0's definition
-      of done.
-- [ ] **[Agent]** After the Operator reports back: record the outcome in `docs/DECISIONS.md`
-      and tick the last two M0 boxes in `docs/roadmap/v1.md`. If Claude could not connect,
-      stop and propose the bearer token fallback (SPEC 7.2) instead.
+- [X] **[Operator]** Connect Claude to `https://<your-url>/mcp` over OAuth and call
+      `list_connections`. Done 2026-11-01 from Claude Code; it returned
+      `{"connections":[]}`. M0's definition of done is met.
+- [ ] **[Operator]** Optional: also add the URL as a custom connector in the claude.ai
+      app. Claude Code proved the OAuth flow; the claude.ai connector uses the same
+      flow but has not been tried.
 
 ### Not tested yet
 

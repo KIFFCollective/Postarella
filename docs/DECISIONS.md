@@ -67,3 +67,13 @@ One short entry per non-obvious choice. Newest at the bottom.
     Vitest failing when `voidPlugin()` is loaded. Candidates to file.
 - 2026-10-23: Temporal check deferred to M1, where dates are first used. Worker
   `compatibility_date` is the scaffold's 2026-02-24.
+- 2026-11-01: Added the `global_fetch_strictly_public` compatibility flag in
+  `void.config.ts`. `requireMcpAuth` verifies tokens by fetching this Worker's own
+  `/api/auth/jwks` over HTTP. Without the flag, Cloudflare sends a Worker's fetch to its
+  own workers.dev hostname to the origin, which does not exist, so it returned 404
+  ("Jwks failed: Not Found") and the MCP route answered 500. With the flag the fetch
+  goes through the public front door and reaches the Worker. Cloudflare's MCP
+  authorization guide uses the same flag. Rejected: reading the keys in-process, which
+  would mean replacing `requireMcpAuth` with Better Auth's lower-level verifier.
+- 2026-11-01: M0 done. Deployed to the maintainer's Cloudflare account and connected
+  from Claude Code over OAuth; `list_connections` returned an empty list.

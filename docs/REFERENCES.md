@@ -53,9 +53,6 @@ Reviewed 2026-11-01 (first review 2026-10-23). See `docs/DECISIONS.md` for what 
 ## Cloudflare Workers
 
 - Node.js compatibility: https://developers.cloudflare.com/workers/platform/nodejs-compatibility/
-- Native Temporal incident, Aug 2026 (third-party mirrors, unconfirmed by Cloudflare):
-  https://isdown.app/status/cloudflare-workers/incidents/633013-cloudflare-workers-runtime-api-issues
-  and https://pulsetic.com/status/cloudflare/incidents/6138/
 
 ## Standards
 

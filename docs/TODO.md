@@ -79,8 +79,6 @@ M0 code was finished and verified locally on 2026-10-23. The last two roadmap bo
 
 ## Known follow-ups, not yet scheduled
 
-- [ ] **[Agent]** Temporal check in the Workers runtime (deferred from M0 to M1, where dates
-      are first used). Worker `compatibility_date` is the scaffold's 2026-02-24.
 - [ ] **[Agent]** UUID v7: ask the Operator whether to use the `uuid` package or a small
       tested function (M1).
 - [ ] **[Agent]** Re-enable `.svelte` type checking when `svelte-check` supports

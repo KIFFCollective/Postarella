@@ -87,3 +87,5 @@ One short entry per non-obvious choice. Newest at the bottom.
 - 2026-11-01: Added `.gitattributes` (`* text=auto eol=lf`) and `.editorconfig` (UTF-8, LF,
   two-space indent). Git for Windows sets `core.autocrlf=true`, which checked files out
   with CRLF, and `vp check` then failed on formatting. The repo already stored LF.
+- 2026-11-26: Dropped `Temporal` from the stack; we do not need it. This replaces the
+  earlier `Dates: Temporal` choice and the deferred M1 runtime check.

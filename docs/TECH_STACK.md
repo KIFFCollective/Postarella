@@ -4,7 +4,7 @@ A reusable description of the stack, conventions, and working agreement first bu
 Postarella. Copy it into a new project as the starting point, then trim the optional
 modules you do not need.
 
-Last checked: 2026-11-05, against the versions pinned in section 3.
+Last checked: 2026-12-01, against the versions pinned in section 3.
 
 ## 1. How to use this file
 
@@ -36,12 +36,12 @@ Last checked: 2026-11-05, against the versions pinned in section 3.
 | Concern         | Choice                                                       | Pinned at      | Notes                                                                                      |
 | --------------- | ------------------------------------------------------------ | -------------- | ------------------------------------------------------------------------------------------ |
 | Runtime         | Cloudflare Workers                                           | n/a            | Deployed to the owner's own Cloudflare account                                             |
-| App framework   | Void, native app mode (not framework mode)                   | `1.4.0`        | https://void.cloud/guide/ . Version-matched docs in `node_modules/void/docs/`              |
+| App framework   | Void, native app mode (not framework mode)                   | `1.12.2`       | https://void.cloud/guide/ . Version-matched docs in `node_modules/void/docs/`              |
 | Package manager | npm                                                          | n/a            | `.npmrc` sets `save-exact=true`. No `^` or `~`                                             |
-| Toolchain       | Vite+ (`vite-plus`, `vp` CLI): Vite, Vitest, Oxlint, Oxfmt   | `1.4.0`        | `vite` is overridden to `npm:@voidzero-dev/vite-plus-core@1.4.0`                           |
+| Toolchain       | Vite+ (`vite-plus`, `vp` CLI): Vite, Vitest, Oxlint, Oxfmt   | `1.8.0`        | `vite` is overridden to `npm:@voidzero-dev/vite-plus-core@8.3.8001`                        |
 | Language        | TypeScript 7, strict                                         | `7.0.2`        | Type-checked by `vp check` (`.ts` files only, see 9.4)                                     |
 | UI              | Svelte 5 through Void pages (`@void/svelte`, `voidSvelte()`) | `5.57.2`       | Server-rendered loaders and actions first. No React, no UI kits, no client state libraries |
-| Server routes   | Void `routes/` (Hono underneath)                             | hono `4.13.13` | Handlers may return a raw `Response`                                                       |
+| Server routes   | Void `routes/` (Hono underneath)                             | hono `4.13.19` | Handlers may return a raw `Response`                                                       |
 | Validation      | `zod`                                                        | `4.6.7`        | Env, forms, and tool inputs                                                                |
 | Database        | D1 + Drizzle via `void/db`                                   | via Void       | Migrations from `void db generate`, committed                                              |
 | Dates           | `Temporal`                                                   | native         | VERIFY runtime support per project; add a test that `Temporal.Now` is sane                 |
@@ -90,7 +90,7 @@ These are project-independent. Copy them from Postarella and adjust only the mar
 | `.gitattributes` | `* text=auto eol=lf`, binaries marked, lockfile and migration meta generated | nothing                                 |
 | `.gitignore`     | ignores `.void/`, `.wrangler/`, `.void-wrangler.jsonc`, `.env*`, `dist/`     | nothing                                 |
 | `tsconfig.json`  | extends `.void/tsconfig.json`, strict, `allowImportingTsExtensions`          | `include` list                          |
-| `vite.config.ts` | Void plugins off under Vitest, type-aware lint, fmt ignores                  | `fmt.ignorePatterns`                    |
+| `vite.config.ts` | Void plugins, type-aware lint, fmt ignores                                   | `fmt.ignorePatterns`                    |
 | `void.config.ts` | compatibility date and flags                                                 | date; flags only if a module needs them |
 
 `package.json` scripts:
@@ -116,11 +116,8 @@ import { defineConfig } from "vite-plus";
 import { voidPlugin } from "void";
 import { voidSvelte } from "@void/svelte/plugin";
 
-// Loading the Void plugins under Vitest starts a second dev server and fails.
-const isUnitTest = process.env.VITEST === "true";
-
 export default defineConfig({
-  plugins: isUnitTest ? [] : [voidPlugin(), voidSvelte()],
+  plugins: [voidPlugin(), voidSvelte()],
   fmt: { ignorePatterns: ["LICENSE.md", "AGENTS.md", "db/migrations/**", "dist/**"] },
   // `vp check` type-checks .ts files only when both options are on.
   lint: { options: { typeAware: true, typeCheck: true } },
@@ -135,7 +132,7 @@ export default defineConfig({
 - Product theming (names, playful copy) lives in UI copy and docs only. Code uses plain
   names. Keep a vocabulary table in the SPEC mapping theme words to code names.
 - Wrap any use of an undocumented framework internal in one file with a loud error and
-  a comment linking the upstream issue (example: `server/void-auth.ts`).
+  a comment linking the upstream issue.
 - Tests import from `vite-plus/test`. Unit tests cover plain functions; anything needing
   the running app goes in a smoke script under `scripts/`.
 - Tests never call real third-party services by default. Mock `fetch`.
@@ -175,14 +172,14 @@ requests that matter). Remove workarounds the upgrade makes unnecessary.
 - `auth.ts` with `defineAuth`. Native Void apps only. Spread `defaults` explicitly; Void
   does not deep merge.
 - Plugin tables must appear in `void db generate` output.
-- Plugin versions must match the Better Auth version Void bundles (`1.7.12` at
-  Void 1.4.0; Void requires `^1.7.11`).
+- Plugin versions must match the Better Auth version Void bundles (`1.7.29` at
+  Void 1.12.2; Void requires `^1.7.27`).
 - Single-owner apps: a `databaseHooks.user.create.before` hook that throws `APIError`
   once a user exists. It covers every sign-up path. Test it.
 - Rate limits: keep the defaults, and set `rateLimit: { storage: "database" }` so all
   Worker instances share one count. Void only rate limits deployed requests.
-- Routes that need the auth instance itself go through one wrapper around
-  `c.get("__voidAuth")` until Void ships a public accessor (void#661).
+- Routes that need the auth instance itself (MCP helpers, discovery handlers) use
+  `getAuth(c)` from `void/auth` (Void 1.7.0+).
 
 ### 8.2 Remote MCP server
 
@@ -221,7 +218,9 @@ requests that matter). Remove workarounds the upgrade makes unnecessary.
    extensions and `allowImportingTsExtensions`.
 4. **`svelte-check` does not support TypeScript 7.** `.svelte` files are not type-checked.
    Keep logic in `.ts` files so it is checked; revisit when `svelte-check` catches up.
-5. **Vitest fails with the Void plugins loaded.** Skip them when `VITEST === "true"`.
-6. **Undocumented internals** (`__voidAuth`) can change on any Void upgrade. Recheck on
-   every upgrade.
+5. **Node version.** Void 1.12 needs Node 24.22+ or 26.12+; `void prepare` exits on
+   Node 25.9. Use an LTS line locally and in CI.
+6. **Upgrading Void across several minors** can leave `package-lock.json` pinning
+   transitive versions (better-call, vitest) that conflict with the new peers.
+   Regenerate the lockfile and record it in `docs/DECISIONS.md`.
 7. **Deploy problems:** read `void project logs` before guessing.

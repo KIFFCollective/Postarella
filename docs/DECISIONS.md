@@ -103,6 +103,20 @@ One short entry per non-obvious choice. Newest at the bottom.
   check`, `npm test` on every push and pull request, on the latest Node 24. Node 24 is
   the LTS line and satisfies Void 1.12's minimum (24.22), so the workflow does not need
   to change for that upgrade. Smoke tests stay out of CI.
-- 2026-12-01: Void upgrade to 1.12.2 postponed. Void 1.12 requires Node 24.22+ or
-  26.12+, and this machine runs Node 25.9. The Better Auth instance accessor (`getAuth(c)`,
-  void#661) waits for that upgrade.
+- 2026-12-01: Upgraded void and @void/svelte 1.4.0 -> 1.12.2, vite-plus 1.4.0 -> 1.8.0
+  (`vite` override now `@voidzero-dev/vite-plus-core@8.3.8001`), Better Auth and its
+  plugins 1.7.12 -> 1.7.29 (Void needs ^1.7.27), hono 4.13.13 -> 4.13.19 (Void pins
+  `>=4.13.19 <4.13.20`). `package-lock.json` was regenerated from scratch: the old one
+  pinned better-call 1.4.4 and vitest versions that conflict with the new peers. Void
+  1.12 needs Node 24.22+ or 26.12+, so the maintainer moved to Node 26 LTS via nvm and
+  CI uses Node 26.
+  - `server/void-auth.ts` (the `__voidAuth` read) is gone. Routes and pages call
+    `getAuth(c)` from `void/auth` (Void 1.7.0, void#661). `countUsers` moved to
+    `server/user-count.ts`.
+  - The Void plugins load under Vitest again (void#762, Void 1.8.0), so the
+    `VITEST` switch in `vite.config.ts` is gone.
+  - CI needs no `.void/tsconfig.json` placeholder: Void 1.6.1 fixed `void prepare` on
+    fresh clones.
+  - Builds now write to `.cloudflare/`, added to `.gitignore`.
+  - Checked: `vp check`, `vp test`, `vp build`, a fresh clone with `npm ci`, and dev
+    server requests for the pages, discovery URLs, JWKS, and the 401 from `/mcp`.

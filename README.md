@@ -14,7 +14,7 @@ Networks planned, in order: Bluesky, Mastodon, X, YouTube.
 
 ## Run it locally
 
-Needs Node.js 23 or newer.
+Needs Node.js 24.22+ or 26.12+ (an LTS release; Void refuses Node 25).
 
 ```sh
 npm install

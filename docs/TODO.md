@@ -42,8 +42,6 @@ M0 code was finished and verified locally on 2026-10-23. The last two roadmap bo
 
 ### Code to look at during review
 
-- [ ] **[Operator]** `server/void-auth.ts`: reads Void's undocumented `__voidAuth` context
-      key to reach the Better Auth instance. Goes away with the Void upgrade below.
 - [ ] **[Operator]** `server/owner.ts`: the owner-only rule counts users, then inserts. Two
       sign-ups in the same instant on a brand new deploy could both pass. Accepted because
       the window closes once the owner signs up.
@@ -60,14 +58,14 @@ M0 code was finished and verified locally on 2026-10-23. The last two roadmap bo
       (the `rateLimit` table). Redeployed by the maintainer on 2026-12-01.
 - [x] **[Operator]** CI. Approved 2026-12-01. `.github/workflows/ci.yml` runs
       `npm run check` and `npm test` on every push and pull request.
-- [ ] **[Operator]** Upstream Void issues:
-  - Done: a public way to get the Better Auth instance, void#661 (fixed in Void 1.7.0).
-  - Vitest fails when `voidPlugin()` is loaded. Drafted in `docs/ISSUES.md`. Probably
-    fixed by void#762 in 1.8.0, so **[Agent]** re-tests after the Void upgrade before
-    anyone files it.
-- [ ] **[Operator]** Upgrade Node.js on this machine to 24.22+ (LTS) or 26.12+. Void
-      1.12.2 refuses to install on Node 25.9 (`void prepare` exits). This blocks the
-      Void upgrade below.
+- [x] Upstream Void issues: void#661 filed and fixed (`getAuth(c)`); the Vitest issue
+      was fixed upstream by void#762 before it was filed. See `docs/ISSUES.md`.
+- [x] **[Operator]** Node.js upgraded 2026-12-01: nvm (in `~/.nvm`, bash) with Node
+      26.14.0 LTS as the default. The old system Node 25.9 in `C:\Program Files
+odejs`
+      is still installed and wins on PATH in shells that do not load nvm.
+- [ ] **[Operator]** Redeploy after the Void 1.12.2 upgrade (`npx void deploy`), then
+      check `npx void project logs` and that Claude can still call `list_connections`.
 - [ ] **[Operator]** SPEC section 17 open decisions still unanswered (2 and 3 decided
       2026-12-01):
   - 1: confirm the name (GitHub, npm, and domain checks are M6).
@@ -81,21 +79,13 @@ M0 code was finished and verified locally on 2026-10-23. The last two roadmap bo
       needs IDs.
 - [ ] **[Agent]** Re-enable `.svelte` type checking when `svelte-check` supports
       TypeScript 7.
-- [ ] **[Agent]** Upgrade Void from 1.4.0 to 1.12.2 once Node is upgraded. Then replace
-      the `__voidAuth` read in `server/void-auth.ts` with `getAuth(c)` from `void/auth`
-      (added in 1.7.0 for void#661), drop the `isUnitTest` switch in `vite.config.ts` if
-      void#762 fixed it, remove the `.void/tsconfig.json` placeholder step in
-      `.github/workflows/ci.yml` (fresh clones fail `void prepare` on 1.4.0; fixed in
-      1.6.1), and redeploy. Tried 2026-12-01: needs Better Auth ^1.7.27
-      (latest 1.7.29), hono 4.13.19 (Void pins it), vite-plus 1.8.0 with
-      `@voidzero-dev/vite-plus-core@8.3.8001`, and a regenerated `package-lock.json`
-      (the old lock pins better-call 1.4.4 and vitest versions that conflict).
-- [ ] **[Agent]** `npm audit` reports 18 findings, all in transitive dependencies
-      (undici, esbuild, minimatch, deepmerge and others). Review before M1 ships
-      anything that faces the internet beyond M0.
+- [ ] **[Agent]** `npm audit` reports 11 findings after the Void 1.12.2 upgrade (was 18),
+      all transitive. Only 4 moderate ones are in production dependencies (an old
+      `esbuild`, a dev-server issue). Review before M1 ships anything that faces the
+      internet beyond M0.
 - [ ] **[Agent]** The Void-managed block in `AGENTS.md` still says
-      `injected-by-void-v1.2.1`; `void prepare` on 1.4.0 did not update it. Leave it to
-      Void.
+      `injected-by-void-v1.2.1`; `void prepare` on 1.12.2 did not update it either.
+      Leave it to Void.
 - [ ] **[Agent]** Research item R1 (safe outbound fetch and CIMD) before M4. See
       `docs/roadmap/v1.md`.
 - [ ] **[Agent]** SPDX license headers in source files (scheduled for M6).

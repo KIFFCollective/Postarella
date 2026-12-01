@@ -3,9 +3,8 @@
 // string (client_id, scope, and a signature).
 
 import { defineHandler, type InferProps } from "void";
-import { getUser } from "void/auth";
+import { getAuth, getUser } from "void/auth";
 import { verifyOAuthQueryParams } from "@better-auth/oauth-provider";
-import { getAuthInstance } from "../server/void-auth.ts";
 
 export type Props = InferProps<typeof loader>;
 
@@ -19,7 +18,7 @@ export const loader = defineHandler(async (c) => {
 
   // The consent endpoint checks the signature again when the owner answers. Checking
   // here as well means we never display client details that were tampered with.
-  const auth = getAuthInstance(c);
+  const auth = getAuth(c);
   const context = await auth.$context;
   if (!(await verifyOAuthQueryParams(query, context.secret))) {
     return { valid: false as const };

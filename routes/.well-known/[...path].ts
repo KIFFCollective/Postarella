@@ -8,7 +8,7 @@
 // Auth's plugins recognise them by their full path.
 
 import { defineHandler } from "void";
-import { getAuthInstance } from "../../server/void-auth.ts";
+import { getAuth } from "void/auth";
 
 const OAUTH_DISCOVERY_PREFIXES = [
   "/.well-known/oauth-protected-resource",
@@ -26,5 +26,5 @@ export const GET = defineHandler(async (c) => {
   if (!isOAuthDiscoveryPath(c.req.path)) {
     return c.notFound();
   }
-  return getAuthInstance(c).handler(c.req.raw);
+  return getAuth(c).handler(c.req.raw);
 });

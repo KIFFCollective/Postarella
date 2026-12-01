@@ -2,12 +2,8 @@ import { defineConfig } from "vite-plus";
 import { voidPlugin } from "void";
 import { voidSvelte } from "@void/svelte/plugin";
 
-// Unit tests exercise plain functions and do not need the Void app. Loading the Void
-// plugins under Vitest starts a second dev server and fails, so skip them there.
-const isUnitTest = process.env.VITEST === "true";
-
 export default defineConfig({
-  plugins: isUnitTest ? [] : [voidPlugin(), voidSvelte()],
+  plugins: [voidPlugin(), voidSvelte()],
   // Leave legal text and generated files exactly as they are.
   fmt: {
     ignorePatterns: ["LICENSE.md", "AGENTS.md", "db/migrations/**", "dist/**"],

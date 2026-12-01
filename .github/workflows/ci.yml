@@ -15,20 +15,13 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # Node 24 is the current LTS line. Void 1.12 needs 24.22 or newer, so use the
-      # latest 24.x rather than a cached older one.
+      # Void 1.12 needs Node 24.22+ or 26.12+. Match the maintainer's machine (26 LTS)
+      # and take the latest release rather than a cached older one.
       - uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version: 26
           check-latest: true
           cache: npm
-
-      # Void 1.4.0's `void prepare` (run by postinstall) fails on a fresh clone because
-      # tsconfig.json extends .void/tsconfig.json, which prepare itself generates.
-      # A placeholder lets prepare run and overwrite it. Void 1.6.1 fixed this; remove
-      # this step after the Void upgrade.
-      - name: Placeholder for Void's generated tsconfig
-        run: mkdir -p .void && echo '{}' > .void/tsconfig.json
 
       - run: npm ci
       - run: npm run check

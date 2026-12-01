@@ -13,14 +13,14 @@ import { requireMcpAuth } from "@better-auth/mcp";
 import { createMcpHandler } from "@modelcontextprotocol/server";
 import { createPostarellaMcpServer } from "../server/mcp-server.ts";
 import { mcpResourceUrl } from "../server/mcp-resource.ts";
-import { getAuthInstance } from "../server/void-auth.ts";
+import { getAuth } from "void/auth";
 
 // `legacy: "stateless"` (the SDK default) also serves clients still on the 2025
 // protocol, in case Claude has not moved to the 2026-07-28 revision yet.
 const mcpHandler = createMcpHandler(createPostarellaMcpServer, { legacy: "stateless" });
 
 export const POST = defineHandler(async (c) => {
-  const auth = getAuthInstance(c);
+  const auth = getAuth(c);
   const handleAuthorizedRequest = requireMcpAuth(auth, (request) => mcpHandler.fetch(request), {
     resource: mcpResourceUrl(c.req.url),
   });

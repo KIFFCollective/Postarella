@@ -23,6 +23,13 @@ jobs:
           check-latest: true
           cache: npm
 
+      # Void 1.4.0's `void prepare` (run by postinstall) fails on a fresh clone because
+      # tsconfig.json extends .void/tsconfig.json, which prepare itself generates.
+      # A placeholder lets prepare run and overwrite it. Void 1.6.1 fixed this; remove
+      # this step after the Void upgrade.
+      - name: Placeholder for Void's generated tsconfig
+        run: mkdir -p .void && echo '{}' > .void/tsconfig.json
+
       - run: npm ci
       - run: npm run check
       - run: npm test

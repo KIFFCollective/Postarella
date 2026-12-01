@@ -84,7 +84,9 @@ M0 code was finished and verified locally on 2026-10-23. The last two roadmap bo
 - [ ] **[Agent]** Upgrade Void from 1.4.0 to 1.12.2 once Node is upgraded. Then replace
       the `__voidAuth` read in `server/void-auth.ts` with `getAuth(c)` from `void/auth`
       (added in 1.7.0 for void#661), drop the `isUnitTest` switch in `vite.config.ts` if
-      void#762 fixed it, and redeploy. Tried 2026-12-01: needs Better Auth ^1.7.27
+      void#762 fixed it, remove the `.void/tsconfig.json` placeholder step in
+      `.github/workflows/ci.yml` (fresh clones fail `void prepare` on 1.4.0; fixed in
+      1.6.1), and redeploy. Tried 2026-12-01: needs Better Auth ^1.7.27
       (latest 1.7.29), hono 4.13.19 (Void pins it), vite-plus 1.8.0 with
       `@voidzero-dev/vite-plus-core@8.3.8001`, and a regenerated `package-lock.json`
       (the old lock pins better-call 1.4.4 and vitest versions that conflict).

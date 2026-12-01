@@ -385,9 +385,10 @@ layer does not also expose.
 ## 17. Open decisions for the maintainer
 
 1. Confirm the name (one search found no collisions; that is not a clearance).
-2. Make X optional at deploy time so users can skip pay-per-use setup?
-3. Is encrypting stored OAuth tokens required for v1? Better Auth's built-in
-   `encryptOAuthTokens` makes it cheap. Recommendation: yes, from M3.
+2. Decided 2026-12-01: X is optional at deploy time, so users can skip pay-per-use
+   setup. A deploy without X credentials must work, with X simply not connectable.
+3. Decided 2026-12-01: stored OAuth tokens are encrypted in v1, using Better Auth's
+   built-in `account.encryptOAuthTokens`, from M3.
 4. Decided 2026-10-23: Postarella uses Semantic Versioning, first release `0.1.0`.
    Dependencies are pinned to exact versions with npm and upgraded deliberately, one
    `docs/DECISIONS.md` entry per upgrade.

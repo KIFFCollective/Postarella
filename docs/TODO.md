@@ -43,7 +43,7 @@ M0 code was finished and verified locally on 2026-10-23. The last two roadmap bo
 ### Code to look at during review
 
 - [ ] **[Operator]** `server/void-auth.ts`: reads Void's undocumented `__voidAuth` context
-      key to reach the Better Auth instance. It could break on a Void upgrade.
+      key to reach the Better Auth instance. Goes away with the Void upgrade below.
 - [ ] **[Operator]** `server/owner.ts`: the owner-only rule counts users, then inserts. Two
       sign-ups in the same instant on a brand new deploy could both pass. Accepted because
       the window closes once the owner signs up.
@@ -57,32 +57,37 @@ M0 code was finished and verified locally on 2026-10-23. The last two roadmap bo
 
 - [x] **[Operator]** Shared rate limiting. Done 2026-11-02: `auth.ts` sets
       `rateLimit: { storage: 'database' }`, with migration `20261102053642_melted_namora`
-      (the `rateLimit` table). Void only enables rate limiting on deployed Workers, so it
-      is first exercised after the next deploy.
-- [ ] **[Operator]** CI. The repo is now on GitHub. A small GitHub Actions workflow could run
-      `npm run check` and `npm test` on every push. Recommendation: add it. Then
-      **[Agent]** writes it.
-- [ ] **[Operator]** File upstream Void issues (no existing issue found on 2026-10-23).
-      **[Agent]** can draft them:
-  - Done: a public way to get the Better Auth instance from a route, filed as void#661.
-  - Vitest fails when `voidPlugin()` is loaded (it starts a second dev server).
-- [ ] **[Operator]** SPEC section 17 open decisions still unanswered:
+      (the `rateLimit` table). Redeployed by the maintainer on 2026-12-01.
+- [x] **[Operator]** CI. Approved 2026-12-01. `.github/workflows/ci.yml` runs
+      `npm run check` and `npm test` on every push and pull request.
+- [ ] **[Operator]** Upstream Void issues:
+  - Done: a public way to get the Better Auth instance, void#661 (fixed in Void 1.7.0).
+  - Vitest fails when `voidPlugin()` is loaded. Drafted in `docs/ISSUES.md`. Probably
+    fixed by void#762 in 1.8.0, so **[Agent]** re-tests after the Void upgrade before
+    anyone files it.
+- [ ] **[Operator]** Upgrade Node.js on this machine to 24.22+ (LTS) or 26.12+. Void
+      1.12.2 refuses to install on Node 25.9 (`void prepare` exits). This blocks the
+      Void upgrade below.
+- [ ] **[Operator]** SPEC section 17 open decisions still unanswered (2 and 3 decided
+      2026-12-01):
   - 1: confirm the name (GitHub, npm, and domain checks are M6).
-  - 2: make X optional at deploy time?
-  - 3: encrypt stored OAuth tokens with `account.encryptOAuthTokens` from M3?
-    Recommendation: yes.
   - 5: hosted demo? (Default: no.)
 
 ---
 
 ## Known follow-ups, not yet scheduled
 
-- [ ] **[Agent]** UUID v7: ask the Operator whether to use the `uuid` package or a small
-      tested function (M1).
+- [ ] **[Agent]** UUID v7: install the `uuid` package (approved 2026-12-01) when M1 first
+      needs IDs.
 - [ ] **[Agent]** Re-enable `.svelte` type checking when `svelte-check` supports
       TypeScript 7.
-- [ ] **[Agent]** Watch void#661 (public accessor for the Better Auth instance). When
-      Void ships one, replace the `__voidAuth` read in `server/void-auth.ts` with it.
+- [ ] **[Agent]** Upgrade Void from 1.4.0 to 1.12.2 once Node is upgraded. Then replace
+      the `__voidAuth` read in `server/void-auth.ts` with `getAuth(c)` from `void/auth`
+      (added in 1.7.0 for void#661), drop the `isUnitTest` switch in `vite.config.ts` if
+      void#762 fixed it, and redeploy. Tried 2026-12-01: needs Better Auth ^1.7.27
+      (latest 1.7.29), hono 4.13.19 (Void pins it), vite-plus 1.8.0 with
+      `@voidzero-dev/vite-plus-core@8.3.8001`, and a regenerated `package-lock.json`
+      (the old lock pins better-call 1.4.4 and vitest versions that conflict).
 - [ ] **[Agent]** `npm audit` reports 18 findings, all in transitive dependencies
       (undici, esbuild, minimatch, deepmerge and others). Review before M1 ships
       anything that faces the internet beyond M0.

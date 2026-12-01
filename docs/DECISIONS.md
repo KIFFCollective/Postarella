@@ -95,3 +95,14 @@ One short entry per non-obvious choice. Newest at the bottom.
   the table.
 - 2026-11-26: Dropped `Temporal` from the stack; we do not need it. This replaces the
   earlier `Dates: Temporal` choice and the deferred M1 runtime check.
+- 2026-12-01: UUID v7 IDs come from the `uuid` package, not a hand-written function.
+  Installed when M1 first needs it.
+- 2026-12-01: SPEC section 17 items 2 and 3 decided. X is optional at deploy time, and
+  stored OAuth tokens are encrypted with `account.encryptOAuthTokens` from M3.
+- 2026-12-01: CI on GitHub Actions (`.github/workflows/ci.yml`): `npm ci`, `npm run
+  check`, `npm test` on every push and pull request, on the latest Node 24. Node 24 is
+  the LTS line and satisfies Void 1.12's minimum (24.22), so the workflow does not need
+  to change for that upgrade. Smoke tests stay out of CI.
+- 2026-12-01: Void upgrade to 1.12.2 postponed. Void 1.12 requires Node 24.22+ or
+  26.12+, and this machine runs Node 25.9. The Better Auth instance accessor (`getAuth(c)`,
+  void#661) waits for that upgrade.

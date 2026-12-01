@@ -1,0 +1,28 @@
+# Runs the same checks a developer runs locally: format, lint and types, then unit tests.
+# End-to-end checks (scripts/smoke-mcp-oauth.ts) need a running server and stay out of CI.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # Node 24 is the current LTS line. Void 1.12 needs 24.22 or newer, so use the
+      # latest 24.x rather than a cached older one.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          check-latest: true
+          cache: npm
+
+      - run: npm ci
+      - run: npm run check
+      - run: npm test

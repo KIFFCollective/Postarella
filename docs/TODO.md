@@ -62,7 +62,7 @@ M0 code was finished and verified locally on 2026-10-23. The last two roadmap bo
       was fixed upstream by void#762 before it was filed. See `docs/ISSUES.md`.
 - [x] **[Operator]** Node.js upgraded 2026-12-01: nvm (in `~/.nvm`, bash) with Node
       26.14.0 LTS as the default. The old system Node 25.9 in `C:\Program Files
-odejs`
+  odejs`
       is still installed and wins on PATH in shells that do not load nvm.
 - [ ] **[Operator]** Redeploy after the Void 1.12.2 upgrade (`npx void deploy`), then
       check `npx void project logs` and that Claude can still call `list_connections`.

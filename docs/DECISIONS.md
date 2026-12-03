@@ -135,3 +135,23 @@ One short entry per non-obvious choice. Newest at the bottom.
   - `.gitignore` keeps `env/.env.schema`; Oxfmt skips the files pancakes manages.
   - Checked: `pnpm install` from scratch, `vp check`, `vp test`, `vp build`,
     `pnpm peers check`, and `vp dev` (`/` redirects to `/sign-in`).
+- 2026-12-03: Moved to the template's Infisical secrets flow (pancakes 49a51d3 ->
+  35cdfb2, TECH_STACK module 8.8). Production values live in Infisical
+  `prod:/postarella`; `pnpm run deploy` pushes them to the Worker, then runs
+  `void deploy`. Agents make and deploy generated keys themselves.
+  - `CREDENTIALS_KEY` was not on the Worker, so it was made with `secrets gen`
+    (32 bytes, hex) and pushed. `env.ts` checks it is 64 lowercase hex characters with
+    zod (already a dependency), because Void's `string()` has no pattern check and a
+    wrong-size key should fail at startup, not at the first encryption.
+  - `BETTER_AUTH_SECRET` stays as Void made it on the Worker, not backed up in
+    Infisical (maintainer's call). Losing it signs the owner out; nothing else.
+  - Kept `CLAUDE.md` (`@AGENTS.md`), which the update removed: Claude Code reads
+    `CLAUDE.md`, so without it the agent rules would not load.
+  - Kept `preview_urls: true` in `void.config.ts` against the template's `false`: it
+    matches the live Worker, and changing traffic settings is a separate decision.
+  - Migration `20261203210009_rapid_morlun`: unique index on `oauthClientResource
+    (clientId, resourceId)`, declared by Better Auth's OAuth provider. Void 1.11 stopped
+    dropping plugin indexes, so the first deploy after the upgrade reported schema
+    drift. Applied 2026-12-03; Void saved a D1 restore point first.
+  - Installed varlock's pre-commit leak scan (`varlock scan --install-hook`). It lives in
+    `.git/hooks`, so each clone needs it once.

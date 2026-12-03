@@ -57,13 +57,11 @@ M0 code was finished and verified locally on 2026-10-23. The last two roadmap bo
       `rateLimit: { storage: 'database' }`, with migration `20261102053642_melted_namora`
       (the `rateLimit` table). Redeployed by the maintainer on 2026-12-01.
 - [x] **[Operator]** CI. Approved 2026-12-01. `.github/workflows/ci.yml` runs
-      `npm run check` and `npm test` on every push and pull request.
+      `pnpm run check`, `pnpm test` and `pnpm run build` on every push and pull request.
 - [x] Upstream Void issues: void#661 filed and fixed (`getAuth(c)`); the Vitest issue
       was fixed upstream by void#762 before it was filed. See `docs/ISSUES.md`.
-- [x] **[Operator]** Node.js upgraded 2026-12-01: nvm (in `~/.nvm`, bash) with Node
-      26.14.0 LTS as the default. The old system Node 25.9 in `C:\Program Files
-  odejs`
-      is still installed and wins on PATH in shells that do not load nvm.
+- [x] **[Operator]** Node.js upgraded 2026-12-01 to 26.14.0 LTS (nvm-windows); the old
+      system Node was removed on 2026-12-02.
 - [x] **[Operator]** Redeploy after the Void 1.12.2 upgrade (`npx void deploy`). Done
       2026-12-02: Claude called `list_connections` (returned `{"connections":[]}`),
       unauthenticated `POST /mcp` returns 401, and the protected resource metadata
@@ -91,3 +89,6 @@ M0 code was finished and verified locally on 2026-10-23. The last two roadmap bo
 - [ ] **[Agent]** Research item R1 (safe outbound fetch and CIMD) before M4. See
       `docs/roadmap/v1.md`.
 - [ ] **[Agent]** SPDX license headers in source files (scheduled for M6).
+- [ ] **[Agent]** M6 README: self-hosters have no Infisical, so `pnpm run deploy`
+      (which pushes from Infisical first) fails for them. Document `void secret put
+      CREDENTIALS_KEY` plus `void deploy` as their path. See `docs/STACK_NOTES.md`.

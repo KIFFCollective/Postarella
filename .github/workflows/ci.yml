@@ -1,5 +1,5 @@
-# Runs the same checks a developer runs locally: format, lint and types, then unit tests.
-# End-to-end checks (scripts/smoke-mcp-oauth.ts) need a running server and stay out of CI.
+# Runs the same checks a developer runs locally: format, lint and types, unit tests and
+# the build. Smoke scripts need a running server and stay out of CI.
 name: CI
 
 on:
@@ -18,8 +18,7 @@ jobs:
       # Installs the pnpm version named in package.json "packageManager".
       - uses: pnpm/action-setup@v6
 
-      # Void 1.12 needs Node 24.22+ or 26.12+. Match the maintainer's machine (26 LTS)
-      # and take the latest release rather than a cached older one.
+      # Void needs Node 24.22+ or 26.12+. Take the latest 26 LTS release.
       - uses: actions/setup-node@v7
         with:
           node-version: 26
@@ -29,3 +28,4 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm run check
       - run: pnpm test
+      - run: pnpm run build

@@ -9,13 +9,13 @@ maintainer says "get started on M0", read `docs/roadmap/v1.md` and begin there.
 ## Where things live
 
 - `docs/SPEC.md`: the stable contract.
+- `docs/TECH_STACK.md`: the shared KIFF stack: tools, conventions, commands and known
+  traps. Managed by pancakes (`.pancakes.json`); do not edit it here. Record stack
+  findings in `docs/STACK_NOTES.md` instead (stack-note skill).
 - `docs/roadmap/v1.md`, `docs/roadmap/v2.md`: milestones and checklists.
 - `docs/DECISIONS.md`: one entry per non-obvious choice, newest at the bottom.
 - `docs/TODO.md`: open work, flagged [Operator] (needs the maintainer) or [Agent].
-- `docs/REFERENCES.md`: docs, sources, and upstream issues behind the spec.
-- `docs/TECH_STACK.md`: the shared KIFF stack. Managed by pancakes (`.pancakes.json`);
-  do not edit it here. Record stack-wide findings in `docs/STACK_NOTES.md` instead
-  (stack-note skill).
+- `docs/REFERENCES.md`, `docs/ISSUES.md`: sources, and upstream bugs being tracked.
 - `env/.env.schema`: local development values (varlock).
 - `.agents/skills/`: task guides (new secret, upgrade dependencies, stack notes, update
   from the template).
@@ -40,6 +40,8 @@ maintainer says "get started on M0", read `docs/roadmap/v1.md` and begin there.
 
 - Simple and readable beats clever and fast. Code should read like a good tutorial:
   small functions, clear names, comments that explain why. No jokes in comments.
+- Business logic lives in one service layer (`server/services/`). Entry points such as
+  pages, routes and scheduled jobs stay thin.
 - Cheese theming lives in dashboard copy and docs only. Code uses plain names.
 - TypeScript everywhere. Svelte for the dashboard. No React. No UI kits or client-side
   state libraries without asking.
@@ -48,13 +50,16 @@ maintainer says "get started on M0", read `docs/roadmap/v1.md` and begin there.
 
 ## Safety
 
-- Never commit credentials. Never log tokens. Never echo secrets in tool results.
-- Local development values are yours to create (TECH_STACK module 8.8, newsecret skill).
-  Add a new one to `env/.env.schema` as `cache(randomHex(32))`, or as `infisical()` for a
-  real outside key, then run `pnpm run env`. Do not ask the maintainer for a
-  development secret.
-- Production secrets belong to the maintainer. Do not run `void secret` or `void deploy`;
-  list what is needed in `docs/TODO.md` as [Operator].
+- Never commit credentials. Never print or log secret values, and never echo them in
+  tool results.
+- You make, store and deploy secrets yourself; follow the newsecret skill and
+  `docs/TECH_STACK.md` module 8.8. Development values go in `env/.env.schema` as
+  `cache(randomHex(32, bytes=true))`. Production values live in Infisical
+  (`prod:/postarella`): `pnpm run secrets gen NAME`, declare it in `env.ts`, then
+  `pnpm run deploy`. Never deploy with plain `void deploy` after adding a key.
+- Ask the maintainer only for a credential a person must fetch from another service
+  (OAuth client, provider API key), or for a backup of a value already on the Worker.
+  Never `gen` a replacement for a name the Worker already has.
 
 ## End of session
 

@@ -6,7 +6,7 @@
   "license": "AGPL-3.0-or-later",
   "type": "module",
   "scripts": {
-    "dev": "vp dev",
+    "dev": "varlock run -- vp dev",
     "build": "vp build",
     "preview": "vp preview",
     "check": "vp check",
@@ -14,8 +14,9 @@
     "test": "vp test run",
     "env": "varlock load --format env > .env",
     "db:generate": "void db generate",
-    "deploy": "void deploy",
+    "deploy": "node scripts/secrets.mjs push && void deploy",
     "postinstall": "void prepare",
+    "secrets": "node scripts/secrets.mjs",
     "smoke:mcp": "varlock run -- node scripts/smoke-mcp-oauth.ts"
   },
   "dependencies": {
@@ -35,6 +36,10 @@
     "void": "^1.12.2"
   },
   "packageManager": "pnpm@12.16.1",
+  "secrets": {
+    "project": "3b0d8959-9c3f-4470-b4ee-4893a98081c9",
+    "path": "/postarella"
+  },
   "varlock": {
     "loadPath": "./env/"
   }

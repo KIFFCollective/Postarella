@@ -1,0 +1,8 @@
+// Network names for dashboard pages. Kept here because .svelte files run in the
+// browser and must not import server modules.
+export const NETWORK_NAMES: Record<string, string> = {
+  bluesky: "Bluesky",
+  mastodon: "Mastodon",
+  x: "X",
+  youtube: "YouTube",
+};

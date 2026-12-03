@@ -1,8 +1,9 @@
 <script lang="ts">
   import { Form, action, useForm } from "@void/svelte";
+  import Nav from "../client/Nav.svelte";
   import type { Props } from "./connections.server.ts";
 
-  let { bluesky }: Props = $props();
+  let { bluesky, mastodon }: Props = $props();
 
   // Cleared after a successful save, so the app password does not stay on screen.
   const form = useForm(
@@ -17,6 +18,19 @@
     }
     await action("/connections?disconnectBluesky");
   }
+
+  const mastodonForm = useForm(
+    "/connections?connectMastodon",
+    { instanceUrl: "", accessToken: "" },
+    { resetOnSuccess: true },
+  );
+
+  async function disconnectMastodon() {
+    if (!confirm("Disconnect Mastodon? Scheduled Mastodon slices will fail until you reconnect.")) {
+      return;
+    }
+    await action("/connections?disconnectMastodon");
+  }
 </script>
 
 <svelte:head>
@@ -26,7 +40,7 @@
 <main>
   <header>
     <h1>Connections</h1>
-    <nav><a href="/">Board</a> · <a href="/connections">Connections</a></nav>
+    <Nav />
   </header>
 
   <section>
@@ -86,7 +100,61 @@
   </section>
 
   <section>
-    <h2>Mastodon, X and YouTube</h2>
+    <h2>Mastodon</h2>
+    {#if mastodon}
+      <p>
+        Connected as <strong>{mastodon.label}</strong>:
+        {#if mastodon.healthy}
+          ripe and ready.
+        {:else}
+          Mastodon refused the access token last time. Enter a new one below.
+        {/if}
+      </p>
+      <button onclick={disconnectMastodon}>Disconnect</button>
+    {:else}
+      <p>Not connected yet.</p>
+    {/if}
+
+    <h3>{mastodon ? "Replace the access token" : "Connect Mastodon"}</h3>
+    <ol>
+      <li>
+        On your instance, open <strong>Preferences → Development → New application</strong>.
+        Name it "Postarella" and tick only the <code>read:accounts</code> and
+        <code>write:statuses</code> scopes.
+      </li>
+      <li>Save it, open it, and copy <strong>Your access token</strong>.</li>
+      <li>Enter your instance address and that token here.</li>
+    </ol>
+    <p>
+      Postarella checks the token, reads your instance's character limit, and stores the
+      token encrypted. Reconnect if your instance changes its limit.
+    </p>
+
+    <Form form={mastodonForm}>
+      <label>
+        Instance
+        <input bind:value={mastodonForm.data.instanceUrl} placeholder="mastodon.social" required />
+      </label>
+      <label>
+        Access token
+        <input
+          type="password"
+          bind:value={mastodonForm.data.accessToken}
+          autocomplete="off"
+          required
+        />
+      </label>
+      <button disabled={mastodonForm.pending}>
+        {mastodonForm.pending ? "Checking…" : "Connect"}
+      </button>
+    </Form>
+    {#if mastodonForm.recentlySuccessful}
+      <p role="status">Mastodon connected.</p>
+    {/if}
+  </section>
+
+  <section>
+    <h2>X and YouTube</h2>
     <p>Still aging. They arrive in later versions.</p>
   </section>
 </main>

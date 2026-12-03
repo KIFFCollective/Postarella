@@ -153,7 +153,14 @@ const initialize = await callMcp({
 step("MCP initialize", initialize.status === 200, `[${initialize.status}]`);
 
 const toolList = await callMcp({ jsonrpc: "2.0", id: 2, method: "tools/list" });
-const expectedTools = ["list_connections", "schedule_post", "list_queue", "get_post"];
+const expectedTools = [
+  "list_connections",
+  "schedule_post",
+  "list_queue",
+  "get_post",
+  "cancel_post",
+  "retry_failed",
+];
 step(
   "MCP tools/list",
   expectedTools.every((name) => toolList.text.includes(name)),
@@ -211,6 +218,30 @@ step(
   naive.text.includes("isError") || naive.text.includes('"error"'),
   `[${naive.status}]`,
 );
+
+// M2 tools, on a post id that does not exist, so nothing changes.
+for (const [id, name] of [
+  [7, "cancel_post"],
+  [8, "retry_failed"],
+] as const) {
+  const unknown = await callMcp({
+    jsonrpc: "2.0",
+    id,
+    method: "tools/call",
+    params: { name, arguments: { post_id: "no-such-post" } },
+  });
+  step(
+    `MCP ${name} refuses an unknown post`,
+    unknown.text.includes('"isError":true') && unknown.text.includes("No post has the id"),
+    `[${unknown.status}]`,
+  );
+}
+
+// M2 dashboard pages render for the signed-in owner.
+for (const path of ["/compose", "/connections", "/posts/no-such-post"]) {
+  const page = await fetch(`${base}${path}`, { headers: { cookie }, redirect: "manual" });
+  step(`page ${path}`, page.status === 200, `[${page.status}]`);
+}
 
 // 8. A made-up token must be refused.
 const forged = await fetch(resource, {

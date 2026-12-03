@@ -1,5 +1,5 @@
 // The Board: upcoming and recent deliveries, plus how to connect Claude.
-// Read only in M1; cancel and retry buttons arrive in M2.
+// Each row links to its post, where slices can be canceled or retried.
 
 import { defineHandler, type InferProps } from "void";
 import { getUser } from "void/auth";

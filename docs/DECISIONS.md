@@ -183,3 +183,8 @@ One short entry per non-obvious choice. Newest at the bottom.
     but is unused).
   - Deployed from the `m1` branch on 2026-12-03 so the owner can run the definition of
     done; merge to `main` after review.
+- 2026-12-03: M1 definition of done met. Claude called `schedule_post` for a Bluesky post
+  with an emoji and a link, two minutes out, on `@kifftest.bsky.social`. The dispatcher
+  sent it 28 seconds after its time; `get_post` showed `sent` with the bsky.app URL, and
+  Bluesky's public API shows the link facet covering exactly the URL (bytes 59 to 85,
+  after a 4-byte emoji), without the trailing full stop.

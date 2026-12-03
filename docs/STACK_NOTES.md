@@ -48,3 +48,7 @@ Format: `- YYYY-MM-DD: what happened, what fixed it, versions involved.`
   D1 from migrations; it never touches the remote database.
 - 2026-12-03: `Intl.Segmenter` (grapheme counting) works in workerd under `vp dev`
   (Void 1.12.2), so text limits can count graphemes without a library.
+- 2026-12-03: On Windows, Python's `json.load(sys.stdin)` decodes piped input as cp1252,
+  so multi-byte characters such as emoji are garbled and UTF-8 byte offsets (Bluesky
+  facets) look wrong when they are not. Read `sys.stdin.buffer` and decode UTF-8, or set
+  `PYTHONIOENCODING=utf-8`, when checking API output in scripts.

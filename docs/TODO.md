@@ -53,11 +53,6 @@ M0 code was finished and verified locally on 2026-10-23. The last two roadmap bo
 
 ## M1: open items
 
-- [ ] **[Operator]** M1 definition of done. On https://postarella.richard-fox-241.workers.dev/connections,
-      connect Bluesky with your handle and an app password (Bluesky: Settings, Privacy and
-      security, App passwords). Then reconnect Claude (so it sees the new tools) and ask it
-      to schedule a Bluesky post with a link for two minutes out. Check the post appears with
-      a clickable link and `get_post` shows `sent` with the URL.
 - [ ] **[Operator]** Review and merge the `m1` branch. It is already deployed.
 - [ ] **[Operator]** Optional: click through the Board and Connections pages in a browser.
       They were checked over HTTP and with the dev server, not by hand.

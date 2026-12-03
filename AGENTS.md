@@ -13,6 +13,12 @@ maintainer says "get started on M0", read `docs/roadmap/v1.md` and begin there.
 - `docs/DECISIONS.md`: one entry per non-obvious choice, newest at the bottom.
 - `docs/TODO.md`: open work, flagged [Operator] (needs the maintainer) or [Agent].
 - `docs/REFERENCES.md`: docs, sources, and upstream issues behind the spec.
+- `docs/TECH_STACK.md`: the shared KIFF stack. Managed by pancakes (`.pancakes.json`);
+  do not edit it here. Record stack-wide findings in `docs/STACK_NOTES.md` instead
+  (stack-note skill).
+- `env/.env.schema`: local development values (varlock).
+- `.agents/skills/`: task guides (new secret, upgrade dependencies, stack notes, update
+  from the template).
 
 ## Session rules
 
@@ -25,6 +31,10 @@ maintainer says "get started on M0", read `docs/roadmap/v1.md` and begin there.
 - Check every VERIFY item against current official docs. Report where the spec was wrong.
 - If a task seems to need a new dependency, a clever optimization, or a design change,
   stop and ask.
+- Use the latest release of every dependency that works with the project, with caret
+  ranges. Never pin a version without a reason recorded in `docs/DECISIONS.md` and an
+  [Agent] TODO to lift it (TECH_STACK section 3, version policy). hono is held to
+  Void's range (TECH_STACK trap 9.33).
 
 ## Style
 
@@ -39,11 +49,18 @@ maintainer says "get started on M0", read `docs/roadmap/v1.md` and begin there.
 ## Safety
 
 - Never commit credentials. Never log tokens. Never echo secrets in tool results.
+- Local development values are yours to create (TECH_STACK module 8.8, newsecret skill).
+  Add a new one to `env/.env.schema` as `cache(randomHex(32))`, or as `infisical()` for a
+  real outside key, then run `pnpm run env`. Do not ask the maintainer for a
+  development secret.
+- Production secrets belong to the maintainer. Do not run `void secret` or `void deploy`;
+  list what is needed in `docs/TODO.md` as [Operator].
 
 ## End of session
 
 - Update `docs/DECISIONS.md` (one short entry per non-obvious choice), tick the milestone
-  checklist, and update `docs/TODO.md`. Summarize what is done, what is blocked, and
+  checklist, and update `docs/TODO.md`. Add stack-wide findings to
+  `docs/STACK_NOTES.md`. Summarize what is done, what is blocked, and
   what you recommend next.
 
 <!-- The block below is maintained by Void (`void init` / `void prepare`). Leave the

@@ -10,4 +10,12 @@ export default defineConfig({
     // goes through the public front door and reaches this Worker. See DECISIONS.md.
     compatibility_flags: ["global_fetch_strictly_public"],
   },
+  // State the live traffic settings so deploys and `void secret put` agree (TECH_STACK
+  // trap 9.22). These match the deployed Worker on 2026-12-02: workers.dev and preview
+  // URLs on, no routes or custom domains.
+  cloudflare: {
+    workers_dev: true,
+    preview_urls: true,
+    routes: [],
+  },
 });

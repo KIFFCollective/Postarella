@@ -14,29 +14,35 @@ Networks planned, in order: Bluesky, Mastodon, X, YouTube.
 
 ## Run it locally
 
-Needs Node.js 24.22+ or 26.12+ (an LTS release; Void refuses Node 25).
+Needs Node.js 24.22+ or 26.12+ (an LTS release; Void refuses Node 25) and pnpm
+(`npm install -g pnpm@latest`).
 
 ```sh
-npm install
-npm run dev        # http://localhost:5173 (local D1 database, migrations applied)
-npm run check      # format, lint, and type checks (Vite+)
-npm test           # unit tests
+pnpm install
+pnpm run env        # writes .env from env/.env.schema (local values only)
+pnpm run dev        # http://localhost:5173 (local D1 database, migrations applied)
+pnpm run check      # format, lint, and type checks (Vite+)
+pnpm test           # unit tests
 ```
 
 Open http://localhost:5173 and create the owner account. The first account is the
 owner, and sign-up closes after that.
 
-To try the whole Claude-style OAuth flow against a running server:
+To try the whole Claude-style OAuth flow against a running server, sign up locally
+with `POSTARELLA_EMAIL` and `POSTARELLA_PASSWORD` from `.env` once, then:
 
 ```sh
-POSTARELLA_EMAIL=you@example.com POSTARELLA_PASSWORD=... npm run smoke:mcp -- http://localhost:5173
+pnpm run smoke:mcp -- http://localhost:5173
 ```
+
+Against a deployed copy, pass your own owner credentials instead:
+`POSTARELLA_EMAIL=you@example.com POSTARELLA_PASSWORD=... pnpm run smoke:mcp -- https://<your-url>`.
 
 ## Deploy
 
 ```sh
-npx void connect --platform cloudflare   # opens your browser to sign in to Cloudflare
-npx void deploy                          # builds, creates D1, applies migrations, deploys
+pnpm exec void connect --platform cloudflare   # opens your browser to sign in to Cloudflare
+pnpm exec void deploy                          # builds, creates D1, applies migrations, deploys
 ```
 
 Right after the first deploy, open your deployed URL and create the owner account.

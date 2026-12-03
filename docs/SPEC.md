@@ -73,8 +73,8 @@ Cheese words are for humans. Code uses plain names.
 
 | Concern         | Choice                                                                                                        | Notes                                                                                                                                                                                          |
 | --------------- | ------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| App framework   | Void (native Void app, Cloudflare Workers target)                                                             | https://void.cloud/guide/ . New framework, pin versions. VERIFY license compatibility with AGPL                                                                                                |
-| Package manager | npm                                                                                                           | Simplest for newcomers. Exact versions pinned (no `^` or `~`)                                                                                                                                  |
+| App framework   | Void (native Void app, Cloudflare Workers target)                                                             | https://void.cloud/guide/ . New framework, stay on its latest release. VERIFY license compatibility with AGPL                                                                                  |
+| Package manager | pnpm                                                                                                          | Same as every KIFF stack project (TECH_STACK section 5). Caret ranges, latest release that works (TECH_STACK section 3)                                                                        |
 | Toolchain       | Vite+ (`vite-plus`, `vp` CLI): Vite, Vitest, Oxlint, Oxfmt                                                    | https://viteplus.dev/guide/ . Void's default build tool. `vp check` runs format, lint, and type checks. VERIFY Svelte support in Oxlint and Oxfmt                                              |
 | Type checking   | TypeScript 7 via `vp check` (`.ts` only)                                                                      | `svelte-check` dropped for now: it does not support TypeScript 7. `.svelte` files are not type-checked yet; revisit later                                                                      |
 | Validation      | `zod`                                                                                                         | Required by the MCP SDK; reuse it for env, forms, and tool inputs                                                                                                                              |
@@ -390,6 +390,7 @@ layer does not also expose.
 3. Decided 2026-12-01: stored OAuth tokens are encrypted in v1, using Better Auth's
    built-in `account.encryptOAuthTokens`, from M3.
 4. Decided 2026-10-23: Postarella uses Semantic Versioning, first release `0.1.0`.
-   Dependencies are pinned to exact versions with npm and upgraded deliberately, one
-   `docs/DECISIONS.md` entry per upgrade.
+   Revised 2026-12-02: dependencies use caret ranges with pnpm and stay on the latest
+   release that works (TECH_STACK section 3). Upgrades still get a `docs/DECISIONS.md`
+   entry.
 5. Is a hosted demo worth the effort? (Default: no.)

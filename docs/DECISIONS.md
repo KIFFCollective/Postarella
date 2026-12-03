@@ -120,3 +120,18 @@ One short entry per non-obvious choice. Newest at the bottom.
   - Builds now write to `.cloudflare/`, added to `.gitignore`.
   - Checked: `vp check`, `vp test`, `vp build`, a fresh clone with `npm ci`, and dev
     server requests for the pages, discovery URLs, JWKS, and the 401 from `/mcp`.
+- 2026-12-02: Brought Postarella in line with the KIFF Full Stack Cloudflare template
+  (adopted with pancakes; `pancakes diff` lists what still differs).
+  - npm to pnpm: `pnpm import` kept the locked versions; `package-lock.json` and
+    `.npmrc` (`save-exact`) removed; the vite override moved to `pnpm-workspace.yaml`,
+    which also overrides drizzle-kit's old esbuild (no 0.18.20 left). CI uses pnpm.
+  - Caret ranges instead of exact versions (stack version policy). hono stays at Void's
+    range `>=4.13.19 <4.13.20` (TECH_STACK trap 9.33); `server/user-count.ts` imports
+    its `Context` type.
+  - `void.config.ts` states the live traffic settings (trap 9.22), read from Cloudflare:
+    workers.dev and preview URLs on, no routes or custom domains.
+  - varlock for local values: `env/.env.schema` holds the smoke-test owner credentials;
+    `pnpm run env` writes `.env`, and `smoke:mcp` runs through `varlock run`.
+  - `.gitignore` keeps `env/.env.schema`; Oxfmt skips the files pancakes manages.
+  - Checked: `pnpm install` from scratch, `vp check`, `vp test`, `vp build`,
+    `pnpm peers check`, and `vp dev` (`/` redirects to `/sign-in`).

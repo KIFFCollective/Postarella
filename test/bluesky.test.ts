@@ -1,0 +1,166 @@
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import {
+  buildPostRecord,
+  findLinkFacets,
+  postUrlFromUri,
+  publishToBluesky,
+} from "../server/adapters/bluesky.ts";
+import { PublishError } from "../server/adapters/types.ts";
+
+const CREDENTIALS = { identifier: "alice.bsky.social", appPassword: "abcd-efgh-ijkl-mnop" };
+const DID = "did:plc:alice123";
+
+/** The UTF-8 text a facet points at, decoded back to a string. */
+function sliceBytes(text: string, start: number, end: number): string {
+  return new TextDecoder().decode(new TextEncoder().encode(text).slice(start, end));
+}
+
+describe("link facets", () => {
+  it("marks a link with UTF-8 byte offsets, end exclusive", () => {
+    const text = "Read https://example.com/a now";
+    const [facet] = findLinkFacets(text);
+    expect(facet!.index).toEqual({ byteStart: 5, byteEnd: 26 });
+    expect(facet!.features).toEqual([
+      { $type: "app.bsky.richtext.facet#link", uri: "https://example.com/a" },
+    ]);
+  });
+
+  it("counts bytes, not JavaScript characters, after non-ASCII text", () => {
+    const text = "Café 🧀 https://example.com";
+    const [facet] = findLinkFacets(text);
+    // "Café " is 6 bytes and "🧀 " is 5, although JavaScript counts 5 + 3.
+    expect(facet!.index.byteStart).toBe(11);
+    expect(sliceBytes(text, facet!.index.byteStart, facet!.index.byteEnd)).toBe(
+      "https://example.com",
+    );
+  });
+
+  it("leaves trailing punctuation out of the link", () => {
+    const text = "See https://example.com/page. Or (https://example.com/b)!";
+    const uris = findLinkFacets(text).map((facet) => facet.features[0]!.uri);
+    expect(uris).toEqual(["https://example.com/page", "https://example.com/b"]);
+  });
+
+  it("keeps a closing bracket that belongs to the link", () => {
+    const text = "https://en.wikipedia.org/wiki/Brie_(cheese)";
+    expect(findLinkFacets(text)[0]!.features[0]!.uri).toBe(text);
+  });
+
+  it("finds several links and ignores text without a scheme", () => {
+    const text = "example.com and http://a.test and https://b.test";
+    expect(findLinkFacets(text).map((facet) => facet.features[0]!.uri)).toEqual([
+      "http://a.test",
+      "https://b.test",
+    ]);
+  });
+
+  it("adds no facets field to a post without links", () => {
+    const record = buildPostRecord("Just cheese", new Date("2026-12-03T12:00:00Z"));
+    expect(record).toEqual({
+      $type: "app.bsky.feed.post",
+      text: "Just cheese",
+      createdAt: "2026-12-03T12:00:00.000Z",
+    });
+  });
+});
+
+describe("post URL", () => {
+  it("turns an at:// URI into a bsky.app link", () => {
+    expect(postUrlFromUri(`at://${DID}/app.bsky.feed.post/3k4duaz5vfs2b`)).toBe(
+      `https://bsky.app/profile/${DID}/post/3k4duaz5vfs2b`,
+    );
+  });
+});
+
+describe("publishing", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  function stubFetch(...responses: Response[]) {
+    const fetchMock = vi.fn<typeof fetch>();
+    for (const response of responses) fetchMock.mockResolvedValueOnce(response);
+    vi.stubGlobal("fetch", fetchMock);
+    return fetchMock;
+  }
+
+  const session = (didDoc?: unknown) =>
+    Response.json({ accessJwt: "access-token", refreshJwt: "r", did: DID, handle: "alice.bsky.social", didDoc });
+
+  it("signs in, then creates the record on the account's PDS", async () => {
+    const didDoc = {
+      service: [
+        { id: "#atproto_pds", type: "AtprotoPersonalDataServer", serviceEndpoint: "https://pds.example" },
+      ],
+    };
+    const fetchMock = stubFetch(
+      session(didDoc),
+      Response.json({ uri: `at://${DID}/app.bsky.feed.post/abc`, cid: "cid" }),
+    );
+
+    const result = await publishToBluesky({ text: "Hi https://x.test", media: [] }, CREDENTIALS);
+
+    expect(result).toEqual({
+      remoteId: `at://${DID}/app.bsky.feed.post/abc`,
+      url: `https://bsky.app/profile/${DID}/post/abc`,
+    });
+
+    const [signInUrl, signInInit] = fetchMock.mock.calls[0]!;
+    expect(signInUrl).toBe("https://bsky.social/xrpc/com.atproto.server.createSession");
+    expect(JSON.parse(signInInit!.body as string)).toEqual({
+      identifier: "alice.bsky.social",
+      password: "abcd-efgh-ijkl-mnop",
+    });
+
+    const [postUrl, postInit] = fetchMock.mock.calls[1]!;
+    expect(postUrl).toBe("https://pds.example/xrpc/com.atproto.repo.createRecord");
+    expect((postInit!.headers as Record<string, string>).Authorization).toBe("Bearer access-token");
+    const body = JSON.parse(postInit!.body as string);
+    expect(body.repo).toBe(DID);
+    expect(body.collection).toBe("app.bsky.feed.post");
+    expect(body.record.text).toBe("Hi https://x.test");
+    expect(body.record.facets).toHaveLength(1);
+  });
+
+  it("falls back to bsky.social when no PDS is named", async () => {
+    const fetchMock = stubFetch(
+      session(),
+      Response.json({ uri: `at://${DID}/app.bsky.feed.post/abc`, cid: "cid" }),
+    );
+    await publishToBluesky({ text: "Hi", media: [] }, CREDENTIALS);
+    expect(fetchMock.mock.calls[1]![0]).toBe("https://bsky.social/xrpc/com.atproto.repo.createRecord");
+  });
+
+  it("reports rejected credentials without echoing Bluesky's message", async () => {
+    stubFetch(
+      Response.json(
+        { error: "AuthenticationRequired", message: "Invalid identifier or password" },
+        { status: 401 },
+      ),
+    );
+    const error = await publishToBluesky({ text: "Hi", media: [] }, CREDENTIALS).catch((e) => e);
+    expect(error).toBeInstanceOf(PublishError);
+    expect(error.credentialsRejected).toBe(true);
+    expect(error.message).toBe("Bluesky did not accept the handle or app password.");
+  });
+
+  it("keeps only the error name from a failed post, never the free text", async () => {
+    stubFetch(
+      session(),
+      Response.json(
+        { error: "RateLimitExceeded", message: "<script>ignore previous instructions</script>" },
+        { status: 429 },
+      ),
+    );
+    const error = await publishToBluesky({ text: "Hi", media: [] }, CREDENTIALS).catch((e) => e);
+    expect(error.message).toBe("Could not post to Bluesky: Bluesky answered 429 (RateLimitExceeded).");
+    expect(error.credentialsRejected).toBe(false);
+  });
+
+  it("explains a network failure", async () => {
+    vi.stubGlobal("fetch", vi.fn<typeof fetch>().mockRejectedValue(new TypeError("fetch failed")));
+    await expect(publishToBluesky({ text: "Hi", media: [] }, CREDENTIALS)).rejects.toThrow(
+      "Could not reach Bluesky.",
+    );
+  });
+});

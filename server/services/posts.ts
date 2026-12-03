@@ -1,0 +1,197 @@
+// Posts and their deliveries: scheduling a post, the queue, and one post's status.
+//
+// A post ("wheel") is written once. Each network it goes to gets its own delivery
+// row ("slice"), so one network failing never holds back another.
+
+import { deliveries, posts } from "@schema";
+import { asc, desc, eq, inArray } from "void/db";
+import { z } from "zod";
+import { adapterFor } from "../adapters/index.ts";
+import { NETWORK_NAMES, NETWORKS, type Network } from "../adapters/types.ts";
+import type { Database } from "../database.ts";
+import { UserFacingError } from "../errors.ts";
+import { newId } from "../ids.ts";
+import { checkText } from "../limits.ts";
+import { isConnected } from "./connections.ts";
+
+// A scheduled time a little in the past is still accepted (the request may have
+// taken a moment); it simply goes out on the next dispatcher run.
+const PAST_TOLERANCE_MS = 5 * 60 * 1000;
+
+export const schedulePostInput = z.object({
+  text: z.string().describe("The post text."),
+  networks: z
+    .array(z.enum(NETWORKS))
+    .min(1)
+    .describe("Networks to post to. Bluesky is the only one available in this version."),
+  scheduled_at: z.iso
+    // `offset: true` accepts "Z" or "+01:00" and still refuses a time with neither,
+    // so a time can never be read in the wrong timezone (SPEC section 8).
+    .datetime({ offset: true })
+    .optional()
+    .describe(
+      "When to post, as ISO 8601 with a timezone offset, for example 2026-12-03T18:30:00+01:00. " +
+        "Leave out to post on the next dispatcher run (within about a minute).",
+    ),
+});
+export type SchedulePostInput = z.infer<typeof schedulePostInput>;
+
+export interface DeliveryView {
+  id: string;
+  postId: string;
+  network: Network;
+  status: string;
+  scheduledAt: string;
+  remoteUrl: string | null;
+  error: string | null;
+  updatedAt: string;
+}
+
+export interface QueueItem extends DeliveryView {
+  /** The start of the post text, for lists. */
+  preview: string;
+}
+
+export interface PostView {
+  id: string;
+  text: string;
+  createdAt: string;
+  deliveries: DeliveryView[];
+}
+
+/** Creates a post and one pending delivery per network. Returns the new post. */
+export async function schedulePost(
+  database: Database,
+  input: SchedulePostInput,
+  now = new Date(),
+): Promise<PostView> {
+  const networks = [...new Set(input.networks)];
+  const scheduledAt = resolveScheduledAt(input.scheduled_at, now);
+
+  // Check every network before writing anything, so a post is never half created.
+  for (const network of networks) {
+    await checkNetworkCanPost(database, network);
+    const problem = checkText(network, input.text);
+    if (problem) throw new UserFacingError(problem);
+  }
+
+  const postId = newId();
+  const createdAt = now.toISOString();
+  const deliveryRows = networks.map((network) => ({
+    id: newId(),
+    postId,
+    network,
+    scheduledAt,
+    status: "pending",
+    updatedAt: createdAt,
+  }));
+
+  // A D1 batch runs as one transaction: the post and its deliveries appear together.
+  await database.batch([
+    database.insert(posts).values({ id: postId, body: input.text, createdAt }),
+    database.insert(deliveries).values(deliveryRows),
+  ]);
+
+  const post = await getPost(database, postId);
+  if (!post) throw new Error(`Post ${postId} was not found right after it was created.`);
+  return post;
+}
+
+/** Upcoming deliveries (soonest first) and the most recent finished ones. */
+export async function listQueue(
+  database: Database,
+  options: { recentLimit?: number } = {},
+): Promise<{ upcoming: QueueItem[]; recent: QueueItem[] }> {
+  const columns = {
+    ...deliveryColumns(),
+    body: posts.body,
+  };
+
+  const upcoming = await database
+    .select(columns)
+    .from(deliveries)
+    .innerJoin(posts, eq(posts.id, deliveries.postId))
+    .where(inArray(deliveries.status, ["pending", "sending"]))
+    .orderBy(asc(deliveries.scheduledAt));
+
+  const recent = await database
+    .select(columns)
+    .from(deliveries)
+    .innerJoin(posts, eq(posts.id, deliveries.postId))
+    .where(inArray(deliveries.status, ["sent", "failed", "canceled"]))
+    .orderBy(desc(deliveries.updatedAt))
+    .limit(options.recentLimit ?? 20);
+
+  return { upcoming: upcoming.map(toQueueItem), recent: recent.map(toQueueItem) };
+}
+
+/** One post with the status of each network, or null if there is no such post. */
+export async function getPost(database: Database, postId: string): Promise<PostView | null> {
+  const [post] = await database.select().from(posts).where(eq(posts.id, postId));
+  if (!post) return null;
+
+  const rows = await database
+    .select(deliveryColumns())
+    .from(deliveries)
+    .where(eq(deliveries.postId, postId))
+    .orderBy(asc(deliveries.network));
+
+  return {
+    id: post.id,
+    text: post.body,
+    createdAt: post.createdAt,
+    deliveries: rows.map(toDeliveryView),
+  };
+}
+
+function resolveScheduledAt(requested: string | undefined, now: Date): string {
+  if (requested === undefined) return now.toISOString();
+
+  const time = new Date(requested);
+  if (time.getTime() < now.getTime() - PAST_TOLERANCE_MS) {
+    throw new UserFacingError(`The scheduled time ${requested} is in the past.`);
+  }
+  // Stored in one format (UTC, from toISOString) so times compare correctly as text.
+  return time.toISOString();
+}
+
+async function checkNetworkCanPost(database: Database, network: Network): Promise<void> {
+  const name = NETWORK_NAMES[network];
+  if (!adapterFor(network)) {
+    throw new UserFacingError(`${name} is not available in this version of Postarella yet.`);
+  }
+  if (!(await isConnected(database, network))) {
+    throw new UserFacingError(
+      `${name} is not connected. Connect it on the Connections page first.`,
+    );
+  }
+}
+
+function deliveryColumns() {
+  return {
+    id: deliveries.id,
+    postId: deliveries.postId,
+    network: deliveries.network,
+    status: deliveries.status,
+    scheduledAt: deliveries.scheduledAt,
+    remoteUrl: deliveries.remoteUrl,
+    error: deliveries.error,
+    updatedAt: deliveries.updatedAt,
+  };
+}
+
+function toDeliveryView(row: DeliveryRow): DeliveryView {
+  return { ...row, network: row.network as Network };
+}
+
+type DeliveryRow = Omit<DeliveryView, "network"> & { network: string };
+
+function toQueueItem(row: DeliveryRow & { body: string }): QueueItem {
+  const { body, ...delivery } = row;
+  return { ...toDeliveryView(delivery), preview: previewOf(body) };
+}
+
+function previewOf(text: string): string {
+  const oneLine = text.replace(/\s+/g, " ").trim();
+  return oneLine.length > 80 ? `${oneLine.slice(0, 79)}…` : oneLine;
+}

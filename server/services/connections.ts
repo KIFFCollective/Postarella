@@ -1,8 +1,16 @@
-// Network connections (Bluesky, Mastodon, X, YouTube).
+// Network connections: which networks Postarella can post to, and the encrypted
+// credentials for networks connected by a form (Bluesky now, Mastodon in M2).
 //
-// M0 has no networks yet, so the list is always empty. M1 reads real rows.
+// Credentials are encrypted before they are stored and decrypted only to post.
+// Nothing in this file returns them to a page or an MCP tool (SPEC section 7.3).
 
-export type Network = "bluesky" | "mastodon" | "x" | "youtube";
+import { connections } from "@schema";
+import { eq } from "void/db";
+import { createBlueskySession, type BlueskyCredentials } from "../adapters/bluesky.ts";
+import { NETWORK_NAMES, PublishError, type Network } from "../adapters/types.ts";
+import { decryptText, encryptText } from "../crypto.ts";
+import type { Database } from "../database.ts";
+import { UserFacingError } from "../errors.ts";
 
 export interface Connection {
   network: Network;
@@ -10,6 +18,92 @@ export interface Connection {
   healthy: boolean;
 }
 
-export async function listConnections(): Promise<Connection[]> {
-  return [];
+/** Connected networks and whether their credentials last worked. */
+export async function listConnections(database: Database): Promise<Connection[]> {
+  const rows = await database.select().from(connections).orderBy(connections.network);
+  return rows.map((row) => ({
+    network: row.network as Network,
+    label: row.label,
+    healthy: row.status === "connected",
+  }));
+}
+
+/**
+ * Checks the handle and app password by signing in to Bluesky, then stores them
+ * encrypted. Replaces any earlier Bluesky connection.
+ */
+export async function connectBluesky(
+  database: Database,
+  credentials: BlueskyCredentials,
+  credentialsKey: string,
+  now = new Date(),
+): Promise<Connection> {
+  const identifier = credentials.identifier.trim().replace(/^@/, "");
+  const appPassword = credentials.appPassword.trim();
+  if (identifier === "" || appPassword === "") {
+    throw new UserFacingError("Enter your Bluesky handle and an app password.");
+  }
+
+  let handle: string;
+  try {
+    ({ handle } = await createBlueskySession({ identifier, appPassword }));
+  } catch (error) {
+    // PublishError messages are written to be shown; anything else is unexpected.
+    if (error instanceof PublishError) throw new UserFacingError(error.message);
+    throw error;
+  }
+
+  const stored: BlueskyCredentials = { identifier, appPassword };
+  const row = {
+    network: "bluesky",
+    encryptedCredentials: await encryptText(JSON.stringify(stored), credentialsKey, "bluesky"),
+    label: `@${handle}`,
+    status: "connected",
+    updatedAt: now.toISOString(),
+  };
+  await database
+    .insert(connections)
+    .values(row)
+    .onConflictDoUpdate({ target: connections.network, set: row });
+
+  return { network: "bluesky", label: row.label, healthy: true };
+}
+
+/** Removes a network's stored credentials. Scheduled posts to it will fail. */
+export async function disconnect(database: Database, network: Network): Promise<void> {
+  await database.delete(connections).where(eq(connections.network, network));
+}
+
+/** True if credentials are stored for `network`, whether or not they last worked. */
+export async function isConnected(database: Database, network: Network): Promise<boolean> {
+  const [row] = await database
+    .select({ network: connections.network })
+    .from(connections)
+    .where(eq(connections.network, network));
+  return row !== undefined;
+}
+
+/** Decrypts the stored credentials for `network`, for the dispatcher only. */
+export async function readCredentials(
+  database: Database,
+  network: Network,
+  credentialsKey: string,
+): Promise<unknown> {
+  const [row] = await database.select().from(connections).where(eq(connections.network, network));
+  if (!row) {
+    throw new UserFacingError(`${NETWORK_NAMES[network]} is not connected.`);
+  }
+  return JSON.parse(await decryptText(row.encryptedCredentials, credentialsKey, network));
+}
+
+/** Records that a network refused its stored credentials, so the dashboard says so. */
+export async function markCredentialsRejected(
+  database: Database,
+  network: Network,
+  now = new Date(),
+): Promise<void> {
+  await database
+    .update(connections)
+    .set({ status: "error", updatedAt: now.toISOString() })
+    .where(eq(connections.network, network));
 }

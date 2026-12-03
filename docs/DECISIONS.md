@@ -144,9 +144,9 @@ One short entry per non-obvious choice. Newest at the bottom.
     zod (already a dependency), because Void's `string()` has no pattern check and a
     wrong-size key should fail at startup, not at the first encryption.
   - `BETTER_AUTH_SECRET` stays as Void made it on the Worker, not backed up in
-    Infisical (maintainer's call). Losing it signs the owner out; nothing else.
-  - Kept `CLAUDE.md` (`@AGENTS.md`), which the update removed: Claude Code reads
-    `CLAUDE.md`, so without it the agent rules would not load.
+    Infisical (maintainer's call for now). Losing it signs the owner out and, because
+    the `jwt()` plugin encrypts its signing keys with it, breaks token signing until the
+    `jwks` table is cleared; every MCP client then authorises again. See `docs/TODO.md`.
   - Kept `preview_urls: true` in `void.config.ts` against the template's `false`: it
     matches the live Worker, and changing traffic settings is a separate decision.
   - Migration `20261203210009_rapid_morlun`: unique index on `oauthClientResource

@@ -91,4 +91,10 @@ M0 code was finished and verified locally on 2026-10-23. The last two roadmap bo
 - [ ] **[Agent]** SPDX license headers in source files (scheduled for M6).
 - [ ] **[Agent]** M6 README: self-hosters have no Infisical, so `pnpm run deploy`
       (which pushes from Infisical first) fails for them. Document `void secret put
-      CREDENTIALS_KEY` plus `void deploy` as their path. See `docs/STACK_NOTES.md`.
+      CREDENTIALS_KEY` plus `void deploy` as their path. After the next
+      `pancakes update`, push skips itself when Infisical credentials are absent
+      (TECH_STACK 8.8, "Deploying without Infisical").
+- [ ] **[Operator]** Decide on `BETTER_AUTH_SECRET`: it has no backup, and Worker secrets
+      cannot be read back. Either live with that, or replace it once with a value made
+      by `pnpm run secrets gen BETTER_AUTH_SECRET` (signs you out; clear the `jwks`
+      table; MCP clients authorise again). TECH_STACK 8.8, "Better Auth's secret".

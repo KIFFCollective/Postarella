@@ -12,10 +12,6 @@ Format: `- YYYY-MM-DD: what happened, what fixed it, versions involved.`
   markers into `package.json`: `printMissingDependencies` parses the file without
   checking for markers. The merge itself and the new `.pancakes.json` ref were already
   written, so resolving the conflicts by hand was enough.
-- 2026-12-03: `pancakes update` removed `CLAUDE.md` ("unchanged locally"). Claude Code
-  reads `CLAUDE.md`, not `AGENTS.md`, so a project that only has `AGENTS.md` loses its
-  agent rules in Claude Code. Postarella kept its `CLAUDE.md` (`@AGENTS.md`). The
-  template should keep shipping it.
 - 2026-12-03: The template's `AGENTS.md` Safety section still says "Production secrets
   and deploys belong to the maintainer. Do not set production secrets or deploy", which
   contradicts module 8.8 and the newsecret skill. Postarella rewrote it; the template

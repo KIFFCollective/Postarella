@@ -33,3 +33,18 @@ Format: `- YYYY-MM-DD: what happened, what fixed it, versions involved.`
   `INFISICAL_CLIENT_ID`. Open source projects on the stack need a documented deploy
   path for people without Infisical (`void secret put` per value, then `void deploy`),
   or push could skip itself with a warning when no Infisical credentials are set.
+- 2026-12-03: Services can be tested against real SQL without a new dependency: Void's
+  `createDb(binding)` accepts any object with D1's `prepare`/`bind`/`all`/`raw`/`run`/
+  `first`/`batch`/`withSession`, so a 40-line stand-in over Node's `node:sqlite` plus the
+  committed migrations works in Vitest (Postarella `test/support/database.ts`, Void
+  1.12.2, Node 26.14). Pass the Drizzle client into services instead of importing `db`.
+- 2026-12-03: `pnpm run <script> -- <arg>` passes the `--` through to the script (pnpm
+  12.16), unlike npm. Scripts that read `process.argv[2]` get `--`; write
+  `pnpm run <script> <arg>` in docs.
+- 2026-12-03: A failed Void page action still answers 200 with the field errors in the
+  page data at Void 1.12.2 (trap 9.19 VERIFY: still true).
+- 2026-12-03: `void db migrate` fails locally if a table or index was created earlier by
+  `void db push` ("index ... already exists"). `void db reset --yes` rebuilds the local
+  D1 from migrations; it never touches the remote database.
+- 2026-12-03: `Intl.Segmenter` (grapheme counting) works in workerd under `vp dev`
+  (Void 1.12.2), so text limits can count graphemes without a library.

@@ -23,7 +23,7 @@ M0 code was finished and verified locally on 2026-10-23. The last two roadmap bo
       owner account. Until then, anyone who finds the URL could claim it.
 - [x] **[Operator]** Commit `void.lock.json` if the deploy generates it (Void docs say to).
 - [ ] **[Operator]** Optional check of the deployed site:
-      `POSTARELLA_EMAIL=... POSTARELLA_PASSWORD=... npm run smoke:mcp -- https://<your-url>`.
+      `POSTARELLA_EMAIL=... POSTARELLA_PASSWORD=... pnpm run smoke:mcp https://<your-url>` (no `--`: pnpm passes it through).
       Each run registers one extra OAuth client.
 - [x] **[Operator]** Connect Claude to `https://<your-url>/mcp` over OAuth and call
       `list_connections`. Done 2026-11-01 from Claude Code; it returned
@@ -51,6 +51,26 @@ M0 code was finished and verified locally on 2026-10-23. The last two roadmap bo
 
 ---
 
+## M1: open items
+
+- [ ] **[Operator]** M1 definition of done. On https://postarella.richard-fox-241.workers.dev/connections,
+      connect Bluesky with your handle and an app password (Bluesky: Settings, Privacy and
+      security, App passwords). Then reconnect Claude (so it sees the new tools) and ask it
+      to schedule a Bluesky post with a link for two minutes out. Check the post appears with
+      a clickable link and `get_post` shows `sent` with the URL.
+- [ ] **[Operator]** Review and merge the `m1` branch. It is already deployed.
+- [ ] **[Operator]** Optional: click through the Board and Connections pages in a browser.
+      They were checked over HTTP and with the dev server, not by hand.
+- [ ] **[Agent]** Bluesky accounts on a self-hosted PDS: sign-in goes to `bsky.social`,
+      which only knows Bluesky-hosted accounts. Add a "server" field if anyone needs it.
+- [ ] **[Agent]** D1 read replication: SPEC section 9 says it is on by default; Void 1.12.2
+      docs say it is opt-in and new databases start with it off. Databases created by
+      Void 0.21.3+ before that change may have replicas. The dispatcher uses a
+      primary-first session, so it is safe either way; the Board may show a few seconds of
+      lag if replicas are on. Decide whether to set `database: { readReplication: false }`.
+
+---
+
 ## Decisions wanted before M1: Operator attention
 
 - [x] **[Operator]** Shared rate limiting. Done 2026-11-02: `auth.ts` sets
@@ -75,14 +95,8 @@ M0 code was finished and verified locally on 2026-10-23. The last two roadmap bo
 
 ## Known follow-ups, not yet scheduled
 
-- [ ] **[Agent]** UUID v7: install the `uuid` package (approved 2026-12-01) when M1 first
-      needs IDs.
 - [ ] **[Agent]** Re-enable `.svelte` type checking when `svelte-check` supports
       TypeScript 7.
-- [ ] **[Agent]** `npm audit` reports 11 findings after the Void 1.12.2 upgrade (was 18),
-      all transitive. Only 4 moderate ones are in production dependencies (an old
-      `esbuild`, a dev-server issue). Review before M1 ships anything that faces the
-      internet beyond M0.
 - [ ] **[Agent]** The Void-managed block in `AGENTS.md` still says
       `injected-by-void-v1.2.1`; `void prepare` on 1.12.2 did not update it either.
       Leave it to Void.

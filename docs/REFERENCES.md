@@ -46,6 +46,17 @@ Reviewed 2026-11-01 (first review 2026-10-23). See `docs/DECISIONS.md` for what 
 - Claude connector authentication (CIMD, DCR): https://www.claude.com/docs/connectors/building/authentication
 - Claude connector compatibility notes (third party): https://zuplo.com/learn/mcp/compatibility/clients/claude-connectors
 
+## Bluesky (checked 2026-12-03 for M1)
+
+- Lexicons (createSession, createRecord, app.bsky.feed.post, app.bsky.richtext.facet):
+  https://github.com/bluesky-social/atproto/tree/main/lexicons and
+  `packages/api/lexicons/app/bsky/` in the same repository
+- Creating a post: https://docs.bsky.app/docs/tutorials/creating-a-post
+- Rate limits (createSession 30 per 5 minutes and 300 per day per account):
+  https://docs.bsky.app/docs/advanced-guides/rate-limits (source:
+  github.com/bluesky-social/bsky-docs, `docs/advanced-guides/rate-limits.md`)
+- XRPC error shape: https://atproto.com/specs/xrpc
+
 ## Toolchain
 
 - Vite+ guide: https://viteplus.dev/guide/

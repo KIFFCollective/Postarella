@@ -248,7 +248,8 @@ Rules:
   post, and a duplicate public post is worse than a missed one.
 - A row stuck in `sending` for more than 10 minutes becomes `failed` with a message that
   it may or may not have been published. It is never silently re-sent.
-- D1 read replication is on by default in Void. Scheduler reads that decide what to send
+- D1 read replication is opt-in in Void 1.12 (new databases start with it off; checked
+  2026-12-03), but may be on for older databases. Scheduler reads that decide what to send
   must use the primary (`withSession('first-primary')` per Void's D1 guide). Writes
   always go to the primary.
 - FLAG FOR MAINTAINER: this favors never duplicating over convenience. v2 revisits

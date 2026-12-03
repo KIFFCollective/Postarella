@@ -155,3 +155,31 @@ One short entry per non-obvious choice. Newest at the bottom.
     drift. Applied 2026-12-03; Void saved a D1 restore point first.
   - Installed varlock's pre-commit leak scan (`varlock scan --install-hook`). It lives in
     `.git/hooks`, so each clone needs it once.
+- 2026-12-03: M1 (Bluesky and the delivery pipeline).
+  - Services take the Drizzle client as their first argument (`server/database.ts`).
+    Pages and MCP tools pass Void's `db`; the dispatcher passes
+    `createDb(env.DB, { session: "first-primary" })`; tests pass an in-memory database.
+  - Tests run services against Node's built-in `node:sqlite` through a small stand-in
+    for the D1 binding (`test/support/database.ts`), with every real migration applied.
+    No new dependency. Void's docs suggest mocking `void/db`; real SQL was chosen
+    because the claim logic is exactly what needs testing.
+  - A new Bluesky session is created for every post instead of storing and refreshing
+    tokens. Bluesky allows 30 sessions per 5 minutes per account, so the dispatcher
+    sends at most 5 deliveries a minute. Tradeoff: a large backlog drains slowly.
+  - Sign-in goes to `bsky.social`; writes go to the PDS named in the session's DID
+    document (https only), else `bsky.social`. Self-hosted PDS accounts are not
+    supported yet (TODO).
+  - Only the XRPC error name (for example `RateLimitExceeded`) from Bluesky is kept,
+    never its free-text message (SPEC section 12).
+  - Saving a successful result happens outside the error handler: if it fails, the row
+    stays `sending` and the stuck sweep marks it "may or may not have been published",
+    rather than wrongly "failed".
+  - `connectBluesky` signs in before storing, so bad credentials are never saved. The
+    stored credentials are bound to their network with AES-GCM additional data.
+  - `schedule_post` checks every network (available, connected, text limits) before
+    writing, then writes the post and its deliveries in one D1 batch.
+  - Times are shown in UTC on the Board until the timezone setting arrives (M2).
+  - The `media` table waits for M4, and per-network text for M2 (`body_override` exists
+    but is unused).
+  - Deployed from the `m1` branch on 2026-12-03 so the owner can run the definition of
+    done; merge to `main` after review.

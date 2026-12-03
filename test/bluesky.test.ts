@@ -108,7 +108,10 @@ describe("publishing", () => {
       Response.json({ uri: `at://${DID}/app.bsky.feed.post/abc`, cid: "cid" }),
     );
 
-    const result = await publishToBluesky({ text: "Hi https://x.test", media: [] }, CREDENTIALS);
+    const result = await publishToBluesky(
+      { text: "Hi https://x.test", media: [], idempotencyKey: "test-key" },
+      CREDENTIALS,
+    );
 
     expect(result).toEqual({
       remoteId: `at://${DID}/app.bsky.feed.post/abc`,
@@ -137,7 +140,7 @@ describe("publishing", () => {
       session(),
       Response.json({ uri: `at://${DID}/app.bsky.feed.post/abc`, cid: "cid" }),
     );
-    await publishToBluesky({ text: "Hi", media: [] }, CREDENTIALS);
+    await publishToBluesky({ text: "Hi", media: [], idempotencyKey: "test-key" }, CREDENTIALS);
     expect(fetchMock.mock.calls[1]![0]).toBe(
       "https://bsky.social/xrpc/com.atproto.repo.createRecord",
     );
@@ -150,7 +153,10 @@ describe("publishing", () => {
         { status: 401 },
       ),
     );
-    const error = await publishToBluesky({ text: "Hi", media: [] }, CREDENTIALS).catch((e) => e);
+    const error = await publishToBluesky(
+      { text: "Hi", media: [], idempotencyKey: "test-key" },
+      CREDENTIALS,
+    ).catch((e) => e);
     expect(error).toBeInstanceOf(PublishError);
     expect(error.credentialsRejected).toBe(true);
     expect(error.message).toBe("Bluesky did not accept the handle or app password.");
@@ -164,7 +170,10 @@ describe("publishing", () => {
         { status: 429 },
       ),
     );
-    const error = await publishToBluesky({ text: "Hi", media: [] }, CREDENTIALS).catch((e) => e);
+    const error = await publishToBluesky(
+      { text: "Hi", media: [], idempotencyKey: "test-key" },
+      CREDENTIALS,
+    ).catch((e) => e);
     expect(error.message).toBe(
       "Could not post to Bluesky: Bluesky answered 429 (RateLimitExceeded).",
     );
@@ -173,8 +182,8 @@ describe("publishing", () => {
 
   it("explains a network failure", async () => {
     vi.stubGlobal("fetch", vi.fn<typeof fetch>().mockRejectedValue(new TypeError("fetch failed")));
-    await expect(publishToBluesky({ text: "Hi", media: [] }, CREDENTIALS)).rejects.toThrow(
-      "Could not reach Bluesky.",
-    );
+    await expect(
+      publishToBluesky({ text: "Hi", media: [], idempotencyKey: "test-key" }, CREDENTIALS),
+    ).rejects.toThrow("Could not reach Bluesky.");
   });
 });

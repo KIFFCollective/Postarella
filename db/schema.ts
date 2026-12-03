@@ -53,6 +53,9 @@ export const connections = sqliteTable("connections", {
   label: text("label").notNull(),
   // "connected" when the credentials last worked, "error" when they did not.
   status: text("status").notNull(),
+  // Non-secret JSON the network told us when connecting, such as a Mastodon
+  // instance's character limit. Null for networks that need none.
+  config: text("config"),
   updatedAt: text("updated_at").notNull(),
 });
 

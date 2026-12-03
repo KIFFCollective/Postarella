@@ -12,7 +12,7 @@ import type { Database } from "../database.ts";
 import { UserFacingError } from "../errors.ts";
 import { newId } from "../ids.ts";
 import { checkText } from "../limits.ts";
-import { isConnected } from "./connections.ts";
+import { isConnected, readMastodonLimits } from "./connections.ts";
 
 // A scheduled time a little in the past is still accepted (the request may have
 // taken a moment); it simply goes out on the next dispatcher run.
@@ -23,7 +23,19 @@ export const schedulePostInput = z.object({
   networks: z
     .array(z.enum(NETWORKS))
     .min(1)
-    .describe("Networks to post to. Bluesky is the only one available in this version."),
+    .describe("Networks to post to. Bluesky and Mastodon are available in this version."),
+  text_overrides: z
+    .object({
+      bluesky: z.string().optional(),
+      mastodon: z.string().optional(),
+      x: z.string().optional(),
+      youtube: z.string().optional(),
+    })
+    .optional()
+    .describe(
+      "Different text for some networks, for example a longer version for Mastodon. " +
+        "Networks without an entry get `text`.",
+    ),
   scheduled_at: z.iso
     // `offset: true` accepts "Z" or "+01:00" and still refuses a time with neither,
     // so a time can never be read in the wrong timezone (SPEC section 8).
@@ -40,6 +52,8 @@ export interface DeliveryView {
   id: string;
   postId: string;
   network: Network;
+  /** Text used for this network instead of the post text, or null. */
+  textOverride: string | null;
   status: string;
   scheduledAt: string;
   remoteUrl: string | null;
@@ -68,10 +82,20 @@ export async function schedulePost(
   const networks = [...new Set(input.networks)];
   const scheduledAt = resolveScheduledAt(input.scheduled_at, now);
 
+  const overrides = input.text_overrides ?? {};
+  for (const network of Object.keys(overrides) as Network[]) {
+    if (!networks.includes(network)) {
+      throw new UserFacingError(
+        `There is text for ${NETWORK_NAMES[network]}, but ${NETWORK_NAMES[network]} is not in the list of networks.`,
+      );
+    }
+  }
+
   // Check every network before writing anything, so a post is never half created.
+  const mastodonLimits = networks.includes("mastodon") ? await readMastodonLimits(database) : null;
   for (const network of networks) {
     await checkNetworkCanPost(database, network);
-    const problem = checkText(network, input.text);
+    const problem = checkText(network, overrides[network] ?? input.text, mastodonLimits);
     if (problem) throw new UserFacingError(problem);
   }
 
@@ -81,6 +105,7 @@ export async function schedulePost(
     id: newId(),
     postId,
     network,
+    bodyOverride: overrides[network] ?? null,
     scheduledAt,
     status: "pending",
     updatedAt: createdAt,
@@ -172,6 +197,7 @@ function deliveryColumns() {
     id: deliveries.id,
     postId: deliveries.postId,
     network: deliveries.network,
+    textOverride: deliveries.bodyOverride,
     status: deliveries.status,
     scheduledAt: deliveries.scheduledAt,
     remoteUrl: deliveries.remoteUrl,

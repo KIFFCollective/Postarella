@@ -15,6 +15,11 @@ export const NETWORK_NAMES: Record<Network, string> = {
 
 export interface PublishJob {
   text: string;
+  /**
+   * Unique per delivery. Networks that support it (Mastodon's Idempotency-Key)
+   * use it to refuse a duplicate if the same request arrives twice.
+   */
+  idempotencyKey: string;
   // Images and video arrive in M4. Until then this is always empty.
   media: { bytes: ReadableStream; mime: string; altText?: string }[];
 }

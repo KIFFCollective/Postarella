@@ -12,6 +12,7 @@
 // simpler, and well inside Bluesky's limit of 30 sessions per 5 minutes and 300 per
 // day per account. The dispatcher sends at most 5 posts a minute to stay under it.
 
+import { findLinks } from "../links.ts";
 import { PublishError, type PublishJob, type PublishResult } from "./types.ts";
 
 /** Where Bluesky-hosted accounts sign in (the "entryway"). */
@@ -119,11 +120,8 @@ export function findLinkFacets(text: string): LinkFacet[] {
   const encoder = new TextEncoder();
   const facets: LinkFacet[] = [];
 
-  for (const match of text.matchAll(/https?:\/\/[^\s<>"]+/g)) {
-    const url = trimTrailingPunctuation(match[0]);
-    if (!URL.canParse(url)) continue;
-
-    const byteStart = encoder.encode(text.slice(0, match.index)).length;
+  for (const { url, index } of findLinks(text)) {
+    const byteStart = encoder.encode(text.slice(0, index)).length;
     const byteEnd = byteStart + encoder.encode(url).length;
     facets.push({
       index: { byteStart, byteEnd },
@@ -131,23 +129,6 @@ export function findLinkFacets(text: string): LinkFacet[] {
     });
   }
   return facets;
-}
-
-// "See https://example.com." should link "https://example.com", not the full stop.
-// A closing bracket is kept when the link also opened one, as in Wikipedia URLs.
-function trimTrailingPunctuation(url: string): string {
-  let result = url;
-  while (/[.,;:!?'")\]]$/.test(result)) {
-    const last = result.at(-1);
-    if (last === ")" && countOf(result, "(") >= countOf(result, ")")) break;
-    if (last === "]" && countOf(result, "[") >= countOf(result, "]")) break;
-    result = result.slice(0, -1);
-  }
-  return result;
-}
-
-function countOf(text: string, character: string): number {
-  return text.split(character).length - 1;
 }
 
 /**

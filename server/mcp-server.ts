@@ -10,7 +10,9 @@ import { McpServer } from "@modelcontextprotocol/server";
 import { db } from "void/db";
 import { z } from "zod";
 import { UserFacingError } from "./errors.ts";
+import { NETWORKS } from "./adapters/types.ts";
 import { listConnections } from "./services/connections.ts";
+import { cancelPost, retryFailed } from "./services/deliveries.ts";
 import { getPost, listQueue, schedulePost, schedulePostInput } from "./services/posts.ts";
 
 export function createPostarellaMcpServer(): McpServer {
@@ -59,6 +61,34 @@ export function createPostarellaMcpServer(): McpServer {
         if (!post) throw new UserFacingError(`No post has the id ${post_id}.`);
         return post;
       }),
+  );
+
+  server.registerTool(
+    "cancel_post",
+    {
+      description:
+        "Cancel a post's deliveries that have not been sent yet. Deliveries already " +
+        "sending, sent or failed are left as they are.",
+      inputSchema: z.object({ post_id: z.string().describe("The post id from schedule_post.") }),
+    },
+    ({ post_id }) => respond(async () => ({ canceled: await cancelPost(db, post_id) })),
+  );
+
+  server.registerTool(
+    "retry_failed",
+    {
+      description:
+        "Send a post's failed deliveries again on the next dispatcher run. Sent " +
+        "deliveries are never touched. Optionally retry one network only. A delivery " +
+        "whose error says it may or may not have been published could already be " +
+        "live; check the network before retrying it.",
+      inputSchema: z.object({
+        post_id: z.string().describe("The post id from schedule_post."),
+        network: z.enum(NETWORKS).optional().describe("Retry only this network."),
+      }),
+    },
+    ({ post_id, network }) =>
+      respond(async () => ({ retried: await retryFailed(db, post_id, network ?? null) })),
   );
 
   return server;

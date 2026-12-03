@@ -1,5 +1,5 @@
 // Network connections: which networks Postarella can post to, and the encrypted
-// credentials for networks connected by a form (Bluesky now, Mastodon in M2).
+// credentials for networks connected by a form (Bluesky and Mastodon).
 //
 // Credentials are encrypted before they are stored and decrypted only to post.
 // Nothing in this file returns them to a page or an MCP tool (SPEC section 7.3).
@@ -7,10 +7,16 @@
 import { connections } from "@schema";
 import { eq } from "void/db";
 import { createBlueskySession, type BlueskyCredentials } from "../adapters/bluesky.ts";
+import {
+  normalizeInstanceUrl,
+  verifyMastodon,
+  type MastodonCredentials,
+} from "../adapters/mastodon.ts";
 import { NETWORK_NAMES, PublishError, type Network } from "../adapters/types.ts";
 import { decryptText, encryptText } from "../crypto.ts";
 import type { Database } from "../database.ts";
 import { UserFacingError } from "../errors.ts";
+import type { MastodonLimits } from "../limits.ts";
 
 export interface Connection {
   network: Network;
@@ -67,6 +73,64 @@ export async function connectBluesky(
     .onConflictDoUpdate({ target: connections.network, set: row });
 
   return { network: "bluesky", label: row.label, healthy: true };
+}
+
+/**
+ * Checks a Mastodon access token and reads the instance's character limit, then
+ * stores the token encrypted and the limit as plain config. Replaces any earlier
+ * Mastodon connection.
+ */
+export async function connectMastodon(
+  database: Database,
+  input: { instanceUrl: string; accessToken: string },
+  credentialsKey: string,
+  now = new Date(),
+): Promise<Connection> {
+  const instanceUrl = normalizeInstanceUrl(input.instanceUrl);
+  const accessToken = input.accessToken.trim();
+  if (!instanceUrl) {
+    throw new UserFacingError("Enter your instance address, for example mastodon.social.");
+  }
+  if (accessToken === "") {
+    throw new UserFacingError("Enter an access token.");
+  }
+
+  const credentials: MastodonCredentials = { instanceUrl, accessToken };
+  let account;
+  try {
+    account = await verifyMastodon(credentials);
+  } catch (error) {
+    if (error instanceof PublishError) throw new UserFacingError(error.message);
+    throw error;
+  }
+
+  const row = {
+    network: "mastodon",
+    encryptedCredentials: await encryptText(
+      JSON.stringify(credentials),
+      credentialsKey,
+      "mastodon",
+    ),
+    label: `@${account.address}`,
+    status: "connected",
+    config: JSON.stringify(account.limits),
+    updatedAt: now.toISOString(),
+  };
+  await database
+    .insert(connections)
+    .values(row)
+    .onConflictDoUpdate({ target: connections.network, set: row });
+
+  return { network: "mastodon", label: row.label, healthy: true };
+}
+
+/** The Mastodon instance's limits saved when it was connected, or null. */
+export async function readMastodonLimits(database: Database): Promise<MastodonLimits | null> {
+  const [row] = await database
+    .select({ config: connections.config })
+    .from(connections)
+    .where(eq(connections.network, "mastodon"));
+  return row?.config ? (JSON.parse(row.config) as MastodonLimits) : null;
 }
 
 /** Removes a network's stored credentials. Scheduled posts to it will fail. */

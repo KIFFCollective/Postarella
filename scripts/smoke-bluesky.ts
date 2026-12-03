@@ -16,6 +16,9 @@ if (!identifier || !appPassword) {
 }
 
 const text = `Postarella smoke test ${new Date().toISOString()} with a link: https://example.com/cheese.`;
-const result = await publishToBluesky({ text, media: [] }, { identifier, appPassword });
+const result = await publishToBluesky(
+  { text, media: [], idempotencyKey: crypto.randomUUID() },
+  { identifier, appPassword },
+);
 console.log(`Posted: ${result.url}`);
 console.log("Open it and check that the link is clickable and stops before the full stop.");

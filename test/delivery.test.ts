@@ -5,12 +5,18 @@ import { deliveries } from "@schema";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { eq } from "void/db";
 import type { Database } from "../server/database.ts";
-import { connectBluesky, listConnections } from "../server/services/connections.ts";
 import {
+  connectBluesky,
+  connectMastodon,
+  listConnections,
+} from "../server/services/connections.ts";
+import {
+  cancelPost,
   claimDelivery,
   dispatchDelivery,
   failStuckDeliveries,
   findDueDeliveryIds,
+  retryFailed,
   STUCK_MESSAGE,
 } from "../server/services/deliveries.ts";
 import { getPost, listQueue, schedulePost } from "../server/services/posts.ts";
@@ -113,9 +119,9 @@ describe("scheduling", () => {
   });
 
   it("refuses a network this version cannot post to", async () => {
-    await expect(
-      schedulePost(database, { text: "Hi", networks: ["mastodon"] }, NOW),
-    ).rejects.toThrow("Mastodon is not available");
+    await expect(schedulePost(database, { text: "Hi", networks: ["x"] }, NOW)).rejects.toThrow(
+      "X is not available",
+    );
   });
 
   it("refuses text over the limit and writes nothing", async () => {
@@ -254,5 +260,156 @@ describe("dispatching", () => {
     expect(queue.recent.map((item) => [item.preview, item.status])).toEqual([
       ["First post", "sent"],
     ]);
+  });
+});
+
+describe("two networks, overrides, cancel and retry (M2)", () => {
+  async function connectBoth() {
+    await connect();
+    stubFetch(
+      Response.json({ username: "alice" }),
+      Response.json({
+        configuration: { statuses: { max_characters: 500, characters_reserved_per_url: 23 } },
+      }),
+    );
+    await connectMastodon(
+      database,
+      { instanceUrl: "mastodon.example", accessToken: "token" },
+      KEY,
+      NOW,
+    );
+  }
+
+  it("stores the Mastodon connection with the instance address", async () => {
+    await connectBoth();
+    expect(await listConnections(database)).toEqual([
+      { network: "bluesky", label: "@alice.bsky.social", healthy: true },
+      { network: "mastodon", label: "@alice@mastodon.example", healthy: true },
+    ]);
+  });
+
+  it("checks each network against its own text", async () => {
+    await connectBoth();
+    const long = "a".repeat(400);
+    // 400 characters is too long for Bluesky but fine for this Mastodon instance.
+    await expect(
+      schedulePost(database, { text: long, networks: ["bluesky", "mastodon"] }, NOW),
+    ).rejects.toThrow("Bluesky allows 300");
+    const post = await schedulePost(
+      database,
+      { text: "Short", networks: ["bluesky", "mastodon"], text_overrides: { mastodon: long } },
+      NOW,
+    );
+    expect(post.deliveries.map((d) => [d.network, d.textOverride])).toEqual([
+      ["bluesky", null],
+      ["mastodon", long],
+    ]);
+  });
+
+  it("refuses an override for a network that is not in the list", async () => {
+    await connectBoth();
+    await expect(
+      schedulePost(
+        database,
+        { text: "Hi", networks: ["bluesky"], text_overrides: { mastodon: "Hello" } },
+        NOW,
+      ),
+    ).rejects.toThrow("Mastodon is not in the list");
+  });
+
+  it("sends different text to each network, and retries only the failed slice", async () => {
+    await connectBoth();
+    const post = await schedulePost(
+      database,
+      {
+        text: "Bluesky version",
+        networks: ["bluesky", "mastodon"],
+        text_overrides: { mastodon: "Mastodon version" },
+      },
+      NOW,
+    );
+    const bluesky = post.deliveries.find((d) => d.network === "bluesky")!;
+    const mastodon = post.deliveries.find((d) => d.network === "mastodon")!;
+
+    // Bluesky succeeds; Mastodon is down.
+    stubFetch(
+      blueskySession(),
+      Response.json({ uri: `at://${DID}/app.bsky.feed.post/1`, cid: "c" }),
+    );
+    expect(await dispatchDelivery(database, bluesky.id, KEY, NOW)).toBe("sent");
+    const mastodonFetch = stubFetch(new Response("Bad gateway", { status: 502 }));
+    expect(await dispatchDelivery(database, mastodon.id, KEY, NOW)).toBe("failed");
+    expect(JSON.parse(mastodonFetch.mock.calls[0]![1]!.body as string)).toEqual({
+      status: "Mastodon version",
+    });
+
+    const later = new Date(NOW.getTime() + 60_000);
+    expect(await retryFailed(database, post.id, null, later)).toBe(1);
+    const afterRetry = await getPost(database, post.id);
+    expect(afterRetry!.deliveries.map((d) => [d.network, d.status])).toEqual([
+      ["bluesky", "sent"],
+      ["mastodon", "pending"],
+    ]);
+    expect((await deliveryRow(mastodon.id)).error).toBeNull();
+
+    // The retry sends the same idempotency key, so Mastodon can spot a duplicate.
+    const retryFetch = stubFetch(
+      Response.json({ id: "42", url: "https://mastodon.example/@alice/42" }),
+    );
+    expect(await dispatchDelivery(database, mastodon.id, KEY, later)).toBe("sent");
+    const headers = retryFetch.mock.calls[0]![1]!.headers as Record<string, string>;
+    expect(headers["Idempotency-Key"]).toBe(mastodon.id);
+    expect((await deliveryRow(mastodon.id)).attempts).toBe(2);
+  });
+
+  it("retries one network only when asked", async () => {
+    await connectBoth();
+    const post = await schedulePost(
+      database,
+      { text: "Hi", networks: ["bluesky", "mastodon"] },
+      NOW,
+    );
+    for (const delivery of post.deliveries) {
+      stubFetch(new Response("down", { status: 503 }));
+      await dispatchDelivery(database, delivery.id, KEY, NOW);
+    }
+    expect(await retryFailed(database, post.id, "mastodon", NOW)).toBe(1);
+    const statuses = (await getPost(database, post.id))!.deliveries.map((d) => [
+      d.network,
+      d.status,
+    ]);
+    expect(statuses).toEqual([
+      ["bluesky", "failed"],
+      ["mastodon", "pending"],
+    ]);
+  });
+
+  it("cancels only deliveries that have not started", async () => {
+    await connectBoth();
+    const post = await schedulePost(
+      database,
+      { text: "Hi", networks: ["bluesky", "mastodon"] },
+      NOW,
+    );
+    const bluesky = post.deliveries.find((d) => d.network === "bluesky")!;
+    await claimDelivery(database, bluesky.id, NOW);
+
+    expect(await cancelPost(database, post.id, NOW)).toBe(1);
+    const statuses = (await getPost(database, post.id))!.deliveries.map((d) => [
+      d.network,
+      d.status,
+    ]);
+    expect(statuses).toEqual([
+      ["bluesky", "sending"],
+      ["mastodon", "canceled"],
+    ]);
+    // A canceled delivery is never sent and cannot be retried.
+    expect(await findDueDeliveryIds(database, 10, NOW)).toEqual([]);
+    expect(await retryFailed(database, post.id, null, NOW)).toBe(0);
+  });
+
+  it("explains an unknown post id", async () => {
+    await expect(cancelPost(database, "nope")).rejects.toThrow("No post has the id nope");
+    await expect(retryFailed(database, "nope")).rejects.toThrow("No post has the id nope");
   });
 });

@@ -10,7 +10,7 @@
 //
 // Nothing here retries. After an error or a timeout we cannot know whether the
 // network published the post, and a duplicate public post is worse than a missed
-// one. The owner retries by hand (retry_failed arrives in M2).
+// one. The owner retries by hand with retryFailed.
 
 import { deliveries, posts } from "@schema";
 import { and, asc, eq, lt, lte, sql } from "void/db";
@@ -98,7 +98,7 @@ export async function dispatchDelivery(
 
   let result: PublishResult;
   try {
-    result = await publish(database, network, row.bodyOverride ?? row.text, credentialsKey);
+    result = await publish(database, id, network, row.bodyOverride ?? row.text, credentialsKey);
   } catch (error) {
     if (error instanceof PublishError && error.credentialsRejected) {
       await markCredentialsRejected(database, network);
@@ -116,6 +116,7 @@ export async function dispatchDelivery(
 
 async function publish(
   database: Database,
+  deliveryId: string,
   network: Network,
   text: string,
   credentialsKey: string,
@@ -125,7 +126,10 @@ async function publish(
     throw new UserFacingError(`${NETWORK_NAMES[network]} is not available in this version.`);
   }
   const credentials = await readCredentials(database, network, credentialsKey);
-  return adapter.publish({ text, media: [] }, credentials);
+  // The delivery id doubles as the idempotency key. A retry of the same delivery
+  // sends the same key, so if the first attempt did reach Mastodon (within its
+  // one-hour window) Mastodon returns that status instead of posting it twice.
+  return adapter.publish({ text, media: [], idempotencyKey: deliveryId }, credentials);
 }
 
 /**
@@ -163,4 +167,60 @@ function failureMessage(error: unknown): string {
   // error's text may include details that should not reach a tool result.
   console.error("Unexpected error while sending a delivery:", error);
   return "Sending failed because of an unexpected error. Check the network before retrying.";
+}
+
+/**
+ * Cancels the post's deliveries that have not started (pending to canceled).
+ * Deliveries already sending or finished are left alone. Returns how many changed.
+ */
+export async function cancelPost(
+  database: Database,
+  postId: string,
+  now = new Date(),
+): Promise<number> {
+  await requirePost(database, postId);
+  const canceled = await database
+    .update(deliveries)
+    .set({ status: "canceled", updatedAt: now.toISOString() })
+    .where(and(eq(deliveries.postId, postId), eq(deliveries.status, "pending")))
+    .returning({ id: deliveries.id });
+  return canceled.length;
+}
+
+/**
+ * Moves the post's failed deliveries back to pending so the next dispatcher run
+ * sends them (failed to pending, SPEC section 9). Pass `network` to retry only one.
+ * Sent, pending and canceled deliveries are never touched. Returns how many changed.
+ *
+ * A delivery that failed with STUCK_MESSAGE may already be live. Retrying it is the
+ * owner's call; the tool and dashboard say so.
+ */
+export async function retryFailed(
+  database: Database,
+  postId: string,
+  network: Network | null = null,
+  now = new Date(),
+): Promise<number> {
+  await requirePost(database, postId);
+  const timestamp = now.toISOString();
+  const conditions = [eq(deliveries.postId, postId), eq(deliveries.status, "failed")];
+  if (network) conditions.push(eq(deliveries.network, network));
+
+  const retried = await database
+    .update(deliveries)
+    .set({
+      status: "pending",
+      scheduledAt: timestamp,
+      error: null,
+      claimedAt: null,
+      updatedAt: timestamp,
+    })
+    .where(and(...conditions))
+    .returning({ id: deliveries.id });
+  return retried.length;
+}
+
+async function requirePost(database: Database, postId: string): Promise<void> {
+  const [post] = await database.select({ id: posts.id }).from(posts).where(eq(posts.id, postId));
+  if (!post) throw new UserFacingError(`No post has the id ${postId}.`);
 }

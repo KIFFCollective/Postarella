@@ -3,6 +3,61 @@
 // Better Auth tables (users, sessions, OAuth clients, and so on) are not declared
 // here: Void generates them from the auth configuration in `auth.ts`.
 //
-// App tables (posts, deliveries, connections, media, settings) arrive in M1.
+// Every timestamp is a UTC ISO 8601 string made by `Date.toISOString()`, for example
+// "2026-12-03T21:00:00.000Z". Strings in that one format sort in time order, so the
+// dispatcher can compare them directly in SQL.
+//
+// The media table arrives with media support in M4.
 
-export {};
+import { index, integer, sqliteTable, text } from "void/schema-d1";
+
+/** A post before it is divided per network (a "wheel" in the dashboard). */
+export const posts = sqliteTable("posts", {
+  id: text("id").primaryKey(),
+  body: text("body").notNull(),
+  // JSON array of media ids. Always "[]" until M4.
+  mediaIds: text("media_ids").notNull().default("[]"),
+  createdAt: text("created_at").notNull(),
+});
+
+/** One post going to one network (a "slice"). Its status follows SPEC section 9. */
+export const deliveries = sqliteTable(
+  "deliveries",
+  {
+    id: text("id").primaryKey(),
+    postId: text("post_id")
+      .notNull()
+      .references(() => posts.id),
+    network: text("network").notNull(),
+    // Per-network text that replaces the post body. Unused until M2.
+    bodyOverride: text("body_override"),
+    scheduledAt: text("scheduled_at").notNull(),
+    // pending, sending, sent, failed or canceled.
+    status: text("status").notNull(),
+    attempts: integer("attempts").notNull().default(0),
+    remoteId: text("remote_id"),
+    remoteUrl: text("remote_url"),
+    error: text("error"),
+    claimedAt: text("claimed_at"),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [index("deliveries_status_scheduled_at_idx").on(table.status, table.scheduledAt)],
+);
+
+/** Credentials for networks connected by a form (Bluesky, Mastodon), encrypted. */
+export const connections = sqliteTable("connections", {
+  network: text("network").primaryKey(),
+  // AES-GCM ciphertext from server/crypto.ts. Never sent to a client.
+  encryptedCredentials: text("encrypted_credentials").notNull(),
+  // Shown in the dashboard, for example the Bluesky handle.
+  label: text("label").notNull(),
+  // "connected" when the credentials last worked, "error" when they did not.
+  status: text("status").notNull(),
+  updatedAt: text("updated_at").notNull(),
+});
+
+/** Owner preferences such as the timezone. Keys and values are plain strings. */
+export const settings = sqliteTable("settings", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+});

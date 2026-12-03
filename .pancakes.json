@@ -1,0 +1,14 @@
+{
+  "$comment": "Written by pancakes. `pancakes update` uses ref to merge template changes. Commit this file.",
+  "source": "https://github.com/KIFFCollective/Pancakes.git",
+  "stack": "fullstack-cloudflare",
+  "ref": "49a51d39b4c67db372ed085e9ccb2ef74202d142",
+  "vars": {
+    "name": "postarella",
+    "title": "Postarella",
+    "date": "2026-12-02",
+    "compatDate": "2026-02-24",
+    "stack": "fullstack-cloudflare",
+    "pnpm": "12.16.1"
+  }
+}

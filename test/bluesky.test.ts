@@ -85,12 +85,22 @@ describe("publishing", () => {
   }
 
   const session = (didDoc?: unknown) =>
-    Response.json({ accessJwt: "access-token", refreshJwt: "r", did: DID, handle: "alice.bsky.social", didDoc });
+    Response.json({
+      accessJwt: "access-token",
+      refreshJwt: "r",
+      did: DID,
+      handle: "alice.bsky.social",
+      didDoc,
+    });
 
   it("signs in, then creates the record on the account's PDS", async () => {
     const didDoc = {
       service: [
-        { id: "#atproto_pds", type: "AtprotoPersonalDataServer", serviceEndpoint: "https://pds.example" },
+        {
+          id: "#atproto_pds",
+          type: "AtprotoPersonalDataServer",
+          serviceEndpoint: "https://pds.example",
+        },
       ],
     };
     const fetchMock = stubFetch(
@@ -128,7 +138,9 @@ describe("publishing", () => {
       Response.json({ uri: `at://${DID}/app.bsky.feed.post/abc`, cid: "cid" }),
     );
     await publishToBluesky({ text: "Hi", media: [] }, CREDENTIALS);
-    expect(fetchMock.mock.calls[1]![0]).toBe("https://bsky.social/xrpc/com.atproto.repo.createRecord");
+    expect(fetchMock.mock.calls[1]![0]).toBe(
+      "https://bsky.social/xrpc/com.atproto.repo.createRecord",
+    );
   });
 
   it("reports rejected credentials without echoing Bluesky's message", async () => {
@@ -153,7 +165,9 @@ describe("publishing", () => {
       ),
     );
     const error = await publishToBluesky({ text: "Hi", media: [] }, CREDENTIALS).catch((e) => e);
-    expect(error.message).toBe("Could not post to Bluesky: Bluesky answered 429 (RateLimitExceeded).");
+    expect(error.message).toBe(
+      "Could not post to Bluesky: Bluesky answered 429 (RateLimitExceeded).",
+    );
     expect(error.credentialsRejected).toBe(false);
   });
 

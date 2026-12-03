@@ -23,7 +23,12 @@ const DID = "did:plc:alice123";
 let database: Database;
 
 function blueskySession() {
-  return Response.json({ accessJwt: "token", refreshJwt: "r", did: DID, handle: "alice.bsky.social" });
+  return Response.json({
+    accessJwt: "token",
+    refreshJwt: "r",
+    did: DID,
+    handle: "alice.bsky.social",
+  });
 }
 
 function stubFetch(...responses: Response[]) {
@@ -35,7 +40,12 @@ function stubFetch(...responses: Response[]) {
 
 async function connect() {
   stubFetch(blueskySession());
-  await connectBluesky(database, { identifier: "alice.bsky.social", appPassword: "app-pass" }, KEY, NOW);
+  await connectBluesky(
+    database,
+    { identifier: "alice.bsky.social", appPassword: "app-pass" },
+    KEY,
+    NOW,
+  );
 }
 
 async function deliveryRow(id: string) {
@@ -73,7 +83,11 @@ describe("scheduling", () => {
     await connect();
     const post = await schedulePost(
       database,
-      { text: "Hello", networks: ["bluesky", "bluesky"], scheduled_at: "2026-12-03T13:30:00+01:00" },
+      {
+        text: "Hello",
+        networks: ["bluesky", "bluesky"],
+        scheduled_at: "2026-12-03T13:30:00+01:00",
+      },
       NOW,
     );
     expect(post.text).toBe("Hello");
@@ -93,9 +107,9 @@ describe("scheduling", () => {
   });
 
   it("refuses a network that is not connected", async () => {
-    await expect(schedulePost(database, { text: "Hi", networks: ["bluesky"] }, NOW)).rejects.toThrow(
-      "Bluesky is not connected",
-    );
+    await expect(
+      schedulePost(database, { text: "Hi", networks: ["bluesky"] }, NOW),
+    ).rejects.toThrow("Bluesky is not connected");
   });
 
   it("refuses a network this version cannot post to", async () => {
@@ -155,7 +169,10 @@ describe("dispatching", () => {
 
   it("sends a due delivery and records the link", async () => {
     const { postId, deliveryId } = await scheduleNow();
-    stubFetch(blueskySession(), Response.json({ uri: `at://${DID}/app.bsky.feed.post/xyz`, cid: "c" }));
+    stubFetch(
+      blueskySession(),
+      Response.json({ uri: `at://${DID}/app.bsky.feed.post/xyz`, cid: "c" }),
+    );
 
     expect(await dispatchDelivery(database, deliveryId, KEY, NOW)).toBe("sent");
 
@@ -178,7 +195,9 @@ describe("dispatching", () => {
 
   it("records a failure, does not retry, and flags rejected credentials", async () => {
     const { deliveryId } = await scheduleNow();
-    const fetchMock = stubFetch(Response.json({ error: "AuthenticationRequired" }, { status: 401 }));
+    const fetchMock = stubFetch(
+      Response.json({ error: "AuthenticationRequired" }, { status: 401 }),
+    );
 
     expect(await dispatchDelivery(database, deliveryId, KEY, NOW)).toBe("failed");
     expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -189,6 +208,18 @@ describe("dispatching", () => {
     expect(await listConnections(database)).toMatchObject([{ network: "bluesky", healthy: false }]);
     // A failed delivery is not due again.
     expect(await findDueDeliveryIds(database, 10, NOW)).toEqual([]);
+  });
+
+  it("asks for a reconnect when stored credentials cannot be decrypted", async () => {
+    const { deliveryId } = await scheduleNow();
+    const fetchMock = stubFetch();
+    const wrongKey = "fedcba9876543210".repeat(4);
+
+    expect(await dispatchDelivery(database, deliveryId, wrongKey, NOW)).toBe("failed");
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect((await deliveryRow(deliveryId)).error).toBe(
+      "The stored Bluesky credentials could not be read. Reconnect Bluesky on the Connections page.",
+    );
   });
 
   it("fails a delivery stuck in sending for over 10 minutes, and never resends it", async () => {
@@ -207,7 +238,10 @@ describe("dispatching", () => {
 
   it("lists upcoming and finished deliveries", async () => {
     const { deliveryId } = await scheduleNow("First post");
-    stubFetch(blueskySession(), Response.json({ uri: `at://${DID}/app.bsky.feed.post/1`, cid: "c" }));
+    stubFetch(
+      blueskySession(),
+      Response.json({ uri: `at://${DID}/app.bsky.feed.post/1`, cid: "c" }),
+    );
     await dispatchDelivery(database, deliveryId, KEY, NOW);
     await schedulePost(
       database,
@@ -217,6 +251,8 @@ describe("dispatching", () => {
 
     const queue = await listQueue(database);
     expect(queue.upcoming.map((item) => item.preview)).toEqual(["Second post"]);
-    expect(queue.recent.map((item) => [item.preview, item.status])).toEqual([["First post", "sent"]]);
+    expect(queue.recent.map((item) => [item.preview, item.status])).toEqual([
+      ["First post", "sent"],
+    ]);
   });
 });

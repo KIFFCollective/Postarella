@@ -153,7 +153,12 @@ const initialize = await callMcp({
 step("MCP initialize", initialize.status === 200, `[${initialize.status}]`);
 
 const toolList = await callMcp({ jsonrpc: "2.0", id: 2, method: "tools/list" });
-step("MCP tools/list", toolList.text.includes("list_connections"), `[${toolList.status}]`);
+const expectedTools = ["list_connections", "schedule_post", "list_queue", "get_post"];
+step(
+  "MCP tools/list",
+  expectedTools.every((name) => toolList.text.includes(name)),
+  `[${toolList.status}]`,
+);
 
 const toolCall = await callMcp({
   jsonrpc: "2.0",
@@ -165,6 +170,46 @@ step(
   "MCP tools/call list_connections",
   toolCall.text.includes("connections"),
   `[${toolCall.status}]`,
+);
+
+// M1 tools. These write nothing: list_queue only reads, and schedule_post to a
+// network that is not connected must come back as a readable tool error. (If
+// Bluesky is connected on the target, the error names the length limit instead,
+// because the text is over 300 characters.)
+const queue = await callMcp({
+  jsonrpc: "2.0",
+  id: 4,
+  method: "tools/call",
+  params: { name: "list_queue", arguments: {} },
+});
+step("MCP tools/call list_queue", queue.text.includes("upcoming"), `[${queue.status}]`);
+
+const refused = await callMcp({
+  jsonrpc: "2.0",
+  id: 5,
+  method: "tools/call",
+  params: { name: "schedule_post", arguments: { text: "x".repeat(301), networks: ["bluesky"] } },
+});
+step(
+  "MCP schedule_post refuses with a readable error",
+  refused.text.includes('"isError":true') &&
+    (refused.text.includes("not connected") || refused.text.includes("300 characters")),
+  `[${refused.status}]`,
+);
+
+const naive = await callMcp({
+  jsonrpc: "2.0",
+  id: 6,
+  method: "tools/call",
+  params: {
+    name: "schedule_post",
+    arguments: { text: "hi", networks: ["bluesky"], scheduled_at: "2026-12-03T18:30:00" },
+  },
+});
+step(
+  "MCP schedule_post refuses a time without an offset",
+  naive.text.includes("isError") || naive.text.includes('"error"'),
+  `[${naive.status}]`,
 );
 
 // 8. A made-up token must be refused.

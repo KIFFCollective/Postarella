@@ -93,7 +93,16 @@ export async function readCredentials(
   if (!row) {
     throw new UserFacingError(`${NETWORK_NAMES[network]} is not connected.`);
   }
-  return JSON.parse(await decryptText(row.encryptedCredentials, credentialsKey, network));
+  try {
+    return JSON.parse(await decryptText(row.encryptedCredentials, credentialsKey, network));
+  } catch (error) {
+    // A different CREDENTIALS_KEY or a damaged row. The cause is logged for the
+    // operator; the owner gets the one thing they can do about it.
+    console.error(`Could not decrypt the stored ${network} credentials:`, error);
+    throw new UserFacingError(
+      `The stored ${NETWORK_NAMES[network]} credentials could not be read. Reconnect ${NETWORK_NAMES[network]} on the Connections page.`,
+    );
+  }
 }
 
 /** Records that a network refused its stored credentials, so the dashboard says so. */

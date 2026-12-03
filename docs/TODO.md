@@ -64,8 +64,10 @@ M0 code was finished and verified locally on 2026-10-23. The last two roadmap bo
       26.14.0 LTS as the default. The old system Node 25.9 in `C:\Program Files
   odejs`
       is still installed and wins on PATH in shells that do not load nvm.
-- [ ] **[Operator]** Redeploy after the Void 1.12.2 upgrade (`npx void deploy`), then
-      check `npx void project logs` and that Claude can still call `list_connections`.
+- [x] **[Operator]** Redeploy after the Void 1.12.2 upgrade (`npx void deploy`). Done
+      2026-12-02: Claude called `list_connections` (returned `{"connections":[]}`),
+      unauthenticated `POST /mcp` returns 401, and the protected resource metadata
+      returns 200.
 - [ ] **[Operator]** SPEC section 17 open decisions still unanswered (2 and 3 decided
       2026-12-01):
   - 1: confirm the name (GitHub, npm, and domain checks are M6).

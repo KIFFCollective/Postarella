@@ -15,6 +15,13 @@
       "when": 1793597802183,
       "tag": "20261102053642_melted_namora",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796331609615,
+      "tag": "20261203210009_rapid_morlun",
+      "breakpoints": true
     }
   ]
 }

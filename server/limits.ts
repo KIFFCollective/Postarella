@@ -159,7 +159,8 @@ function isEmoji(segment: string): boolean {
   if (/\p{Regional_Indicator}|⃣/u.test(segment)) return true;
   if (!/\p{Extended_Pictographic}/u.test(segment)) return false;
   if (segment.includes("️")) return true;
-  return [...segment].some(
+  // Code points on purpose: each one is checked on its own.
+  return Array.from(segment).some(
     (character) =>
       /\p{Extended_Pictographic}/u.test(character) && !isLight(character.codePointAt(0)!),
   );

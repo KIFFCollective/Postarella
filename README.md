@@ -6,11 +6,9 @@ A tiny, self-hosted cross-posting router for your own Cloudflare account. An AI 
 (like Claude) posts through an MCP server, and a small dashboard handles setup and shows
 the queue. Free software under AGPL-3.0-or-later.
 
-**Status:** early. The Cheese Knife (M0) is in progress: owner sign-in, an OAuth-protected
-MCP endpoint, and one tool (`list_connections`, which has no networks to list yet).
-Nothing posts anywhere yet.
-
-Networks planned, in order: Bluesky, Mastodon, X, YouTube.
+**Status:** early, but it posts. Bluesky, Mastodon and X work (X is optional). YouTube
+and media uploads come later. Claude schedules posts through the MCP tools; the
+dashboard has a Board, Compose, Connections and a page per post.
 
 ## Run it locally
 
@@ -32,11 +30,11 @@ To try the whole Claude-style OAuth flow against a running server, sign up local
 with `POSTARELLA_EMAIL` and `POSTARELLA_PASSWORD` from `.env` once, then:
 
 ```sh
-pnpm run smoke:mcp -- http://localhost:5173
+pnpm run smoke:mcp http://localhost:5173
 ```
 
 Against a deployed copy, pass your own owner credentials instead:
-`POSTARELLA_EMAIL=you@example.com POSTARELLA_PASSWORD=... pnpm run smoke:mcp -- https://<your-url>`.
+`POSTARELLA_EMAIL=you@example.com POSTARELLA_PASSWORD=... pnpm run smoke:mcp https://<your-url>`.
 
 ## Deploy
 
@@ -48,6 +46,49 @@ pnpm exec void deploy                          # builds, creates D1, applies mig
 Right after the first deploy, open your deployed URL and create the owner account.
 Until you do, anyone who finds the URL could claim it. Then add `<your URL>/mcp` to
 Claude as a custom connector.
+
+## Connecting networks
+
+Open **Connections** in the dashboard. Claude never sees any network credentials.
+
+- **Bluesky:** your handle and an app password (Settings, Privacy and security, App
+  passwords).
+- **Mastodon:** your instance address and an access token from Preferences,
+  Development, New application, with the scopes `read:accounts` and `write:statuses`.
+- **X:** optional, and it costs money. See below.
+
+### Setting up X
+
+X is the only network that charges per post, so a deploy works without it.
+
+1. Sign in at [console.x.com](https://console.x.com) and buy some API credits (X has no
+   free allowance; a few dollars covers hundreds of plain posts).
+2. Create an app of type **Web App** (a confidential client).
+3. Add the callback URL `https://<your-url>/api/auth/callback/twitter`. The Connections
+   page shows the exact address for your deploy. For local development X requires
+   `http://127.0.0.1:5173/api/auth/callback/twitter` (not `localhost`), so open the
+   dashboard at `http://127.0.0.1:5173` when connecting X locally.
+4. Give the app's Client ID and Client Secret to the server as `X_CLIENT_ID` and
+   `X_CLIENT_SECRET`, then deploy again. With Infisical, put them in
+   `prod:/postarella` and run `pnpm run deploy`. Without Infisical, use
+   `pnpm exec void secret put X_CLIENT_ID=<id>` and
+   `pnpm exec void secret put X_CLIENT_SECRET=<secret>`, then deploy.
+5. On the Connections page, click **Connect X** and approve on X. Postarella asks for
+   `tweet.read tweet.write users.read media.write offline.access`.
+
+The **Check** button refreshes the X token, which is free. It confirms that X still
+accepts the connection.
+
+## What it costs
+
+- **Cloudflare:** the Workers free plan is enough for personal use.
+- **Bluesky and Mastodon:** free.
+- **X (pay per use, prices from docs.x.com on 2026-12-03):** about **$0.015 per post**,
+  and about **$0.20 per post that contains a link**, roughly 13 times more. Compose
+  warns you before you schedule an X post with a link, and `schedule_post` returns the
+  same warning to Claude. Link-heavy posting on X gets expensive quickly. Connecting X
+  costs about $0.01 (one profile lookup). X can change its prices; the console shows the
+  current ones.
 
 ## Where to start
 

@@ -233,3 +233,17 @@ One short entry per non-obvious choice. Newest at the bottom.
     made once per isolate and held in memory. Checked in dev on 2026-12-03; Void
     documents this `fetch` for rendering and route handlers only, so a Void feature
     request will follow (TODO).
+- 2026-12-03: M3 build choices.
+  - X's user info gives a placeholder email (`<id>@x.postarella.invalid`, unverified)
+    and the provider refuses sign-up, so X can only be linked to the owner, never sign
+    anyone in. One `/2/users/me` call per connect (Better Auth's default makes two,
+    and each costs money).
+  - Health is free: the Check button and the health badge use token refresh only,
+    never a paid read. A rejected refresh (400 or 401) marks X unhealthy.
+  - When the X token is being refreshed by another request, the delivery is left
+    pending and unclaimed and the next cron run picks it up, rather than failing it.
+  - X error messages show a status and a short problem type only, never X's free
+    text, so nothing unexpected reaches the dashboard or Claude.
+  - Internal requests from the cron get an https placeholder MCP resource URL, because
+    Void's in-process `fetch` uses `http://worker.local` in production and the MCP
+    plugin refuses http. Found on the first production deploy; dev used localhost.

@@ -171,8 +171,8 @@ This is about 150 lines, with no new dependency.
 1. Create an X developer account at `console.x.com` and buy credits (a few dollars
    covers hundreds of plain posts).
 2. Create an app of type **Web App**. Add these callback URLs:
-   `https://postarella.richard-fox-241.workers.dev/connections/x/callback` and
-   `http://127.0.0.1:5173/connections/x/callback`.
+   `https://postarella.richard-fox-241.workers.dev/api/auth/callback/twitter` and
+   `http://127.0.0.1:5173/api/auth/callback/twitter`.
 3. Send me the Client ID and Client Secret (I store them in Infisical, never in chat
    logs or the repo). Then click "Connect X" on the Connections page.
 

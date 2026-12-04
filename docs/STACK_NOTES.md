@@ -62,3 +62,22 @@ Format: `- YYYY-MM-DD: what happened, what fixed it, versions involved.`
   Useful for forcing a failure in a definition-of-done test without touching a secret:
   prefix a stored ciphertext with one character so it cannot be decrypted, then
   `substr(..., 2)` it back.
+- 2026-12-03: Nothing that `auth.ts` imports may import `@auth-schema`: Void loads
+  `auth.ts` during `vite build` before that alias resolves ("Cannot find module
+  '@auth-schema'"). Keep auth-table queries in a separate module that only routes and
+  services import (Void 1.12.2).
+- 2026-12-03: The server `fetch` from `void/client` works in a scheduled handler and
+  calls the app in-process (no network hop), but with no request in scope it uses the
+  origin `http://worker.local` in production (`http://localhost` in dev). Anything that
+  builds URLs from the request origin then sees plain http; the Better Auth MCP plugin
+  throws "MCP resource URL must use HTTPS" for it. Not documented; Void 1.12.2.
+- 2026-12-03: Better Auth's `adapter.incrementOne` (1.7.29) guards with the `where`
+  clause in SQL, so a column that is NULL never matches `lt` and `NULL + 1` stays NULL.
+  New plugin columns added by a migration without a default start as NULL; normalise
+  them first. The memory adapter hides this; test guarded updates on SQLite too.
+- 2026-12-03: In a Bash heredoc fed to Python, Unicode escapes (backslash-u) in a
+  Python string become the real characters in the written file, and later shell edits
+  may strip the backslashes. Use the Edit tool for source that must keep escapes.
+- 2026-12-03: `void project logs` (a live tail) shows scheduled job failures as
+  "Worker event - exception" with the error; healthy cron runs show only "Worker event -
+  ok". Tail for a little over a minute after a deploy to check a cron.

@@ -219,3 +219,17 @@ One short entry per non-obvious choice. Newest at the bottom.
   text. Bluesky sent; Mastodon failed with "credentials could not be read". The prefix
   was removed, `retry_failed` was called with `network: "mastodon"`, and the next run
   sent it (attempts 2). The Bluesky slice kept attempts 1 and its original `updated_at`.
+- 2026-12-03: M3 X connection (option D in `docs/research/m3-x-review.md`, chosen by the
+  maintainer after three rounds of research).
+  - X stays in Better Auth (`socialProviders.twitter`, `linkSocial`, `getAccessToken`,
+    `encryptOAuthTokens`). Rejected: Postarella's own X OAuth flow (diverges from Better
+    Auth), and `arctic` (deprecated on npm).
+  - A small Better Auth plugin, `refreshLock`, serialises token refresh with a lock
+    field on `account`, because X refresh tokens are single-use and better-auth#11561
+    is open. It is embedded in Postarella and imports nothing from Postarella, so it
+    can be offered upstream after M3 (TODO).
+  - The cron job reaches Better Auth by calling `/internal/dispatch` in-process through
+    Void's server `fetch`. That route accepts only requests carrying a random token
+    made once per isolate and held in memory. Checked in dev on 2026-12-03; Void
+    documents this `fetch` for rendering and route handlers only, so a Void feature
+    request will follow (TODO).

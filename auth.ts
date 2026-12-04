@@ -18,6 +18,7 @@ import { mcpResourceUrl } from "./server/mcp-resource.ts";
 import { db } from "void/db";
 import { refreshLock } from "./server/auth/refresh-lock.ts";
 import { xProvider } from "./server/auth/x-provider.ts";
+import { isInternalRequest } from "./server/internal-request.ts";
 import { recordXConnected, setXHealthy, X_PROVIDER_ID } from "./server/services/x-connection.ts";
 
 export default defineAuth(({ defaults, request, env }) => ({
@@ -78,7 +79,7 @@ export default defineAuth(({ defaults, request, env }) => ({
       consentPage: "/consent",
       // Tokens are bound to this URL (the token audience). It follows the request's
       // origin, so local dev and each deploy get their own resource.
-      resource: mcpResourceUrl(request.url),
+      resource: mcpResourceUrl(resourceOrigin(request)),
       // Clients register themselves with Dynamic Client Registration (DCR). Open
       // registration only creates a client record; nothing can be done with it
       // until the owner signs in and approves the consent screen.
@@ -91,6 +92,16 @@ export default defineAuth(({ defaults, request, env }) => ({
     }),
   ],
 }));
+
+/**
+ * The origin the MCP resource URL is built from. Requests from the cron reach the app
+ * in-process with Void's fallback origin `http://worker.local`, and the MCP plugin
+ * refuses plain http outside localhost. Those requests never use MCP OAuth, so they
+ * get an https placeholder instead.
+ */
+function resourceOrigin(request: Request): string {
+  return isInternalRequest(request) ? "https://worker.local" : request.url;
+}
 
 /** The X provider when X_CLIENT_ID and X_CLIENT_SECRET are both set, else nothing. */
 function xProviderIfConfigured(env: Record<string, unknown>) {

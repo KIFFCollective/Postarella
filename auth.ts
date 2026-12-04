@@ -4,15 +4,43 @@
 // We add:
 // - the single-owner rule (see server/owner.ts)
 // - the OAuth 2.1 provider for MCP clients such as Claude (`mcp()` + `jwt()`)
+// - X, linked to the owner for posting, only when its app credentials are set (X is
+//   optional at deploy time, SPEC section 17 item 2)
+// - encrypted storage of linked OAuth tokens (SPEC section 17 item 3)
+// - `refreshLock`, which stops two requests refreshing X's single-use refresh token
+//   at once (server/auth/refresh-lock.ts)
 
 import { defineAuth } from "void/auth";
 import { jwt } from "better-auth/plugins";
 import { mcp } from "@better-auth/mcp";
 import { assertNoOwnerYet } from "./server/owner.ts";
 import { mcpResourceUrl } from "./server/mcp-resource.ts";
+import { db } from "void/db";
+import { refreshLock } from "./server/auth/refresh-lock.ts";
+import { xProvider } from "./server/auth/x-provider.ts";
+import { recordXConnected, setXHealthy, X_PROVIDER_ID } from "./server/services/x-connection.ts";
 
-export default defineAuth(({ defaults, request }) => ({
+export default defineAuth(({ defaults, request, env }) => ({
   ...defaults,
+
+  socialProviders: {
+    ...defaults.socialProviders,
+    ...xProviderIfConfigured(env),
+  },
+
+  account: {
+    ...defaults.account,
+    // Linked tokens (X) are encrypted with BETTER_AUTH_SECRET before they are stored.
+    encryptOAuthTokens: true,
+    accountLinking: {
+      ...defaults.account?.accountLinking,
+      // X never shares a verified email that matches the owner's, so linking it needs
+      // both settings. X cannot sign anyone in: its user info carries a placeholder
+      // email, and the provider refuses sign-up (server/auth/x-provider.ts).
+      trustedProviders: [X_PROVIDER_ID],
+      allowDifferentEmails: true,
+    },
+  },
 
   databaseHooks: {
     user: {
@@ -44,6 +72,7 @@ export default defineAuth(({ defaults, request }) => ({
   plugins: [
     ...(defaults.plugins ?? []),
     jwt(),
+    refreshLock(),
     mcp({
       loginPage: "/sign-in",
       consentPage: "/consent",
@@ -62,3 +91,20 @@ export default defineAuth(({ defaults, request }) => ({
     }),
   ],
 }));
+
+/** The X provider when X_CLIENT_ID and X_CLIENT_SECRET are both set, else nothing. */
+function xProviderIfConfigured(env: Record<string, unknown>) {
+  const clientId = env.X_CLIENT_ID;
+  const clientSecret = env.X_CLIENT_SECRET;
+  if (typeof clientId !== "string" || typeof clientSecret !== "string") return {};
+  if (clientId === "" || clientSecret === "") return {};
+  return {
+    [X_PROVIDER_ID]: xProvider({
+      clientId,
+      clientSecret,
+      onConnected: (username) => recordXConnected(db, username),
+      onRefreshed: () => setXHealthy(db, true),
+      onRefreshRejected: () => setXHealthy(db, false),
+    }),
+  };
+}

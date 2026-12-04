@@ -51,6 +51,7 @@ interface LockClaim {
 interface AccountRow {
   id: string;
   accessTokenExpiresAt?: Date | string | null;
+  refreshLockedUntil?: number | null;
   refreshLockGeneration?: number | null;
 }
 
@@ -89,6 +90,19 @@ export function refreshLock(options: RefreshLockOptions = {}) {
             const now = Date.now();
             if (ctx.path === "/get-access-token" && !expiresWithin(account, now, expiryMarginMs)) {
               return; // No refresh will happen, so no lock is needed.
+            }
+
+            // Rows that existed before this plugin have NULL lock fields, and in SQL
+            // `NULL < now` is never true and `NULL + 1` stays NULL. Set them to 0 once.
+            if (account.refreshLockedUntil == null || account.refreshLockGeneration == null) {
+              await ctx.context.adapter.updateMany({
+                model: "account",
+                where: [
+                  { field: "id", value: accountId },
+                  { field: "refreshLockedUntil", value: null },
+                ],
+                update: { refreshLockedUntil: 0, refreshLockGeneration: 0 },
+              });
             }
 
             const claimed = await ctx.context.adapter.incrementOne<AccountRow>({

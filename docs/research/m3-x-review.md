@@ -229,6 +229,88 @@ sets the pattern for M5.
 If Better Auth later fixes #11561 and Void offers auth outside a request, moving X back
 to Better Auth is a contained change: one connect route and one token function.
 
+## Second follow-up: keeping X inside Better Auth (2026-12-03)
+
+The maintainer asked for a cohesive workaround, such as a Better Auth plugin, and noted
+that `arctic` is deprecated. npm confirms it: `pnpm view arctic deprecated` returns
+"Package no longer supported." It is dropped, and option C goes with it.
+
+### What the source and docs show
+
+1. **Plugin hooks cover server-side calls.** Better Auth 1.7.29 sends every
+   `auth.api.*` call through the same `hooks.before` / `hooks.after` pipeline as HTTP
+   requests (`api/to-auth-endpoints.mjs`, `api/dispatch.mjs`: "a router or `auth.api.*`
+   call runs it through the configured hook pipeline"). After-hooks also run when the
+   endpoint throws an `APIError`, and `getAccessToken` turns every refresh failure into
+   one. A plugin can therefore take a lock before `/get-access-token` and
+   `/refresh-token` and release it afterwards. It uses only public plugin features:
+   `hooks`, a `schema` field on `account`, and `ctx.context.adapter`.
+2. **Upstream suggests the same shape.** Issue #11561 asks for "a pluggable lock around
+   the refresh (`account.refreshLock?: (accountId, fn) => Promise<T>`)". No such option
+   or plugin exists yet; searches found none. The WorkOS write-up on this race also
+   recommends a lock, or a conditional write, keyed on the user and provider.
+3. **The refresh step itself can be replaced through a public option.** Each social
+   provider accepts a `refreshAccessToken(refreshToken)` option. Postarella can pass its
+   own version for X, about 20 lines calling X's token endpoint. When X answers with an
+   error, it records why (revoked, or unreachable) before Better Auth hides the reason.
+4. **The cron job can reach Better Auth through Void's in-process `fetch`.** Void's
+   `fetch` from `void/client` calls `app.fetch(request, env, ctx)` inside the Worker,
+   with no network hop (`dist/index.mjs`, `compileWorkerClient`;
+   `runtime/client/fetch-server.mjs`). Outside a request it falls back to the origin
+   `http://worker.local`. A request made this way goes through Void's normal middleware,
+   so `getAuth(c)` works in the route it calls. Void's docs list only "server-side
+   rendering and route handlers" as uses, so calling it from a cron job is
+   **undocumented** and must be proven in dev first.
+5. **Void's issue list has nothing on this.** Searches for cron, scheduled,
+   `getAuth`, `linkSocial`, `getAccessToken` and social providers found no related
+   issue (only #717, a fixed cron bundling bug).
+
+### Option D: Better Auth for X, plus a small lock plugin
+
+- **Provider:** `socialProviders.twitter` in `auth.ts`, added only when `X_CLIENT_ID`
+  and `X_CLIENT_SECRET` are set (keeps X optional). Settings:
+  - `disableDefaultScope` with the four scopes we need, plus `media.write`
+  - `disableImplicitSignUp`
+  - a `getUserInfo` that makes one `/2/users/me` call instead of two
+  - `account.accountLinking.allowDifferentEmails`
+  - `account.encryptOAuthTokens`
+- **Connect:** the owner clicks "Connect X", which calls Better Auth's `linkSocial`.
+  No Postarella OAuth code.
+- **Lock plugin** (`server/auth/refresh-lock.ts`, about 60 lines):
+  - adds a `refreshLockedUntil` field to `account`
+  - a before-hook on `/get-access-token` and `/refresh-token` claims it with one
+    conditional update, and only when the token is within 30 seconds of expiry
+  - if someone else holds the lock, the call fails with "refresh in progress" and the
+    delivery is retried on the next run
+  - an after-hook releases the lock; the lock also expires on its own after 30 seconds
+- **Refresh reason:** a Postarella `refreshAccessToken` for X. When X refuses the
+  refresh token, it marks X "Reconnect X". Network errors leave X healthy.
+- **Cron:** the cron job calls `fetch("/internal/dispatch")` in-process. That route
+  checks a random token made once per Worker isolate and held only in memory. Outside
+  callers cannot know it, and in-process calls share it. The route then runs the
+  existing dispatcher, which now has `getAuth(c)` for X tokens.
+- **Gaps that remain:**
+  - Issue #11561's re-link case: if the owner reconnects X during a refresh, the
+    refresh can spend the new token. With one owner this is unlikely. If it happens,
+    the fix is to reconnect again.
+  - The in-process call from a cron job relies on undocumented Void behaviour. Suggest
+    a Void feature request for auth access in scheduled handlers.
+
+### Updated comparison
+
+|                            | A. Better Auth as SPEC says    | B. Own flow        | D. Better Auth + lock plugin                 |
+| -------------------------- | ------------------------------ | ------------------ | -------------------------------------------- |
+| OAuth code we write        | None (does not work from cron) | About 150 lines    | About 20 lines (refresh only)                |
+| Race                       | Open upstream                  | Lease on our row   | Lock plugin with public hooks                |
+| Reaches cron               | No                             | Yes                | Yes, through undocumented in-process `fetch` |
+| Refresh failure reason     | Hidden                         | Visible            | Visible (our `refreshAccessToken`)           |
+| Uses Better Auth internals | Workaround would               | No                 | No                                           |
+| Tokens stored              | `account` (encrypted)          | `connections`      | `account` (encrypted)                        |
+| If upstream fixes #11561   | —                              | Optional move back | Delete the plugin                            |
+
+Recommendation: **D**, if the in-process cron call works in dev. If it does not, B is
+the fallback, and a Void feature request should be filed either way.
+
 ## Pages read
 
 - https://docs.x.com/fundamentals/authentication/oauth-2-0/authorization-code
@@ -256,3 +338,9 @@ to Better Auth is a contained change: one connect route and one token function.
 - https://github.com/elizaOS/eliza/issues/29954
 - https://better-auth.com/docs/concepts/oauth
 - npm registry entries for `arctic` and `oauth4webapi`
+- https://workos.com/blog/oauth-refresh-token-race-condition
+- Better Auth 1.7.29 source: `dist/api/to-auth-endpoints.mjs`, `dist/api/dispatch.mjs`
+- Void 1.12.2 source: `dist/index.mjs` (`compileWorkerClient`),
+  `dist/runtime/client/fetch-server.mjs`; docs `guide/jobs.md`, `guide/typed-fetch.md`,
+  `reference/api/handlers.md`
+- Void issues searched: cron, scheduled, getAuth, linkSocial, getAccessToken, fetch

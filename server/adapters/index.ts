@@ -1,9 +1,10 @@
-// The adapters this version can post with. X and YouTube join in later
-// milestones; until then they are refused when a post is scheduled.
+// The adapters this version can post with. YouTube joins in a later milestone;
+// until then it is refused when a post is scheduled.
 
 import { publishToBluesky, type BlueskyCredentials } from "./bluesky.ts";
 import { publishToMastodon, type MastodonCredentials } from "./mastodon.ts";
 import type { Adapter, Network } from "./types.ts";
+import { publishToX, type XCredentials } from "./x.ts";
 
 const blueskyAdapter: Adapter = {
   network: "bluesky",
@@ -15,9 +16,15 @@ const mastodonAdapter: Adapter = {
   publish: (job, credentials) => publishToMastodon(job, credentials as MastodonCredentials),
 };
 
+const xAdapter: Adapter = {
+  network: "x",
+  publish: (job, credentials) => publishToX(job, credentials as XCredentials),
+};
+
 const adapters: Partial<Record<Network, Adapter>> = {
   bluesky: blueskyAdapter,
   mastodon: mastodonAdapter,
+  x: xAdapter,
 };
 
 /** The adapter for `network`, or null if this version cannot post there yet. */

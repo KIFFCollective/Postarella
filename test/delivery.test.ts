@@ -13,6 +13,7 @@ import {
 import {
   cancelPost,
   claimDelivery,
+  credentialSource,
   dispatchDelivery,
   failStuckDeliveries,
   findDueDeliveryIds,
@@ -119,9 +120,9 @@ describe("scheduling", () => {
   });
 
   it("refuses a network this version cannot post to", async () => {
-    await expect(schedulePost(database, { text: "Hi", networks: ["x"] }, NOW)).rejects.toThrow(
-      "X is not available",
-    );
+    await expect(
+      schedulePost(database, { text: "Hi", networks: ["youtube"] }, NOW),
+    ).rejects.toThrow("YouTube is not available");
   });
 
   it("refuses text over the limit and writes nothing", async () => {
@@ -180,7 +181,9 @@ describe("dispatching", () => {
       Response.json({ uri: `at://${DID}/app.bsky.feed.post/xyz`, cid: "c" }),
     );
 
-    expect(await dispatchDelivery(database, deliveryId, KEY, NOW)).toBe("sent");
+    expect(await dispatchDelivery(database, deliveryId, credentialSource(database, KEY), NOW)).toBe(
+      "sent",
+    );
 
     const post = await getPost(database, postId);
     expect(post!.deliveries[0]).toMatchObject({
@@ -195,7 +198,9 @@ describe("dispatching", () => {
     await claimDelivery(database, deliveryId, NOW);
     const fetchMock = stubFetch();
 
-    expect(await dispatchDelivery(database, deliveryId, KEY, NOW)).toBe("skipped");
+    expect(await dispatchDelivery(database, deliveryId, credentialSource(database, KEY), NOW)).toBe(
+      "skipped",
+    );
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -205,7 +210,9 @@ describe("dispatching", () => {
       Response.json({ error: "AuthenticationRequired" }, { status: 401 }),
     );
 
-    expect(await dispatchDelivery(database, deliveryId, KEY, NOW)).toBe("failed");
+    expect(await dispatchDelivery(database, deliveryId, credentialSource(database, KEY), NOW)).toBe(
+      "failed",
+    );
     expect(fetchMock).toHaveBeenCalledTimes(1);
 
     const row = await deliveryRow(deliveryId);
@@ -221,7 +228,9 @@ describe("dispatching", () => {
     const fetchMock = stubFetch();
     const wrongKey = "fedcba9876543210".repeat(4);
 
-    expect(await dispatchDelivery(database, deliveryId, wrongKey, NOW)).toBe("failed");
+    expect(
+      await dispatchDelivery(database, deliveryId, credentialSource(database, wrongKey), NOW),
+    ).toBe("failed");
     expect(fetchMock).not.toHaveBeenCalled();
     expect((await deliveryRow(deliveryId)).error).toBe(
       "The stored Bluesky credentials could not be read. Reconnect Bluesky on the Connections page.",
@@ -248,7 +257,7 @@ describe("dispatching", () => {
       blueskySession(),
       Response.json({ uri: `at://${DID}/app.bsky.feed.post/1`, cid: "c" }),
     );
-    await dispatchDelivery(database, deliveryId, KEY, NOW);
+    await dispatchDelivery(database, deliveryId, credentialSource(database, KEY), NOW);
     await schedulePost(
       database,
       { text: "Second post", networks: ["bluesky"], scheduled_at: "2026-12-03T15:00:00Z" },
@@ -336,9 +345,13 @@ describe("two networks, overrides, cancel and retry (M2)", () => {
       blueskySession(),
       Response.json({ uri: `at://${DID}/app.bsky.feed.post/1`, cid: "c" }),
     );
-    expect(await dispatchDelivery(database, bluesky.id, KEY, NOW)).toBe("sent");
+    expect(await dispatchDelivery(database, bluesky.id, credentialSource(database, KEY), NOW)).toBe(
+      "sent",
+    );
     const mastodonFetch = stubFetch(new Response("Bad gateway", { status: 502 }));
-    expect(await dispatchDelivery(database, mastodon.id, KEY, NOW)).toBe("failed");
+    expect(
+      await dispatchDelivery(database, mastodon.id, credentialSource(database, KEY), NOW),
+    ).toBe("failed");
     expect(JSON.parse(mastodonFetch.mock.calls[0]![1]!.body as string)).toEqual({
       status: "Mastodon version",
     });
@@ -356,7 +369,9 @@ describe("two networks, overrides, cancel and retry (M2)", () => {
     const retryFetch = stubFetch(
       Response.json({ id: "42", url: "https://mastodon.example/@alice/42" }),
     );
-    expect(await dispatchDelivery(database, mastodon.id, KEY, later)).toBe("sent");
+    expect(
+      await dispatchDelivery(database, mastodon.id, credentialSource(database, KEY), later),
+    ).toBe("sent");
     const headers = retryFetch.mock.calls[0]![1]!.headers as Record<string, string>;
     expect(headers["Idempotency-Key"]).toBe(mastodon.id);
     expect((await deliveryRow(mastodon.id)).attempts).toBe(2);
@@ -371,7 +386,7 @@ describe("two networks, overrides, cancel and retry (M2)", () => {
     );
     for (const delivery of post.deliveries) {
       stubFetch(new Response("down", { status: 503 }));
-      await dispatchDelivery(database, delivery.id, KEY, NOW);
+      await dispatchDelivery(database, delivery.id, credentialSource(database, KEY), NOW);
     }
     expect(await retryFailed(database, post.id, "mastodon", NOW)).toBe(1);
     const statuses = (await getPost(database, post.id))!.deliveries.map((d) => [

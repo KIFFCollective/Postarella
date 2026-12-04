@@ -133,3 +133,26 @@ describe("dispatching to X", () => {
     await expect(scheduleToX("你".repeat(141))).rejects.toThrow(/allows 280 characters/);
   });
 });
+
+describe("X cost warning", () => {
+  it("warns when the X text has a link, and only then", async () => {
+    const withLink = await schedulePost(
+      database,
+      { text: "Read https://example.com", networks: ["x"] },
+      NOW,
+    );
+    expect(withLink.warnings).toEqual([expect.stringMatching(/\$0\.20/)]);
+
+    const plain = await schedulePost(database, { text: "No link", networks: ["x"] }, NOW);
+    expect(plain.warnings).toEqual([]);
+  });
+
+  it("uses X's own text when it has one", async () => {
+    const post = await schedulePost(
+      database,
+      { text: "Read https://example.com", networks: ["x"], text_overrides: { x: "No link here" } },
+      NOW,
+    );
+    expect(post.warnings).toEqual([]);
+  });
+});

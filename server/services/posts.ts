@@ -11,7 +11,7 @@ import { NETWORK_NAMES, NETWORKS, type Network } from "../adapters/types.ts";
 import type { Database } from "../database.ts";
 import { UserFacingError } from "../errors.ts";
 import { newId } from "../ids.ts";
-import { checkText } from "../limits.ts";
+import { checkText, hasXLink } from "../limits.ts";
 import { isConnected, readMastodonLimits } from "./connections.ts";
 
 // A scheduled time a little in the past is still accepted (the request may have
@@ -23,7 +23,10 @@ export const schedulePostInput = z.object({
   networks: z
     .array(z.enum(NETWORKS))
     .min(1)
-    .describe("Networks to post to. Bluesky and Mastodon are available in this version."),
+    .describe(
+      "Networks to post to. Bluesky, Mastodon and X are available in this version. " +
+        "X charges per post, and about 13 times more for a post with a link.",
+    ),
   text_overrides: z
     .object({
       bluesky: z.string().optional(),
@@ -73,12 +76,31 @@ export interface PostView {
   deliveries: DeliveryView[];
 }
 
-/** Creates a post and one pending delivery per network. Returns the new post. */
+/** Prices from docs.x.com/x-api/getting-started/pricing, checked 2026-12-03. */
+export const X_COST_WARNING =
+  "The X post contains a link. X charges about $0.20 for a post with a link, instead of $0.015.";
+
+/**
+ * Warnings to show before or after scheduling. They never block a post. Today the
+ * only one is X's higher price for posts with a link (SPEC section 11).
+ */
+export function costWarnings(
+  input: Pick<SchedulePostInput, "text" | "networks" | "text_overrides">,
+): string[] {
+  if (!input.networks.includes("x")) return [];
+  const xText = input.text_overrides?.x ?? input.text;
+  return hasXLink(xText) ? [X_COST_WARNING] : [];
+}
+
+/**
+ * Creates a post and one pending delivery per network. Returns the new post and any
+ * cost warnings, so Claude can pass them on.
+ */
 export async function schedulePost(
   database: Database,
   input: SchedulePostInput,
   now = new Date(),
-): Promise<PostView> {
+): Promise<PostView & { warnings: string[] }> {
   const networks = [...new Set(input.networks)];
   const scheduledAt = resolveScheduledAt(input.scheduled_at, now);
 
@@ -119,7 +141,7 @@ export async function schedulePost(
 
   const post = await getPost(database, postId);
   if (!post) throw new Error(`Post ${postId} was not found right after it was created.`);
-  return post;
+  return { ...post, warnings: costWarnings(input) };
 }
 
 /** Upcoming deliveries (soonest first) and the most recent finished ones. */

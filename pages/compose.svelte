@@ -2,6 +2,7 @@
   import { useForm } from "@void/svelte";
   import Nav from "../client/Nav.svelte";
   import { NETWORK_NAMES } from "../client/networks.ts";
+  import { X_COST_WARNING, hasLink } from "../client/x-cost.ts";
   import type { Props } from "./compose.server.ts";
 
   let { networks }: Props = $props();
@@ -18,6 +19,12 @@
   let localTime = $state("");
   let ownText = $state<Record<string, string>>({});
   let showOwnText = $state(false);
+
+  // Shown before scheduling, as the roadmap asks (M3 definition of done).
+  let xCostWarning = $derived(
+    form.data.networks.includes("x") &&
+      hasLink(showOwnText && ownText.x?.trim() ? ownText.x : form.data.text),
+  );
 
   async function submit(event: SubmitEvent) {
     event.preventDefault();
@@ -86,6 +93,8 @@
           <small>Your browser's timezone.</small>
         {/if}
       </fieldset>
+
+      {#if xCostWarning}<p role="note"><strong>Cost:</strong> {X_COST_WARNING}</p>{/if}
 
       {#if form.errors.text}<p role="alert">{form.errors.text}</p>{/if}
       {#if form.errors.networks}<p role="alert">Pick at least one network.</p>{/if}

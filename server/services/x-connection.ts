@@ -2,8 +2,11 @@
 // `account.encryptOAuthTokens`); this file keeps the `connections` row that the
 // dashboard, the MCP tools and scheduling read, so X appears beside Bluesky and
 // Mastodon with a label and a health state.
+//
+// auth.ts imports this file, and Void loads auth.ts while building, before the
+// `@auth-schema` alias exists. So nothing here may import `@auth-schema`; the account
+// lookup lives in x-account.ts.
 
-import { accountTable } from "@auth-schema";
 import { connections } from "@schema";
 import { eq } from "void/db";
 import type { Database } from "../database.ts";
@@ -41,16 +44,4 @@ export async function setXHealthy(
     .update(connections)
     .set({ status: healthy ? "connected" : "error", updatedAt: now.toISOString() })
     .where(eq(connections.network, "x"));
-}
-
-/** The owner's linked X account in Better Auth, or null. */
-export async function findXAccount(
-  database: Database,
-): Promise<{ accountId: string; userId: string } | null> {
-  const [row] = await database
-    .select({ accountId: accountTable.id, userId: accountTable.userId })
-    .from(accountTable)
-    .where(eq(accountTable.providerId, X_PROVIDER_ID))
-    .limit(1);
-  return row ?? null;
 }

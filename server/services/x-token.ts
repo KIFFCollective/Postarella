@@ -7,7 +7,7 @@
 import type { Database } from "../database.ts";
 import { UserFacingError } from "../errors.ts";
 import { CredentialsBusyError } from "./deliveries.ts";
-import { findXAccount } from "./x-connection.ts";
+import { findXAccount } from "./x-account.ts";
 
 /** The part of Better Auth's server API this file uses. */
 export interface AccessTokenApi {

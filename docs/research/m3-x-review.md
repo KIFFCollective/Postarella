@@ -176,6 +176,59 @@ This is about 150 lines, with no new dependency.
 3. Send me the Client ID and Client Secret (I store them in Infisical, never in chat
    logs or the repo). Then click "Connect X" on the Connections page.
 
+## Follow-up research: what others found (2026-12-03)
+
+The maintainer asked whether a separate flow would drift away from Better Auth, and
+what others have run into.
+
+- **Better Auth issue #11561** ("Concurrent getAccessToken / refreshToken calls refresh
+  the same provider token twice"), opened 2026-10-03, is still **open**, with no linked
+  fix. It names X as an affected provider. A second user confirmed it on 1.7.1 with
+  `encryptOAuthTokens: true` (one refresh returned 200, the two concurrent ones 400).
+  The reporter's workaround needs four parts: a lease per account with a generation
+  counter, a 30-second skew, a wrapped `refreshAccessToken`, and a database trigger.
+  They note that "a lease in front of `auth.api.refreshToken` is not enough on its own"
+  and that it "reaches into the provider object and the stored row".
+- **Better Auth issue #11557**: a rotated refresh token was lost when the account write
+  failed after the refresh. This is fixed in 1.7.7, and Postarella is on 1.7.29.
+- **Better Auth issues #7703, #5801 and #7999**: `getAccessToken` problems in stateless
+  mode. These do not affect Postarella, which uses a database.
+- **elizaOS issue #29954** (their X plugin) had the same race: several loops refreshed
+  X's single-use token at once and the loser got `invalid_grant`. They fixed it by
+  making refresh run one at a time in their own code.
+- **Better Auth docs (concepts/oauth):** a background job must pick the account by
+  `accountId`. The docs do not cover calling Better Auth from a job that has no
+  request.
+- **Void:** no issue or doc covers using `getAuth` from a scheduled job. Void builds the
+  instance per request and does not export a factory.
+- **OAuth libraries:** `arctic` 3.7.0 (MIT, fetch-only, works on Workers, has an X
+  provider with PKCE and refresh) and `oauth4webapi` 3.8.9 (MIT, no dependencies) are
+  both maintained. Either could handle the protocol steps if hand-written OAuth code is
+  a concern.
+
+### Approaches compared
+
+|                                 | A. Better Auth as SPEC says                                                                                          | B. Own flow, no library                          | C. Own storage, `arctic` for the protocol |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ | ----------------------------------------- |
+| Connect (PKCE, state, callback) | Better Auth                                                                                                          | Postarella                                       | arctic + Postarella routes                |
+| Refresh from the cron job       | Not possible directly. Needs a self-call through an internal HTTP route, or a second hand-built Better Auth instance | Postarella                                       | arctic + Postarella                       |
+| Single-use token race           | Open upstream (#11561). Needs the reporter's workaround, which wraps Better Auth internals                           | A lease on the `connections` row                 | Same as B                                 |
+| Why a refresh failed            | Hidden (`FAILED_TO_GET_ACCESS_TOKEN`)                                                                                | Visible                                          | Visible                                   |
+| New dependency                  | No                                                                                                                   | No                                               | Yes (`arctic`)                            |
+| Drift from Better Auth          | Most: patches around its internals that can break on any upgrade                                                     | None at its edges: Better Auth is not used for X | Same as B                                 |
+| Fits Bluesky and Mastodon       | No                                                                                                                   | Yes (`connections`, `CREDENTIALS_KEY`)           | Yes                                       |
+
+On drift: B and C do not fork or patch Better Auth. They leave it doing what it is
+built for, which is the owner's sign-in and the MCP OAuth server, and keep X beside it,
+like Bluesky and Mastodon. Option A is the one that drifts, because making it safe
+means wrapping parts of Better Auth that are not public API. YouTube (M5) will meet
+the same cron problem. Google's refresh tokens are reusable, so the race does not
+apply there, but the "no request in the cron job" problem does. Whatever is picked here
+sets the pattern for M5.
+
+If Better Auth later fixes #11561 and Void offers auth outside a request, moving X back
+to Better Auth is a contained change: one connect route and one token function.
+
 ## Pages read
 
 - https://docs.x.com/fundamentals/authentication/oauth-2-0/authorization-code
@@ -197,3 +250,9 @@ This is about 150 lines, with no new dependency.
   `better-auth/dist/oauth2/utils.mjs`, `better-auth/dist/oauth2/link-account.mjs`
 - Void 1.12.2 source: `dist/auth-YtP6K4J3.mjs` (`getAuth`),
   `dist/better-auth-shared-BcqDt-37.mjs` (provider credentials)
+- https://github.com/better-auth/better-auth/issues/11561
+- https://github.com/better-auth/better-auth/issues/11557
+- https://github.com/better-auth/better-auth/issues/8512
+- https://github.com/elizaOS/eliza/issues/29954
+- https://better-auth.com/docs/concepts/oauth
+- npm registry entries for `arctic` and `oauth4webapi`

@@ -68,10 +68,11 @@ M0 code was finished and verified locally on 2026-10-23. The last two roadmap bo
 
 ## M2: open items
 
-- [ ] **[Operator]** Review and merge the `m2` branch. It is already deployed.
-- [ ] **[Operator]** Optional: click through Compose, the post detail page and the
-      Mastodon card in a browser. They were checked over HTTP (forms posted as JSON to
-      the dev server), not by hand.
+- [x] **[Operator]** Review the `m2` branch. Reviewed 2026-12-04.
+- [ ] **[Operator]** Merge `m2` into `main`. It is already deployed.
+- [x] **[Operator]** Click through Compose and the Board in a browser. Done 2026-12-04:
+      a post composed in the dashboard went to Bluesky and Mastodon with per-network
+      text, both sent on the first run.
 - [ ] **[Agent]** If an instance changes its character limit, the stored limit is stale
       until the owner reconnects. Refresh it on a schedule if this ever bites.
 - [ ] **[Agent]** Compose shows schedule errors under the text box only; per-network

@@ -125,7 +125,7 @@ function fakeRefresh() {
 describe.each(["memory", "sqlite"] as const)("refreshLock (%s adapter)", (backend) => {
   it("lets only one of two concurrent requests refresh", async () => {
     const { refresh, calls } = fakeRefresh();
-    const { getToken, readAccount, writeAccount } = await setup(backend, refresh);
+    const { getToken, readAccount } = await setup(backend, refresh);
 
     const results = await Promise.allSettled([getToken(), getToken()]);
 
@@ -142,7 +142,7 @@ describe.each(["memory", "sqlite"] as const)("refreshLock (%s adapter)", (backen
 
   it("does not lock or refresh while the access token is still fresh", async () => {
     const { refresh, calls } = fakeRefresh();
-    const { getToken, readAccount, writeAccount } = await setup(backend, refresh);
+    const { getToken, readAccount } = await setup(backend, refresh);
     await getToken(); // refreshes once
 
     const [a, b] = await Promise.all([getToken(), getToken()]);

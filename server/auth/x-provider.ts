@@ -13,6 +13,8 @@
 // Sources (checked 2026-12-03): docs.x.com OAuth 2.0 authorization code flow and the
 // token exchange guide (refresh tokens are single-use, about 6 months).
 
+import type { TwitterOption, TwitterProfile } from "better-auth/social-providers";
+
 export const X_TOKEN_URL = "https://api.x.com/2/oauth2/token";
 export const X_SCOPES = [
   "tweet.read",
@@ -40,7 +42,7 @@ interface XTokenResponse {
   scope?: string;
 }
 
-export function xProvider(options: XProviderOptions) {
+export function xProvider(options: XProviderOptions): TwitterOption {
   return {
     clientId: options.clientId,
     clientSecret: options.clientSecret,
@@ -50,28 +52,27 @@ export function xProvider(options: XProviderOptions) {
     disableImplicitSignUp: true,
     disableSignUp: true,
 
-    async getUserInfo(token: { accessToken?: string }) {
+    async getUserInfo(token) {
       const response = await fetch("https://api.x.com/2/users/me", {
         headers: { Authorization: `Bearer ${token.accessToken}` },
       });
       if (!response.ok) return null;
-      const { data } = (await response.json()) as {
-        data: { id: string; name: string; username: string };
-      };
+      const profile = (await response.json()) as TwitterProfile;
+      const { data } = profile;
       await options.onConnected(data.username);
       return {
         user: {
-          id: data.id,
+          // Better Auth takes the account id from the profile (`data.id`).
           name: data.name,
           // Never a real address: see the note at the top of this file.
           email: `${data.id}@x.postarella.invalid`,
           emailVerified: false,
         },
-        data,
+        data: profile,
       };
     },
 
-    async refreshAccessToken(refreshToken: string) {
+    async refreshAccessToken(refreshToken) {
       const response = await fetch(X_TOKEN_URL, {
         method: "POST",
         headers: {

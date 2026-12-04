@@ -9,7 +9,7 @@
     "dev": "varlock run -- vp dev",
     "build": "vp build",
     "preview": "vp preview",
-    "check": "vp check",
+    "check": "vp check && vp test run --reporter=dot --silent=passed-only",
     "fix": "vp check --fix",
     "test": "vp test run",
     "env": "varlock load --format env > .env",

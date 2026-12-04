@@ -188,3 +188,34 @@ One short entry per non-obvious choice. Newest at the bottom.
   sent it 28 seconds after its time; `get_post` showed `sent` with the bsky.app URL, and
   Bluesky's public API shows the link facet covering exactly the URL (bytes 59 to 85,
   after a 4-byte emoji), without the trailing full stop.
+- 2026-12-03: M2 (Mastodon and slice management).
+  - Mastodon uses an access token the owner makes on their instance (scopes
+    `read:accounts`, `write:statuses`), entered on the Connections page. The instance's
+    limits (`max_characters`, `characters_reserved_per_url`) are read from
+    `/api/v2/instance` (fallback `/api/v1/instance`) when connecting and stored in a new
+    nullable `connections.config` JSON column. Never assumed to be 500; if unknown,
+    scheduling to Mastodon is refused with "reconnect".
+  - Mastodon length counting is an approximation of Mastodon's validator: graphemes,
+    each http(s) link as the reserved length, `@user@domain` as `@user`. If it disagrees,
+    Mastodon answers 422 and the slice fails with a clear message; nothing posts wrongly.
+  - Posts use the account's default visibility. No visibility option until someone needs it.
+  - The delivery id is sent as Mastodon's `Idempotency-Key` (remembered for an hour), so
+    a repeated request cannot double-post. Bluesky has no equivalent.
+  - Per-network text is stored in `deliveries.body_override`. An override for a network
+    not in the list is refused rather than ignored.
+  - Retry sets the slice back to `pending` with `scheduled_at = now`, clears the error,
+    and never touches sent slices. Cancel only moves `pending` slices. Both are
+    conditional UPDATEs, like the rest of the state machine.
+  - Timezone: the browser's timezone is the owner's. Compose converts the
+    `datetime-local` value to UTC in the browser; `LocalTime` renders UTC on the server
+    and local time after hydration. No timezone setting row, so the planned `settings`
+    entry is unused for now.
+  - Cancel and Retry buttons live on the post detail page; Board rows link there rather
+    than carrying buttons of their own, to keep the Board a simple list.
+- 2026-12-03: M2 definition of done met on production. With Mastodon connected
+  (`@KIFFTesting@mastodon.social`), the stored Mastodon ciphertext was given a one-
+  character prefix with SQL so it could not be decrypted (the token itself was never
+  read or changed). Claude scheduled one post to both networks with different Mastodon
+  text. Bluesky sent; Mastodon failed with "credentials could not be read". The prefix
+  was removed, `retry_failed` was called with `network: "mastodon"`, and the next run
+  sent it (attempts 2). The Bluesky slice kept attempts 1 and its original `updated_at`.

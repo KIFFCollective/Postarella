@@ -52,3 +52,13 @@ Format: `- YYYY-MM-DD: what happened, what fixed it, versions involved.`
   so multi-byte characters such as emoji are garbled and UTF-8 byte offsets (Bluesky
   facets) look wrong when they are not. Read `sys.stdin.buffer` and decode UTF-8, or set
   `PYTHONIOENCODING=utf-8`, when checking API output in scripts.
+- 2026-12-03: `PageParams<"/posts/[id]">` fails type checking ("does not satisfy
+  PagePath") until the route types are regenerated. A new dynamic page needs one
+  `pnpm run build` (or a dev-server start) before `pnpm run check` passes (Void 1.12.2).
+- 2026-12-03: In Git Bash on this machine, `npx void` and `npx varlock` resolve to a
+  wrong path (`X:\X\KIFF\varlock\bin\cli.js`, MODULE_NOT_FOUND). `pnpm exec void ...`
+  and `pnpm exec varlock ...` work.
+- 2026-12-03: `void db execute --remote "<sql>"` runs ad hoc SQL against production D1.
+  Useful for forcing a failure in a definition-of-done test without touching a secret:
+  prefix a stored ciphertext with one character so it cannot be decrypted, then
+  `substr(..., 2)` it back.

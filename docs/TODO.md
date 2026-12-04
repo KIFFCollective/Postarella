@@ -66,6 +66,19 @@ M0 code was finished and verified locally on 2026-10-23. The last two roadmap bo
 
 ---
 
+## M2: open items
+
+- [ ] **[Operator]** Review and merge the `m2` branch. It is already deployed.
+- [ ] **[Operator]** Optional: click through Compose, the post detail page and the
+      Mastodon card in a browser. They were checked over HTTP (forms posted as JSON to
+      the dev server), not by hand.
+- [ ] **[Agent]** If an instance changes its character limit, the stored limit is stale
+      until the owner reconnects. Refresh it on a schedule if this ever bites.
+- [ ] **[Agent]** Compose shows schedule errors under the text box only; per-network
+      override errors could point at their own box.
+
+---
+
 ## Decisions wanted before M1: Operator attention
 
 - [x] **[Operator]** Shared rate limiting. Done 2026-11-02: `auth.ts` sets

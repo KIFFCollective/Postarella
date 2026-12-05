@@ -170,7 +170,7 @@ works until they are upgraded.
   "dev": "vp dev",
   "build": "vp build",
   "preview": "vp preview",
-  "check": "vp check",
+  "check": "vp check && vp test run --reporter=dot",
   "fix": "vp check --fix",
   "test": "vp test run",
   "db:generate": "void db generate",
@@ -787,7 +787,7 @@ PARTNER_APP_TOKEN=infisical(shared, PARTNER_APP_TOKEN)
 23. **Check CI changes from a fresh clone.** Ignored folders such as `.void/` hide
     problems that only show up on a clean checkout (Bouncer `docs/ISSUES.md`). Before
     pushing a change to install or build, clone the repo to a temporary folder and run
-    `pnpm install --frozen-lockfile`, `pnpm check`, `pnpm test` and `pnpm build`. Void
+    `pnpm install --frozen-lockfile`, `pnpm check` and `pnpm build`. Void
     1.6.1 fixed `void prepare` on fresh clones, so CI no longer needs a placeholder
     `.void/tsconfig.json`.
 24. **Do not `source` a `.env` file in bash.** Void's dotenv reader takes values

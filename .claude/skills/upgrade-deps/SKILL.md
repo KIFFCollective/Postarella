@@ -14,7 +14,7 @@ package back only when a new release breaks the project. Background:
    major or minor version, and of Void, Vite+ and Better Auth on every release. Look
    for "breaking", "action required" and removed options.
 3. `pnpm update --latest` (`-r` in a multi-package repo).
-4. Run `pnpm run check`, `pnpm test`, `pnpm run build`. If `vp check` reports new
+4. Run `pnpm run check`, `pnpm run build`. If `vp check` reports new
    errors after a Vite+ upgrade, try `pnpm exec vp check --fix --continue-on-error`
    first (TECH_STACK trap 9.34).
 5. If something breaks and the fix is not quick, hold only that package: give it an

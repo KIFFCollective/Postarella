@@ -219,3 +219,7 @@ One short entry per non-obvious choice. Newest at the bottom.
   text. Bluesky sent; Mastodon failed with "credentials could not be read". The prefix
   was removed, `retry_failed` was called with `network: "mastodon"`, and the next run
   sent it (attempts 2). The Bluesky slice kept attempts 1 and its original `updated_at`.
+- 2026-12-04: `pnpm check` now runs the unit tests as well, so CI no longer has a separate
+  `pnpm test` step.
+- 2026-12-04: CI runs on pushes to `main` and on pull requests, so a pull request commit is
+  checked once. A branch with no pull request is not checked.

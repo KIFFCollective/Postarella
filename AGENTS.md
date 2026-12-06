@@ -22,6 +22,7 @@ maintainer says "get started on M0", read `docs/roadmap/v1.md` and begin there.
 
 ## Session rules
 
+- Run `pnpm check` to type-check, lint and test in one command, instead of running each tool separately.
 - One milestone per session. Do not build ahead.
 - Before writing code, restate the plan in under 10 lines and list the VERIFY items
   you will check. Wait for a go-ahead if a decision from SPEC section 17 is involved.

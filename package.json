@@ -22,10 +22,10 @@
   "dependencies": {
     "@better-auth/mcp": "^1.7.29",
     "@better-auth/oauth-provider": "^1.7.29",
-    "@modelcontextprotocol/server": "^2.3.1",
+    "@modelcontextprotocol/server": "^2.4.0",
     "better-auth": "^1.7.29",
-    "hono": ">=4.13.19 <4.13.20",
-    "svelte": "^5.57.2",
+    "hono": ">=4.13.19 <4.13.24",
+    "svelte": "^5.60.0",
     "uuid": "^14.0.3",
     "zod": "^4.6.7"
   },

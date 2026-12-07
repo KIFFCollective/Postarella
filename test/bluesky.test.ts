@@ -6,6 +6,7 @@ import {
   publishToBluesky,
 } from "../server/adapters/bluesky.ts";
 import { PublishError } from "../server/adapters/types.ts";
+import { testMedia } from "./support/publish-media.ts";
 
 const CREDENTIALS = { identifier: "alice.bsky.social", appPassword: "abcd-efgh-ijkl-mnop" };
 const DID = "did:plc:alice123";
@@ -52,6 +53,10 @@ describe("link facets", () => {
       "http://a.test",
       "https://b.test",
     ]);
+  });
+
+  it("adds no embed to a post without images", () => {
+    expect(buildPostRecord("Hi", new Date(0))).not.toHaveProperty("embed");
   });
 
   it("adds no facets field to a post without links", () => {
@@ -133,6 +138,65 @@ describe("publishing", () => {
     expect(body.collection).toBe("app.bsky.feed.post");
     expect(body.record.text).toBe("Hi https://x.test");
     expect(body.record.facets).toHaveLength(1);
+  });
+
+  it("uploads each image as a blob, then embeds them with their alt text", async () => {
+    const blobRef = (n: number) => ({
+      $type: "blob",
+      ref: { $link: `bafk${n}` },
+      mimeType: "image/png",
+      size: 3,
+    });
+    const fetchMock = stubFetch(
+      session(),
+      Response.json({ blob: blobRef(1) }),
+      Response.json({ blob: blobRef(2) }),
+      Response.json({ uri: `at://${DID}/app.bsky.feed.post/abc`, cid: "cid" }),
+    );
+    const first = testMedia("image/png", "A wheel of brie");
+    const second = testMedia("image/jpeg", "");
+
+    await publishToBluesky(
+      { text: "", media: [first, second], idempotencyKey: "test-key" },
+      CREDENTIALS,
+    );
+
+    const [uploadUrl, uploadInit] = fetchMock.mock.calls[1]!;
+    expect(uploadUrl).toBe("https://bsky.social/xrpc/com.atproto.repo.uploadBlob");
+    expect(uploadInit!.headers).toMatchObject({
+      Authorization: "Bearer access-token",
+      "Content-Type": "image/png",
+    });
+    expect(uploadInit!.body).toBeInstanceOf(Blob);
+    expect((fetchMock.mock.calls[2]![1]!.headers as Record<string, string>)["Content-Type"]).toBe(
+      "image/jpeg",
+    );
+    expect(first.reads).toBe(1);
+
+    const record = JSON.parse(fetchMock.mock.calls[3]![1]!.body as string).record;
+    expect(record.embed).toEqual({
+      $type: "app.bsky.embed.images",
+      images: [
+        { alt: "A wheel of brie", image: blobRef(1) },
+        { alt: "", image: blobRef(2) },
+      ],
+    });
+  });
+
+  it("stops before posting when an image upload fails", async () => {
+    const fetchMock = stubFetch(
+      session(),
+      Response.json({ error: "BlobTooLarge", message: "secret detail" }, { status: 400 }),
+    );
+    const error = await publishToBluesky(
+      { text: "Hi", media: [testMedia("image/png", "")], idempotencyKey: "test-key" },
+      CREDENTIALS,
+    ).catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(PublishError);
+    expect((error as Error).message).toBe(
+      "Could not upload an image to Bluesky: Bluesky answered 400 (BlobTooLarge).",
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it("falls back to bsky.social when no PDS is named", async () => {

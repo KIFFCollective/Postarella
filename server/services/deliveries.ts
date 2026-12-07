@@ -39,13 +39,35 @@ export async function findDueDeliveryIds(
   limit: number,
   now = new Date(),
 ): Promise<string[]> {
+  return (await findDueDeliveries(database, limit, now)).map((due) => due.id);
+}
+
+/** Pending deliveries whose time has come, oldest first, with their image count. */
+export async function findDueDeliveries(
+  database: Database,
+  limit: number,
+  now = new Date(),
+): Promise<{ id: string; images: number }[]> {
   const rows = await database
-    .select({ id: deliveries.id })
+    .select({ id: deliveries.id, mediaIds: posts.mediaIds })
     .from(deliveries)
+    .innerJoin(posts, eq(posts.id, deliveries.postId))
     .where(and(eq(deliveries.status, "pending"), lte(deliveries.scheduledAt, now.toISOString())))
     .orderBy(asc(deliveries.scheduledAt))
     .limit(limit);
-  return rows.map((row) => row.id);
+  return rows.map((row) => ({ id: row.id, images: parseMediaIds(row.mediaIds).length }));
+}
+
+/**
+ * About how many outbound requests sending one delivery makes: two for the post
+ * (Bluesky's sign-in and the post; X and Mastodon need one, plus a possible token
+ * refresh), and two per image (the upload, and X's alt text request or a processing
+ * check). The dispatcher uses it to stay under the Workers free plan's limit on
+ * requests per run. A Mastodon or X upload that needs several processing checks can
+ * go over the estimate; that is rare for still images.
+ */
+export function estimateRequests(images: number): number {
+  return 2 + 2 * images;
 }
 
 /**

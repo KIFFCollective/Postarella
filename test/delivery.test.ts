@@ -15,7 +15,9 @@ import {
   claimDelivery,
   credentialSource,
   dispatchDelivery,
+  estimateRequests,
   failStuckDeliveries,
+  findDueDeliveries,
   findDueDeliveryIds,
   retryFailed,
   STUCK_MESSAGE,
@@ -470,5 +472,50 @@ describe("two networks, overrides, cancel and retry (M2)", () => {
   it("explains an unknown post id", async () => {
     await expect(cancelPost(database, "nope")).rejects.toThrow("No post has the id nope");
     await expect(retryFailed(database, "nope")).rejects.toThrow("No post has the id nope");
+  });
+});
+
+describe("dispatching posts with images", () => {
+  it("reports each due delivery's image count, for the request budget", async () => {
+    await connect();
+    const image = await saveImage(database, store, { data: TEST_IMAGES.png, altText: "A" });
+    const post = await schedulePost(
+      database,
+      { text: "Hi", networks: ["bluesky"], media_ids: [image.id, image.id] },
+      NOW,
+    );
+    expect(await findDueDeliveries(database, 5, NOW)).toEqual([
+      { id: post.deliveries[0]!.id, images: 2 },
+    ]);
+    expect(estimateRequests(0)).toBe(2);
+    expect(estimateRequests(4)).toBe(10);
+  });
+
+  it("sends the stored images to the network", async () => {
+    await connect();
+    const image = await saveImage(database, store, { data: TEST_IMAGES.png, altText: "Brie" });
+    const post = await schedulePost(
+      database,
+      { text: "Hi", networks: ["bluesky"], media_ids: [image.id] },
+      NOW,
+    );
+    const fetchMock = stubFetch(
+      blueskySession(),
+      Response.json({ blob: { $type: "blob", ref: { $link: "b1" } } }),
+      Response.json({ uri: `at://${DID}/app.bsky.feed.post/abc` }),
+    );
+    expect(
+      await dispatchDelivery(
+        database,
+        store,
+        post.deliveries[0]!.id,
+        credentialSource(database, KEY),
+        NOW,
+      ),
+    ).toBe("sent");
+    const uploaded = fetchMock.mock.calls[1]![1]!.body as Blob;
+    expect(new Uint8Array(await uploaded.arrayBuffer())).toEqual(TEST_IMAGES.png);
+    const record = JSON.parse(fetchMock.mock.calls[2]![1]!.body as string).record;
+    expect(record.embed.images[0].alt).toBe("Brie");
   });
 });

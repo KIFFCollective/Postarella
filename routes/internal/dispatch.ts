@@ -19,15 +19,21 @@ import {
   credentialSource,
   dispatchDelivery,
   failStuckDeliveries,
-  findDueDeliveryIds,
+  estimateRequests,
+  findDueDeliveries,
 } from "../../server/services/deliveries.ts";
 import { getXAccessToken } from "../../server/services/x-token.ts";
 
-// At most this many deliveries per run. Each Bluesky post makes two requests, so 5
-// stays far below the Workers free plan's 50 external requests per run, and 5 a
-// minute stays under Bluesky's 30 sign-ins per 5 minutes and X's 100 posts per 15
-// minutes. A backlog drains over the following minutes.
+// At most this many deliveries per run. 5 a minute stays under Bluesky's 30 sign-ins
+// per 5 minutes and X's 100 posts per 15 minutes. A backlog drains over the following
+// minutes.
 const MAX_DELIVERIES_PER_RUN = 5;
+
+// The Workers free plan allows 50 external requests per run. Images add requests
+// (estimateRequests), so a run stops starting deliveries once the estimate would pass
+// this budget, leaving headroom for the estimate being low. The largest delivery
+// (4 images, 10 requests) always fits, so every delivery is sent eventually.
+const REQUEST_BUDGET = 40;
 
 export const POST = defineHandler(async (c) => {
   if (!isInternalRequest(c.req.raw)) return c.notFound();
@@ -42,8 +48,12 @@ export const POST = defineHandler(async (c) => {
 
   const stuck = await failStuckDeliveries(database);
   const outcomes: Record<string, string> = {};
-  for (const id of await findDueDeliveryIds(database, MAX_DELIVERIES_PER_RUN)) {
-    outcomes[id] = await dispatchDelivery(database, storage, id, source);
+  let budget = REQUEST_BUDGET;
+  for (const due of await findDueDeliveries(database, MAX_DELIVERIES_PER_RUN)) {
+    const cost = estimateRequests(due.images);
+    if (cost > budget) break;
+    budget -= cost;
+    outcomes[due.id] = await dispatchDelivery(database, storage, due.id, source);
   }
   return c.json({ stuck, outcomes });
 });

@@ -8,11 +8,13 @@
 
 import { McpServer } from "@modelcontextprotocol/server";
 import { db } from "void/db";
+import { storage } from "void/storage";
 import { z } from "zod";
 import { UserFacingError } from "./errors.ts";
 import { NETWORKS } from "./adapters/types.ts";
 import { listConnections } from "./services/connections.ts";
 import { cancelPost, retryFailed } from "./services/deliveries.ts";
+import { MAX_ALT_TEXT_LENGTH, uploadMediaFromUrl } from "./services/media.ts";
 import { getPost, listQueue, schedulePost, schedulePostInput } from "./services/posts.ts";
 
 export function createPostarellaMcpServer(): McpServer {
@@ -25,6 +27,27 @@ export function createPostarellaMcpServer(): McpServer {
         "List the social networks this Postarella can post to, and whether each is healthy.",
     },
     () => respond(async () => ({ connections: await listConnections(db) })),
+  );
+
+  server.registerTool(
+    "upload_media",
+    {
+      description:
+        "Download an image from a public https URL and store it for a post. Accepts " +
+        "JPEG, PNG, GIF and WebP up to 20 MB. Returns a media id to pass to " +
+        "schedule_post in media_ids. Always give alt text describing the image for " +
+        "people who cannot see it. Images are not resized: Bluesky takes up to 2 MB " +
+        "and X up to 5 MB, and schedule_post refuses larger files for those networks.",
+      inputSchema: z.object({
+        url: z.string().describe("A public https URL of the image."),
+        alt_text: z
+          .string()
+          .max(MAX_ALT_TEXT_LENGTH)
+          .optional()
+          .describe("A description of the image for screen readers. X allows 1000 characters."),
+      }),
+    },
+    ({ url, alt_text }) => respond(() => uploadMediaFromUrl(db, storage, url, alt_text ?? "")),
   );
 
   server.registerTool(

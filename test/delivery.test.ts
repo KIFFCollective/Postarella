@@ -15,19 +15,24 @@ import {
   claimDelivery,
   credentialSource,
   dispatchDelivery,
+  estimateRequests,
   failStuckDeliveries,
+  findDueDeliveries,
   findDueDeliveryIds,
   retryFailed,
   STUCK_MESSAGE,
 } from "../server/services/deliveries.ts";
 import { getPost, listQueue, schedulePost } from "../server/services/posts.ts";
 import { createTestDatabase } from "./support/database.ts";
+import { saveImage } from "../server/services/media.ts";
+import { createTestMediaStore, TEST_IMAGES } from "./support/media-store.ts";
 
 const KEY = "0123456789abcdef".repeat(4);
 const NOW = new Date("2026-12-03T12:00:00Z");
 const DID = "did:plc:alice123";
 
 let database: Database;
+const { store } = createTestMediaStore();
 
 function blueskySession() {
   return Response.json({
@@ -133,6 +138,41 @@ describe("scheduling", () => {
     expect((await listQueue(database)).upcoming).toEqual([]);
   });
 
+  it("attaches images in order and returns them with the post", async () => {
+    await connect();
+    const first = await saveImage(database, store, { data: TEST_IMAGES.png, altText: "One" });
+    const second = await saveImage(database, store, { data: TEST_IMAGES.jpeg, altText: "Two" });
+    const post = await schedulePost(
+      database,
+      { text: "", networks: ["bluesky"], media_ids: [second.id, first.id] },
+      NOW,
+    );
+    expect(post.media.map((item) => item.altText)).toEqual(["Two", "One"]);
+    expect((await getPost(database, post.id))!.media.map((item) => item.id)).toEqual([
+      second.id,
+      first.id,
+    ]);
+  });
+
+  it("refuses an unknown image id and writes nothing", async () => {
+    await connect();
+    await expect(
+      schedulePost(database, { text: "Hi", networks: ["bluesky"], media_ids: ["nope"] }, NOW),
+    ).rejects.toThrow("No image has the id nope");
+    expect((await listQueue(database)).upcoming).toEqual([]);
+  });
+
+  it("refuses an image too large for a network, before writing anything", async () => {
+    await connect();
+    const big = new Uint8Array(2_000_001);
+    big.set(TEST_IMAGES.png);
+    const image = await saveImage(database, store, { data: big });
+    await expect(
+      schedulePost(database, { text: "Hi", networks: ["bluesky"], media_ids: [image.id] }, NOW),
+    ).rejects.toThrow("Postarella does not shrink images");
+    expect((await listQueue(database)).upcoming).toEqual([]);
+  });
+
   it("refuses a time in the past", async () => {
     await connect();
     await expect(
@@ -181,9 +221,9 @@ describe("dispatching", () => {
       Response.json({ uri: `at://${DID}/app.bsky.feed.post/xyz`, cid: "c" }),
     );
 
-    expect(await dispatchDelivery(database, deliveryId, credentialSource(database, KEY), NOW)).toBe(
-      "sent",
-    );
+    expect(
+      await dispatchDelivery(database, store, deliveryId, credentialSource(database, KEY), NOW),
+    ).toBe("sent");
 
     const post = await getPost(database, postId);
     expect(post!.deliveries[0]).toMatchObject({
@@ -198,9 +238,9 @@ describe("dispatching", () => {
     await claimDelivery(database, deliveryId, NOW);
     const fetchMock = stubFetch();
 
-    expect(await dispatchDelivery(database, deliveryId, credentialSource(database, KEY), NOW)).toBe(
-      "skipped",
-    );
+    expect(
+      await dispatchDelivery(database, store, deliveryId, credentialSource(database, KEY), NOW),
+    ).toBe("skipped");
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -210,9 +250,9 @@ describe("dispatching", () => {
       Response.json({ error: "AuthenticationRequired" }, { status: 401 }),
     );
 
-    expect(await dispatchDelivery(database, deliveryId, credentialSource(database, KEY), NOW)).toBe(
-      "failed",
-    );
+    expect(
+      await dispatchDelivery(database, store, deliveryId, credentialSource(database, KEY), NOW),
+    ).toBe("failed");
     expect(fetchMock).toHaveBeenCalledTimes(1);
 
     const row = await deliveryRow(deliveryId);
@@ -229,7 +269,13 @@ describe("dispatching", () => {
     const wrongKey = "fedcba9876543210".repeat(4);
 
     expect(
-      await dispatchDelivery(database, deliveryId, credentialSource(database, wrongKey), NOW),
+      await dispatchDelivery(
+        database,
+        store,
+        deliveryId,
+        credentialSource(database, wrongKey),
+        NOW,
+      ),
     ).toBe("failed");
     expect(fetchMock).not.toHaveBeenCalled();
     expect((await deliveryRow(deliveryId)).error).toBe(
@@ -257,7 +303,7 @@ describe("dispatching", () => {
       blueskySession(),
       Response.json({ uri: `at://${DID}/app.bsky.feed.post/1`, cid: "c" }),
     );
-    await dispatchDelivery(database, deliveryId, credentialSource(database, KEY), NOW);
+    await dispatchDelivery(database, store, deliveryId, credentialSource(database, KEY), NOW);
     await schedulePost(
       database,
       { text: "Second post", networks: ["bluesky"], scheduled_at: "2026-12-03T15:00:00Z" },
@@ -345,12 +391,12 @@ describe("two networks, overrides, cancel and retry (M2)", () => {
       blueskySession(),
       Response.json({ uri: `at://${DID}/app.bsky.feed.post/1`, cid: "c" }),
     );
-    expect(await dispatchDelivery(database, bluesky.id, credentialSource(database, KEY), NOW)).toBe(
-      "sent",
-    );
+    expect(
+      await dispatchDelivery(database, store, bluesky.id, credentialSource(database, KEY), NOW),
+    ).toBe("sent");
     const mastodonFetch = stubFetch(new Response("Bad gateway", { status: 502 }));
     expect(
-      await dispatchDelivery(database, mastodon.id, credentialSource(database, KEY), NOW),
+      await dispatchDelivery(database, store, mastodon.id, credentialSource(database, KEY), NOW),
     ).toBe("failed");
     expect(JSON.parse(mastodonFetch.mock.calls[0]![1]!.body as string)).toEqual({
       status: "Mastodon version",
@@ -370,7 +416,7 @@ describe("two networks, overrides, cancel and retry (M2)", () => {
       Response.json({ id: "42", url: "https://mastodon.example/@alice/42" }),
     );
     expect(
-      await dispatchDelivery(database, mastodon.id, credentialSource(database, KEY), later),
+      await dispatchDelivery(database, store, mastodon.id, credentialSource(database, KEY), later),
     ).toBe("sent");
     const headers = retryFetch.mock.calls[0]![1]!.headers as Record<string, string>;
     expect(headers["Idempotency-Key"]).toBe(mastodon.id);
@@ -386,7 +432,7 @@ describe("two networks, overrides, cancel and retry (M2)", () => {
     );
     for (const delivery of post.deliveries) {
       stubFetch(new Response("down", { status: 503 }));
-      await dispatchDelivery(database, delivery.id, credentialSource(database, KEY), NOW);
+      await dispatchDelivery(database, store, delivery.id, credentialSource(database, KEY), NOW);
     }
     expect(await retryFailed(database, post.id, "mastodon", NOW)).toBe(1);
     const statuses = (await getPost(database, post.id))!.deliveries.map((d) => [
@@ -426,5 +472,50 @@ describe("two networks, overrides, cancel and retry (M2)", () => {
   it("explains an unknown post id", async () => {
     await expect(cancelPost(database, "nope")).rejects.toThrow("No post has the id nope");
     await expect(retryFailed(database, "nope")).rejects.toThrow("No post has the id nope");
+  });
+});
+
+describe("dispatching posts with images", () => {
+  it("reports each due delivery's image count, for the request budget", async () => {
+    await connect();
+    const image = await saveImage(database, store, { data: TEST_IMAGES.png, altText: "A" });
+    const post = await schedulePost(
+      database,
+      { text: "Hi", networks: ["bluesky"], media_ids: [image.id, image.id] },
+      NOW,
+    );
+    expect(await findDueDeliveries(database, 5, NOW)).toEqual([
+      { id: post.deliveries[0]!.id, images: 2 },
+    ]);
+    expect(estimateRequests(0)).toBe(2);
+    expect(estimateRequests(4)).toBe(10);
+  });
+
+  it("sends the stored images to the network", async () => {
+    await connect();
+    const image = await saveImage(database, store, { data: TEST_IMAGES.png, altText: "Brie" });
+    const post = await schedulePost(
+      database,
+      { text: "Hi", networks: ["bluesky"], media_ids: [image.id] },
+      NOW,
+    );
+    const fetchMock = stubFetch(
+      blueskySession(),
+      Response.json({ blob: { $type: "blob", ref: { $link: "b1" } } }),
+      Response.json({ uri: `at://${DID}/app.bsky.feed.post/abc` }),
+    );
+    expect(
+      await dispatchDelivery(
+        database,
+        store,
+        post.deliveries[0]!.id,
+        credentialSource(database, KEY),
+        NOW,
+      ),
+    ).toBe("sent");
+    const uploaded = fetchMock.mock.calls[1]![1]!.body as Blob;
+    expect(new Uint8Array(await uploaded.arrayBuffer())).toEqual(TEST_IMAGES.png);
+    const record = JSON.parse(fetchMock.mock.calls[2]![1]!.body as string).record;
+    expect(record.embed.images[0].alt).toBe("Brie");
   });
 });

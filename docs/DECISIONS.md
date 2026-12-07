@@ -276,3 +276,47 @@ One short entry per non-obvious choice. Newest at the bottom.
     resolve to private, loopback or link-local addresses (1016), at connect time.
     That behaviour is observed, not documented, so the code says so in a comment.
   - No separate SSRF-safe fetch library project for now.
+- 2026-12-07: M4 (media).
+  - Images are stored in R2 under `media/<id>` (Void's default `STORAGE` binding,
+    bucket `postarella-storage`) and listed in a new `media` table. The type comes from
+    the file's first bytes (`server/media-types.ts`), never a name or header.
+  - `upload_media` follows the R1 decision in `server/safe-fetch.ts`. Host checks are
+    written in the project (IP literals, RFC 6761 names, `.local`, `.internal`,
+    `.home.arpa`, single labels) rather than importing Better Auth's internal
+    `classifyHost`, which is not a public export.
+  - `PublishJob.media` changed from SPEC 10's `ReadableStream` to items with a lazy
+    `read(): Promise<Blob>`. Every network needs a sized body (Bluesky raw body,
+    Mastodon and X multipart), and reading one image at a time keeps at most one file
+    in memory. SPEC 10 should follow.
+  - Every network gets the same images with the same alt text. At most 4 images per
+    post on every network (Bluesky's limit; X now allows more). Limits are checked at
+    schedule time and never fixed by shrinking: Bluesky 2,000,000 bytes, X 5 MB (simple
+    upload), GIF alone on X, X alt text 1000 characters, Mastodon from the instance's
+    `media_attachments` config. Connections saved before M4 lack those fields, so
+    mastodon.social's values are used until Mastodon is reconnected.
+  - Alt text is optional (stored trimmed, up to 2000 characters), editable on the
+    Cellar page. On X it costs about $0.005 per image (Media Metadata), so
+    `schedule_post` warns; images without alt text make no metadata request.
+  - The upload route is the Cellar page's `?upload` action rather than a separate
+    `routes/api/` upload endpoint: the dashboard is its only caller. Files are served
+    to the signed-in owner only, from `routes/api/media/[id].ts`, with `nosniff` and
+    `Content-Disposition: attachment`.
+  - The dispatcher now also keeps an estimated request budget of 40 per run
+    (2 + 2 per image per delivery), under the Workers free plan's 50 subrequests.
+  - An image cannot be deleted while a pending or sending delivery's post uses it.
+  - Deployed 2026-12-07, version 875fca4a; migration `20261207215625_vengeful_dazzler`
+    (create `media`) applied after Void saved a D1 restore point (bookmark
+    `0000002d-0000001d-0000513a-3ecd8f77a8c9ffc7ff80cff09359384b`).
+- 2026-12-07: M4 definition of done met on production. One post with the public-domain
+  Wikimedia Commons image `Wensleydale_cheese_2.jpg` and alt text, uploaded through
+  `upload_media` and scheduled with `schedule_post`, reached all three networks:
+  Bluesky https://bsky.app/profile/did:plc:2uyna6h7nhkctxspaqowsueo/post/3n44ej3rign2l,
+  X https://x.com/i/web/status/2130064665824690178 (about $0.02: post plus alt text),
+  Mastodon https://mastodon.social/@KIFFTesting/117747376608484501.
+  - Mastodon first failed because the token lacked `write:media`; Operator made a new
+    token with it and reconnected, and `retry_failed` sent it at 22:26 UTC. The README,
+    the Connections page and the token error message now name `write:media`.
+  - `upload_media` first got 403 from Wikimedia: a Worker's fetch sends no User-Agent,
+    and Wikimedia refuses such requests. It now sends
+    `Postarella/0.0.0 (+https://github.com/KIFFCollective/Postarella)` (version
+    9eef8489). The R1 checks are unchanged.

@@ -6,6 +6,7 @@ import {
 } from "../server/adapters/mastodon.ts";
 import { PublishError } from "../server/adapters/types.ts";
 import { checkText, countMastodonCharacters } from "../server/limits.ts";
+import { testMedia } from "./support/publish-media.ts";
 
 const CREDENTIALS = { instanceUrl: "https://mastodon.example", accessToken: "token-123" };
 const LIMITS = { maxCharacters: 500, charactersReservedPerUrl: 23 };
@@ -97,6 +98,30 @@ describe("connecting", () => {
     expect(account.limits).toEqual({ maxCharacters: 500, charactersReservedPerUrl: 23 });
   });
 
+  it("reads the instance's media limits when it reports them", async () => {
+    stubFetch(
+      Response.json({ username: "alice" }),
+      Response.json({
+        configuration: {
+          statuses: { max_characters: 500, max_media_attachments: 4 },
+          media_attachments: {
+            image_size_limit: 16777216,
+            description_limit: 1500,
+            supported_mime_types: ["image/png", "image/jpeg", 7],
+          },
+        },
+      }),
+    );
+    expect((await verifyMastodon(CREDENTIALS)).limits).toEqual({
+      maxCharacters: 500,
+      charactersReservedPerUrl: 23,
+      maxMediaAttachments: 4,
+      imageSizeLimit: 16777216,
+      descriptionLimit: 1500,
+      supportedMimeTypes: ["image/png", "image/jpeg"],
+    });
+  });
+
   it("reports a rejected token", async () => {
     stubFetch(Response.json({ error: "The access token is invalid" }, { status: 401 }));
     const error = await verifyMastodon(CREDENTIALS).catch((e) => e);
@@ -121,6 +146,66 @@ describe("publishing", () => {
     expect(init!.method).toBe("POST");
     expect((init!.headers as Record<string, string>)["Idempotency-Key"]).toBe("delivery-1");
     expect(JSON.parse(init!.body as string)).toEqual({ status: "Hello fediverse" });
+  });
+
+  it("uploads each image with its alt text, then attaches them", async () => {
+    const fetchMock = stubFetch(
+      Response.json({ id: "m1" }),
+      Response.json({ id: "m2" }),
+      Response.json({ id: "1100", url: "https://mastodon.example/@alice/1100" }),
+    );
+    await publishToMastodon(
+      {
+        text: "",
+        media: [testMedia("image/png", "A wedge of cheddar"), testMedia("image/gif", "")],
+        idempotencyKey: "delivery-2",
+      },
+      CREDENTIALS,
+    );
+
+    const [uploadUrl, uploadInit] = fetchMock.mock.calls[0]!;
+    expect(uploadUrl).toBe("https://mastodon.example/api/v2/media");
+    const form = uploadInit!.body as FormData;
+    expect(form.get("file")).toBeInstanceOf(Blob);
+    expect(form.get("description")).toBe("A wedge of cheddar");
+    expect((fetchMock.mock.calls[1]![1]!.body as FormData).has("description")).toBe(false);
+
+    const [statusUrl, statusInit] = fetchMock.mock.calls[2]!;
+    expect(statusUrl).toBe("https://mastodon.example/api/v1/statuses");
+    // Text is empty, so only the media ids are sent.
+    expect(JSON.parse(statusInit!.body as string)).toEqual({ media_ids: ["m1", "m2"] });
+  });
+
+  it("waits for an image Mastodon is still processing", async () => {
+    vi.useFakeTimers();
+    try {
+      const fetchMock = stubFetch(
+        Response.json({ id: "m1", url: null }, { status: 202 }),
+        Response.json({ id: "m1" }, { status: 206 }),
+        Response.json({ id: "m1" }, { status: 200 }),
+        Response.json({ id: "1101", url: "https://mastodon.example/@alice/1101" }),
+      );
+      const publishing = publishToMastodon(
+        { text: "Hi", media: [testMedia("image/png", "")], idempotencyKey: "d" },
+        CREDENTIALS,
+      );
+      await vi.advanceTimersByTimeAsync(2000);
+      expect((await publishing).remoteId).toBe("1101");
+      expect(fetchMock.mock.calls[1]![0]).toBe("https://mastodon.example/api/v1/media/m1");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("asks for the write:media scope when the upload is refused, and posts nothing", async () => {
+    const fetchMock = stubFetch(Response.json({ error: "scope" }, { status: 403 }));
+    const error = await publishToMastodon(
+      { text: "Hi", media: [testMedia("image/png", "")], idempotencyKey: "d" },
+      CREDENTIALS,
+    ).catch((e) => e);
+    expect(error.message).toMatch(/write:media/);
+    expect(error.credentialsRejected).toBe(true);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it("does not echo Mastodon's free-text validation message", async () => {

@@ -19,11 +19,13 @@ import {
   NETWORK_NAMES,
   PublishError,
   type Network,
+  type PublishJob,
   type PublishResult,
 } from "../adapters/types.ts";
 import type { Database } from "../database.ts";
 import { UserFacingError } from "../errors.ts";
 import { markCredentialsRejected, readCredentials } from "./connections.ts";
+import { mediaForPublishing, parseMediaIds, type MediaStore } from "./media.ts";
 
 /** A delivery still "sending" after this long is assumed to have died mid-send. */
 export const STUCK_AFTER_MS = 10 * 60 * 1000;
@@ -37,13 +39,35 @@ export async function findDueDeliveryIds(
   limit: number,
   now = new Date(),
 ): Promise<string[]> {
+  return (await findDueDeliveries(database, limit, now)).map((due) => due.id);
+}
+
+/** Pending deliveries whose time has come, oldest first, with their image count. */
+export async function findDueDeliveries(
+  database: Database,
+  limit: number,
+  now = new Date(),
+): Promise<{ id: string; images: number }[]> {
   const rows = await database
-    .select({ id: deliveries.id })
+    .select({ id: deliveries.id, mediaIds: posts.mediaIds })
     .from(deliveries)
+    .innerJoin(posts, eq(posts.id, deliveries.postId))
     .where(and(eq(deliveries.status, "pending"), lte(deliveries.scheduledAt, now.toISOString())))
     .orderBy(asc(deliveries.scheduledAt))
     .limit(limit);
-  return rows.map((row) => row.id);
+  return rows.map((row) => ({ id: row.id, images: parseMediaIds(row.mediaIds).length }));
+}
+
+/**
+ * About how many outbound requests sending one delivery makes: two for the post
+ * (Bluesky's sign-in and the post; X and Mastodon need one, plus a possible token
+ * refresh), and two per image (the upload, and X's alt text request or a processing
+ * check). The dispatcher uses it to stay under the Workers free plan's limit on
+ * requests per run. A Mastodon or X upload that needs several processing checks can
+ * go over the estimate; that is rare for still images.
+ */
+export function estimateRequests(images: number): number {
+  return 2 + 2 * images;
 }
 
 /**
@@ -116,6 +140,7 @@ export function credentialSource(
  */
 export async function dispatchDelivery(
   database: Database,
+  store: MediaStore,
   id: string,
   source: CredentialSource,
   now = new Date(),
@@ -125,6 +150,7 @@ export async function dispatchDelivery(
       network: deliveries.network,
       text: posts.body,
       bodyOverride: deliveries.bodyOverride,
+      mediaIds: posts.mediaIds,
     })
     .from(deliveries)
     .innerJoin(posts, eq(posts.id, deliveries.postId))
@@ -150,7 +176,12 @@ export async function dispatchDelivery(
 
   let result: PublishResult;
   try {
-    result = await publish(id, network, row.bodyOverride ?? row.text, credentials);
+    const media = await mediaForPublishing(database, store, parseMediaIds(row.mediaIds));
+    result = await publish(
+      { text: row.bodyOverride ?? row.text, media, idempotencyKey: id },
+      network,
+      credentials,
+    );
   } catch (error) {
     if (error instanceof PublishError && error.credentialsRejected) {
       await markCredentialsRejected(database, network);
@@ -167,19 +198,19 @@ export async function dispatchDelivery(
 }
 
 async function publish(
-  deliveryId: string,
+  job: PublishJob,
   network: Network,
-  text: string,
   credentials: unknown,
 ): Promise<PublishResult> {
   const adapter = adapterFor(network);
   if (!adapter) {
     throw new UserFacingError(`${NETWORK_NAMES[network]} is not available in this version.`);
   }
-  // The delivery id doubles as the idempotency key. A retry of the same delivery
-  // sends the same key, so if the first attempt did reach Mastodon (within its
-  // one-hour window) Mastodon returns that status instead of posting it twice.
-  return adapter.publish({ text, media: [], idempotencyKey: deliveryId }, credentials);
+  // The delivery id doubles as the idempotency key (see dispatchDelivery). A retry of
+  // the same delivery sends the same key, so if the first attempt did reach Mastodon
+  // (within its one-hour window) Mastodon returns that status instead of posting it
+  // twice.
+  return adapter.publish(job, credentials);
 }
 
 /**

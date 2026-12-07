@@ -14,11 +14,13 @@ import { schedulePost } from "../server/services/posts.ts";
 import { recordXConnected } from "../server/services/x-connection.ts";
 import { getXAccessToken, type AccessTokenApi } from "../server/services/x-token.ts";
 import { createTestDatabase } from "./support/database.ts";
+import { createTestMediaStore } from "./support/media-store.ts";
 
 const KEY = "0123456789abcdef".repeat(4);
 const NOW = new Date("2026-12-03T12:00:00Z");
 
 let database: Database;
+const { store } = createTestMediaStore();
 
 beforeEach(async () => {
   database = createTestDatabase();
@@ -101,7 +103,7 @@ describe("dispatching to X", () => {
     const { api } = apiReturning(async () => ({ accessToken: "token-1" }));
     const source = credentialSource(database, KEY, () => getXAccessToken(database, api));
 
-    expect(await dispatchDelivery(database, id, source, NOW)).toBe("sent");
+    expect(await dispatchDelivery(database, store, id, source, NOW)).toBe("sent");
     expect((await status(id)).remoteUrl).toBe("https://x.com/i/web/status/1800");
   });
 
@@ -114,7 +116,7 @@ describe("dispatching to X", () => {
     });
     const source = credentialSource(database, KEY, () => getXAccessToken(database, api));
 
-    expect(await dispatchDelivery(database, id, source, NOW)).toBe("skipped");
+    expect(await dispatchDelivery(database, store, id, source, NOW)).toBe("skipped");
     const row = await status(id);
     expect(row.status).toBe("pending");
     expect(row.attempts).toBe(0);
@@ -123,7 +125,7 @@ describe("dispatching to X", () => {
 
   it("fails the delivery when X is not set up on this deploy", async () => {
     const id = await scheduleToX();
-    expect(await dispatchDelivery(database, id, credentialSource(database, KEY), NOW)).toBe(
+    expect(await dispatchDelivery(database, store, id, credentialSource(database, KEY), NOW)).toBe(
       "failed",
     );
     expect((await status(id)).error).toBe("X is not set up on this Postarella.");

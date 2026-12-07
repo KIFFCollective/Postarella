@@ -39,6 +39,12 @@
   {:else}
     <p>Created <LocalTime iso={post.createdAt} /></p>
     <blockquote style="white-space: pre-wrap">{post.text}</blockquote>
+    {#each post.media as item (item.id)}
+      <figure>
+        <img src={`/api/media/${item.id}`} alt={item.altText} width="160" />
+        <figcaption><small>{item.altText || "No alt text."}</small></figcaption>
+      </figure>
+    {/each}
 
     <h2>Slices</h2>
     <table>

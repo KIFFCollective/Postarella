@@ -11,8 +11,9 @@ import { NETWORK_NAMES, NETWORKS, type Network } from "../adapters/types.ts";
 import type { Database } from "../database.ts";
 import { UserFacingError } from "../errors.ts";
 import { newId } from "../ids.ts";
-import { checkText, hasXLink } from "../limits.ts";
+import { checkMedia, checkText, hasXLink, MAX_IMAGES_PER_POST } from "../limits.ts";
 import { isConnected, readMastodonLimits } from "./connections.ts";
+import { findExistingMedia, findMedia, parseMediaIds, type MediaView } from "./media.ts";
 
 // A scheduled time a little in the past is still accepted (the request may have
 // taken a moment); it simply goes out on the next dispatcher run.
@@ -48,6 +49,14 @@ export const schedulePostInput = z.object({
       "When to post, as ISO 8601 with a timezone offset, for example 2026-12-03T18:30:00+01:00. " +
         "Leave out to post on the next dispatcher run (within about a minute).",
     ),
+  media_ids: z
+    .array(z.string())
+    .max(MAX_IMAGES_PER_POST)
+    .optional()
+    .describe(
+      `Images to attach, as ids from upload_media, in display order (at most ${MAX_IMAGES_PER_POST}). ` +
+        "Every network gets the same images, each with its stored alt text.",
+    ),
 });
 export type SchedulePostInput = z.infer<typeof schedulePostInput>;
 
@@ -72,6 +81,8 @@ export interface QueueItem extends DeliveryView {
 export interface PostView {
   id: string;
   text: string;
+  /** Attached images in display order. */
+  media: MediaView[];
   createdAt: string;
   deliveries: DeliveryView[];
 }
@@ -80,16 +91,24 @@ export interface PostView {
 export const X_COST_WARNING =
   "The X post contains a link. X charges about $0.20 for a post with a link, instead of $0.015.";
 
+/** "Media Metadata" is $0.005 per request on the same page, checked 2026-12-07. */
+export const X_ALT_TEXT_COST_WARNING =
+  "X charges about $0.005 for each image's alt text, on top of the post itself.";
+
 /**
  * Warnings to show before or after scheduling. They never block a post. Today the
  * only one is X's higher price for posts with a link (SPEC section 11).
  */
 export function costWarnings(
   input: Pick<SchedulePostInput, "text" | "networks" | "text_overrides">,
+  media: Pick<MediaView, "altText">[] = [],
 ): string[] {
   if (!input.networks.includes("x")) return [];
+  const warnings: string[] = [];
   const xText = input.text_overrides?.x ?? input.text;
-  return hasXLink(xText) ? [X_COST_WARNING] : [];
+  if (hasXLink(xText)) warnings.push(X_COST_WARNING);
+  if (media.some((item) => item.altText !== "")) warnings.push(X_ALT_TEXT_COST_WARNING);
+  return warnings;
 }
 
 /**
@@ -114,10 +133,14 @@ export async function schedulePost(
   }
 
   // Check every network before writing anything, so a post is never half created.
+  const media = await findMedia(database, input.media_ids ?? []);
   const mastodonLimits = networks.includes("mastodon") ? await readMastodonLimits(database) : null;
   for (const network of networks) {
     await checkNetworkCanPost(database, network);
-    const problem = checkText(network, overrides[network] ?? input.text, mastodonLimits);
+    const text = overrides[network] ?? input.text;
+    const problem =
+      checkText(network, text, mastodonLimits, media.length > 0) ??
+      checkMedia(network, media, mastodonLimits);
     if (problem) throw new UserFacingError(problem);
   }
 
@@ -135,13 +158,18 @@ export async function schedulePost(
 
   // A D1 batch runs as one transaction: the post and its deliveries appear together.
   await database.batch([
-    database.insert(posts).values({ id: postId, body: input.text, createdAt }),
+    database.insert(posts).values({
+      id: postId,
+      body: input.text,
+      mediaIds: JSON.stringify(media.map((item) => item.id)),
+      createdAt,
+    }),
     database.insert(deliveries).values(deliveryRows),
   ]);
 
   const post = await getPost(database, postId);
   if (!post) throw new Error(`Post ${postId} was not found right after it was created.`);
-  return { ...post, warnings: costWarnings(input) };
+  return { ...post, warnings: costWarnings(input, media) };
 }
 
 /** Upcoming deliveries (soonest first) and the most recent finished ones. */
@@ -186,6 +214,8 @@ export async function getPost(database: Database, postId: string): Promise<PostV
   return {
     id: post.id,
     text: post.body,
+    // An image deleted after the post was sent is left out rather than failing.
+    media: await findExistingMedia(database, parseMediaIds(post.mediaIds)),
     createdAt: post.createdAt,
     deliveries: rows.map(toDeliveryView),
   };

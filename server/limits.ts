@@ -32,6 +32,45 @@ const X_LIGHT_RANGES: [number, number][] = [
 export interface MastodonLimits {
   maxCharacters: number;
   charactersReservedPerUrl: number;
+  // Media limits (configuration.media_attachments and statuses.max_media_attachments).
+  // Added in M4, so a connection saved before then lacks them until Mastodon is
+  // reconnected; MASTODON_MEDIA_FALLBACK is used meanwhile.
+  maxMediaAttachments?: number;
+  imageSizeLimit?: number;
+  descriptionLimit?: number;
+  supportedMimeTypes?: string[];
+}
+
+/** Every post may carry at most this many images, on every network. */
+export const MAX_IMAGES_PER_POST = 4;
+
+// Bluesky: app.bsky.embed.images allows 4 images of up to 2,000,000 bytes each
+// (lexicon in github.com/bluesky-social/atproto, packages/api/lexicons, checked
+// 2026-12-07). Alt text has no length limit there.
+export const BLUESKY_MAX_IMAGE_BYTES = 2_000_000;
+
+// X: a simple upload takes JPEG, PNG, GIF or WebP up to 5 MB; an animated GIF must be
+// the only media in its post; alt text is at most 1000 characters. Sources:
+// docs.x.com upload-media, media-upload-chunked, create-media-metadata (2026-12-07).
+export const X_MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+export const X_MAX_ALT_TEXT = 1000;
+
+/**
+ * Used only when a Mastodon connection predates M4. These are mastodon.social's
+ * values from docs.joinmastodon.org/entities/Instance (checked 2026-12-07); the real
+ * values are read from the instance whenever Mastodon is connected.
+ */
+export const MASTODON_MEDIA_FALLBACK = {
+  maxMediaAttachments: 4,
+  imageSizeLimit: 16 * 1024 * 1024,
+  descriptionLimit: 1500,
+};
+
+/** What the limits need to know about one image. */
+export interface MediaFacts {
+  mime: string;
+  bytes: number;
+  altText: string;
 }
 
 /**
@@ -42,11 +81,13 @@ export function checkText(
   network: Network,
   text: string,
   mastodon: MastodonLimits | null = null,
+  hasMedia = false,
 ): string | null {
   const name = NETWORK_NAMES[network];
-  // Without media (M4) a post needs some text on every network.
-  if (text.trim() === "") {
-    return `${name} posts need some text.`;
+  // All three networks accept a post that is only images; without images a post
+  // needs some text.
+  if (text.trim() === "" && !hasMedia) {
+    return `${name} posts need some text or an image.`;
   }
 
   if (network === "bluesky") {
@@ -81,6 +122,70 @@ export function checkText(
 }
 
 /** Counts user-perceived characters, so an emoji with modifiers counts as one. */
+/**
+ * Returns a message explaining why these images cannot go to `network`, or null if
+ * they can. Images are never resized or converted (out of scope in v1), so a file
+ * that is too large is refused here rather than failing when it is sent.
+ */
+export function checkMedia(
+  network: Network,
+  media: MediaFacts[],
+  mastodon: MastodonLimits | null = null,
+): string | null {
+  if (media.length === 0) return null;
+  const name = NETWORK_NAMES[network];
+  if (media.length > MAX_IMAGES_PER_POST) {
+    return `A post can have at most ${MAX_IMAGES_PER_POST} images.`;
+  }
+
+  if (network === "bluesky") {
+    return checkEach(media, name, BLUESKY_MAX_IMAGE_BYTES, null);
+  }
+
+  if (network === "x") {
+    if (media.length > 1 && media.some((item) => item.mime === "image/gif")) {
+      return `${name} only allows a GIF on its own, without other images.`;
+    }
+    return checkEach(media, name, X_MAX_IMAGE_BYTES, X_MAX_ALT_TEXT);
+  }
+
+  if (network === "mastodon") {
+    const limits = { ...MASTODON_MEDIA_FALLBACK, ...mastodon };
+    if (media.length > limits.maxMediaAttachments) {
+      return `Your ${name} instance allows ${limits.maxMediaAttachments} images per post.`;
+    }
+    const unsupported = media.find(
+      (item) => limits.supportedMimeTypes && !limits.supportedMimeTypes.includes(item.mime),
+    );
+    if (unsupported) return `Your ${name} instance does not accept ${unsupported.mime} files.`;
+    return checkEach(media, name, limits.imageSizeLimit, limits.descriptionLimit);
+  }
+
+  return `${name} does not take images in this version.`;
+}
+
+function checkEach(
+  media: MediaFacts[],
+  name: string,
+  maxBytes: number,
+  maxAltText: number | null,
+): string | null {
+  for (const [index, item] of media.entries()) {
+    const position = `Image ${index + 1}`;
+    if (item.bytes > maxBytes) {
+      return `${position} is ${megabytes(item.bytes)}; ${name} allows up to ${megabytes(maxBytes)}. Postarella does not shrink images, so use a smaller file.`;
+    }
+    if (maxAltText !== null && item.altText.length > maxAltText) {
+      return `${position}'s alt text is ${item.altText.length} characters; ${name} allows ${maxAltText}.`;
+    }
+  }
+  return null;
+}
+
+function megabytes(bytes: number): string {
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
 export function countGraphemes(text: string): number {
   const segmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" });
   let count = 0;

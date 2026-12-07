@@ -143,8 +143,9 @@
     <ol>
       <li>
         On your instance, open <strong>Preferences → Development → New application</strong>.
-        Name it "Postarella" and tick only the <code>read:accounts</code> and
-        <code>write:statuses</code> scopes.
+        Name it "Postarella" and tick only the <code>read:accounts</code>,
+        <code>write:statuses</code> and <code>write:media</code> scopes (images need
+        <code>write:media</code>).
       </li>
       <li>Save it, open it, and copy <strong>Your access token</strong>.</li>
       <li>Enter your instance address and that token here.</li>

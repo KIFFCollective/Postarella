@@ -19,7 +19,13 @@
     "name": "postarella",
     "workers_dev": true,
     "preview_urls": true,
-    "routes": []
+    "routes": [],
+    "r2_buckets": [
+      {
+        "binding": "STORAGE",
+        "bucket_name": "postarella-storage"
+      }
+    ]
   },
-  "text": "{\n  \"account_id\": \"2410c4a296b515d5b4d9084926ecc4f2\",\n  \"compatibility_date\": \"2026-02-24\",\n  \"d1_databases\": [\n    {\n      \"binding\": \"DB\",\n      \"database_name\": \"postarella-db\",\n      \"database_id\": \"b734d84a-ae58-4588-8b28-f127762789be\",\n      \"migrations_dir\": \"./db/migrations\"\n    }\n  ],\n  \"name\": \"postarella\",\n  \"workers_dev\": true,\n  \"preview_urls\": true,\n  \"routes\": []\n}\n"
+  "text": "{\n  \"account_id\": \"2410c4a296b515d5b4d9084926ecc4f2\",\n  \"compatibility_date\": \"2026-02-24\",\n  \"d1_databases\": [\n    {\n      \"binding\": \"DB\",\n      \"database_name\": \"postarella-db\",\n      \"database_id\": \"b734d84a-ae58-4588-8b28-f127762789be\",\n      \"migrations_dir\": \"./db/migrations\"\n    }\n  ],\n  \"name\": \"postarella\",\n  \"workers_dev\": true,\n  \"preview_urls\": true,\n  \"routes\": [],\n  \"r2_buckets\": [\n    {\n      \"binding\": \"STORAGE\",\n      \"bucket_name\": \"postarella-storage\"\n    }\n  ]\n}\n"
 }

@@ -21,3 +21,14 @@ required in dev mode"). Void PR [#762](https://github.com/voidzero-dev/void/pull
 released in 1.8.0, fixed it: on 1.12.2 the tests pass with the Void plugins loaded, so
 Postarella dropped its `VITEST` workaround on 2026-12-01. The full draft is in git
 history if it ever regresses.
+
+---
+
+## Void 1.13.1: dev server refuses to start, "Worker var CREDENTIALS_KEY conflicts with a Cloudflare binding of the same name"
+
+**Status: not filed (candidate for Operator).** Seen 2026-12-07 on main (838faf8) and on
+the M4 branch. `pnpm run dev` (varlock run -- vp dev) stops in
+`toNativeCloudflareConfig` (`void/dist/email-cloudflare-*.mjs`): an env value declared
+in `env.ts` arrives both as a Worker binding and as a var, and the function throws on
+the duplicate. Build, tests and `void deploy` are unaffected. Likely introduced by the
+Void 1.12 → 1.13.1 bump (PR #4); not bisected.

@@ -98,3 +98,15 @@ Format: `- YYYY-MM-DD: what happened, what fixed it, versions involved.`
   expectedServerHostname })` is ignored in production (the certificate is checked
   against the IP), although open source workerd honours it. None of this is
   documented. Details: Postarella `docs/research/r1-safe-fetch.md`.
+- 2026-12-07: A fresh git worktree has no `.void/project.json` (gitignored), so
+  `void deploy` and `void secret` say "Not logged in. Run `void account login` first"
+  even though `void auth status --platform cloudflare` shows a working Cloudflare
+  login. Copying `.void/project.json` (`{"platform":"cloudflare"}`) and
+  `.void/cloudflare.json` from the main checkout fixed it (Void 1.13.1). The message
+  points at the wrong fix.
+- 2026-12-07: `void dev` on Void 1.13.1 can fail with "Worker var NAME conflicts with a
+  Cloudflare binding of the same name" for a value declared in `env.ts` (Postarella
+  `docs/ISSUES.md`).
+- 2026-12-07: Void inferred the R2 binding from `import { storage } from "void/storage"`
+  in `routes/` and `pages/`, and the first deploy created bucket `<worker>-storage`
+  without asking; `void.lock.json` gained the `r2_buckets` entry.

@@ -3,7 +3,10 @@
 //
 //   1. com.atproto.server.createSession: trade the handle and app password for a
 //      short-lived access token.
-//   2. com.atproto.repo.createRecord: write an app.bsky.feed.post record.
+//   2. com.atproto.repo.uploadBlob, once per image: send the raw file, get back a
+//      blob reference. Unused blobs are deleted by the server after a while.
+//   3. com.atproto.repo.createRecord: write an app.bsky.feed.post record, with the
+//      images (and their alt text) in an app.bsky.embed.images embed.
 //
 // Sources (checked 2026-12-03): the lexicons in github.com/bluesky-social/atproto
 // and docs.bsky.app (creating a post, rate limits).
@@ -13,7 +16,7 @@
 // day per account. The dispatcher sends at most 5 posts a minute to stay under it.
 
 import { findLinks } from "../links.ts";
-import { PublishError, type PublishJob, type PublishResult } from "./types.ts";
+import { PublishError, type PublishJob, type PublishMedia, type PublishResult } from "./types.ts";
 
 /** Where Bluesky-hosted accounts sign in (the "entryway"). */
 export const BLUESKY_SERVICE = "https://bsky.social";
@@ -77,7 +80,12 @@ export async function publishToBluesky(
   credentials: BlueskyCredentials,
 ): Promise<PublishResult> {
   const session = await createBlueskySession(credentials);
-  const record = buildPostRecord(job.text, new Date());
+  const images: EmbeddedImage[] = [];
+  // One at a time, so only one file is in memory at once.
+  for (const item of job.media) {
+    images.push({ alt: item.altText, image: await uploadBlob(session, item) });
+  }
+  const record = buildPostRecord(job.text, new Date(), images);
 
   const response = await callXrpc(
     session.serviceUrl,
@@ -94,15 +102,47 @@ export async function publishToBluesky(
   return { remoteId: body.uri, url: postUrlFromUri(body.uri) };
 }
 
-/** The post record: the text, when it was made, and facets for clickable links. */
-export function buildPostRecord(text: string, createdAt: Date) {
+/** An image in an app.bsky.embed.images embed. `alt` is required, and may be empty. */
+export interface EmbeddedImage {
+  alt: string;
+  /** The blob reference uploadBlob returned, passed back unchanged. */
+  image: unknown;
+}
+
+/**
+ * The post record: the text, when it was made, facets for clickable links, and any
+ * images. Images are sent without an aspect ratio, because reading one would mean
+ * decoding the file; Bluesky's apps work it out themselves.
+ */
+export function buildPostRecord(text: string, createdAt: Date, images: EmbeddedImage[] = []) {
   const facets = findLinkFacets(text);
   return {
     $type: "app.bsky.feed.post",
     text,
     createdAt: createdAt.toISOString(),
     ...(facets.length > 0 ? { facets } : {}),
+    ...(images.length > 0 ? { embed: { $type: "app.bsky.embed.images", images } } : {}),
   };
+}
+
+/** Uploads one image to the account's PDS and returns its blob reference. */
+async function uploadBlob(session: BlueskySession, item: PublishMedia): Promise<unknown> {
+  let response: Response;
+  try {
+    response = await fetch(`${session.serviceUrl}/xrpc/com.atproto.repo.uploadBlob`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${session.accessJwt}`, "Content-Type": item.mime },
+      body: await item.read(),
+    });
+  } catch {
+    throw new PublishError("Could not reach Bluesky to upload an image. Nothing was posted.");
+  }
+  if (!response.ok) {
+    const code = await readErrorCode(response);
+    throw new PublishError(describeFailure("upload an image to Bluesky", response.status, code));
+  }
+  const body = (await response.json()) as { blob: unknown };
+  return body.blob;
 }
 
 export interface LinkFacet {

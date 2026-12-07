@@ -5,13 +5,14 @@
   import { X_COST_WARNING, hasLink } from "../client/x-cost.ts";
   import type { Props } from "./compose.server.ts";
 
-  let { networks }: Props = $props();
+  let { networks, media }: Props = $props();
 
   const form = useForm("/compose", {
     text: "",
     networks: [] as string[],
     scheduled_at: undefined as string | undefined,
     text_overrides: {} as Record<string, string>,
+    media_ids: [] as string[],
   });
 
   // Kept outside form.data and turned into the submitted values on send.
@@ -58,8 +59,28 @@
     <form onsubmit={submit}>
       <label>
         Post
-        <textarea bind:value={form.data.text} rows="6" required></textarea>
+        <textarea bind:value={form.data.text} rows="6" required={form.data.media_ids.length === 0}></textarea>
       </label>
+
+      {#if media.length > 0}
+        <fieldset>
+          <legend>Images (up to 4, in this order; add more on the <a href="/cellar">Cellar</a> page)</legend>
+          <div class="media">
+            {#each media as item (item.id)}
+              <label>
+                <input
+                  type="checkbox"
+                  value={item.id}
+                  bind:group={form.data.media_ids}
+                  disabled={form.data.media_ids.length >= 4 && !form.data.media_ids.includes(item.id)}
+                />
+                <img src={`/api/media/${item.id}`} alt={item.altText} loading="lazy" />
+                <small>{item.altText || "No alt text. Add it on the Cellar page."}</small>
+              </label>
+            {/each}
+          </div>
+        </fieldset>
+      {/if}
 
       <fieldset>
         <legend>Slice it to</legend>
@@ -97,6 +118,7 @@
       {#if xCostWarning}<p role="note"><strong>Cost:</strong> {X_COST_WARNING}</p>{/if}
 
       {#if form.errors.text}<p role="alert">{form.errors.text}</p>{/if}
+      {#if form.errors.media_ids}<p role="alert">{form.errors.media_ids}</p>{/if}
       {#if form.errors.networks}<p role="alert">Pick at least one network.</p>{/if}
       {#if form.errors.scheduled_at}<p role="alert">{form.errors.scheduled_at}</p>{/if}
 
@@ -106,3 +128,22 @@
     </form>
   {/if}
 </main>
+
+<style>
+  .media {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+  .media label {
+    display: flex;
+    flex-direction: column;
+    width: 120px;
+  }
+  .media img {
+    width: 120px;
+    height: 120px;
+    object-fit: contain;
+    background: #eee;
+  }
+</style>

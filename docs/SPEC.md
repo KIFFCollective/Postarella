@@ -270,7 +270,14 @@ Rules:
 // server/adapters/types.ts
 export interface PublishJob {
   text: string;
-  media: { bytes: ReadableStream; mime: string; altText?: string }[];
+  idempotencyKey: string; // the delivery id; Mastodon uses it as Idempotency-Key
+  media: PublishMedia[]; // in display order; empty for a text-only post
+}
+export interface PublishMedia {
+  mime: string; // from the file's first bytes: image/jpeg, png, gif or webp
+  altText: string; // empty when the owner gave none
+  bytes: number;
+  read(): Promise<Blob>; // reads the file from R2 only when the adapter needs it
 }
 export interface PublishResult {
   remoteId: string;
@@ -283,6 +290,10 @@ export interface Adapter {
   publish(job: PublishJob, auth: unknown): Promise<PublishResult>;
 }
 ```
+
+Adapters upload images one at a time, so at most one file is in memory. Every network
+needs a sized body (a raw blob for Bluesky, multipart for Mastodon and X), which is
+why media is a lazy `Blob` rather than a stream (DECISIONS 2026-12-07, M4).
 
 `limits.ts` validates text and media rules per network before any slice row is created,
 returns a clear error, and never truncates silently.

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { publishToX } from "../server/adapters/x.ts";
 import { PublishError } from "../server/adapters/types.ts";
+import { testMedia } from "./support/publish-media.ts";
 import { checkText, countXCharacters, hasXLink } from "../server/limits.ts";
 
 function stubFetch(...responses: Response[]) {
@@ -74,6 +75,81 @@ describe("publishing to X", () => {
     expect(url).toBe("https://api.x.com/2/tweets");
     expect((init!.headers as Record<string, string>).Authorization).toBe("Bearer token-1");
     expect(JSON.parse(init!.body as string)).toEqual({ text: "Hello X" });
+  });
+
+  it("uploads images, sets alt text where given, then attaches them", async () => {
+    const fetchMock = stubFetch(
+      Response.json({ data: { id: "m1", media_key: "3_m1" } }),
+      Response.json({ data: { id: "m1", associated_metadata: {} } }),
+      Response.json({ data: { id: "m2", media_key: "3_m2" } }),
+      Response.json({ data: { id: "1801" } }, { status: 201 }),
+    );
+    await publishToX(
+      {
+        text: "",
+        media: [testMedia("image/png", "A cheese board"), testMedia("image/jpeg", "")],
+        idempotencyKey: "d2",
+      },
+      credentials,
+    );
+
+    const [uploadUrl, uploadInit] = fetchMock.mock.calls[0]!;
+    expect(uploadUrl).toBe("https://api.x.com/2/media/upload");
+    const form = uploadInit!.body as FormData;
+    expect(form.get("media")).toBeInstanceOf(Blob);
+    expect(form.get("media_category")).toBe("tweet_image");
+
+    const [metadataUrl, metadataInit] = fetchMock.mock.calls[1]!;
+    expect(metadataUrl).toBe("https://api.x.com/2/media/metadata");
+    expect(JSON.parse(metadataInit!.body as string)).toEqual({
+      id: "m1",
+      metadata: { alt_text: { text: "A cheese board" } },
+    });
+
+    // The second image has no alt text, so no metadata request (and no charge).
+    expect(fetchMock.mock.calls[2]![0]).toBe("https://api.x.com/2/media/upload");
+    const [postUrl, postInit] = fetchMock.mock.calls[3]!;
+    expect(postUrl).toBe("https://api.x.com/2/tweets");
+    expect(JSON.parse(postInit!.body as string)).toEqual({ media: { media_ids: ["m1", "m2"] } });
+  });
+
+  it("uploads a GIF as tweet_gif and waits for X to process it", async () => {
+    vi.useFakeTimers();
+    try {
+      const fetchMock = stubFetch(
+        Response.json({
+          data: { id: "g1", processing_info: { state: "pending", check_after_secs: 1 } },
+        }),
+        Response.json({ data: { id: "g1", processing_info: { state: "succeeded" } } }),
+        Response.json({ data: { id: "1802" } }, { status: 201 }),
+      );
+      const publishing = publishToX(
+        { text: "Hi", media: [testMedia("image/gif", "")], idempotencyKey: "d3" },
+        credentials,
+      );
+      await vi.advanceTimersByTimeAsync(1000);
+      expect((await publishing).remoteId).toBe("1802");
+      expect((fetchMock.mock.calls[0]![1]!.body as FormData).get("media_category")).toBe(
+        "tweet_gif",
+      );
+      expect(fetchMock.mock.calls[1]![0]).toBe(
+        "https://api.x.com/2/media/upload?command=STATUS&media_id=g1",
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("posts nothing when an image upload fails", async () => {
+    const fetchMock = stubFetch(
+      Response.json({ type: "https://api.x.com/2/problems/missing-scopes" }, { status: 403 }),
+    );
+    const error = await publishToX(
+      { text: "Hi", media: [testMedia("image/png", "")], idempotencyKey: "d4" },
+      credentials,
+    ).catch((e) => e);
+    expect(error.message).toMatch(/missing a permission/);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it("marks the credentials rejected on 401", async () => {

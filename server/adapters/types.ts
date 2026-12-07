@@ -20,8 +20,22 @@ export interface PublishJob {
    * use it to refuse a duplicate if the same request arrives twice.
    */
   idempotencyKey: string;
-  // Images and video arrive in M4. Until then this is always empty.
-  media: { bytes: ReadableStream; mime: string; altText?: string }[];
+  /** Images in the order they appear in the post. Empty for a text-only post. */
+  media: PublishMedia[];
+}
+
+/**
+ * One image to attach. The file is read only when the adapter calls `read`, so an
+ * adapter that uploads images one at a time holds one in memory at a time.
+ */
+export interface PublishMedia {
+  /** Checked from the file's bytes: image/jpeg, image/png, image/gif or image/webp. */
+  mime: string;
+  /** Empty when the owner gave none. */
+  altText: string;
+  /** Size in bytes. */
+  bytes: number;
+  read(): Promise<Blob>;
 }
 
 export interface PublishResult {

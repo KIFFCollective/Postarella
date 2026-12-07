@@ -12,7 +12,11 @@ function stubFetch(...responses: Response[]) {
   return fetchMock;
 }
 
-function image(bytes: Uint8Array, type = "image/png", headers: Record<string, string> = {}) {
+function image(
+  bytes: Uint8Array<ArrayBuffer>,
+  type = "image/png",
+  headers: Record<string, string> = {},
+) {
   return new Response(bytes, { status: 200, headers: { "Content-Type": type, ...headers } });
 }
 
@@ -84,7 +88,7 @@ describe("fetchPublicImage", () => {
     const fetchMock = stubFetch(redirect("/b.jpg"), image(JPEG, "image/jpeg; charset=binary"));
     const result = await fetchPublicImage("https://example.org/a");
     expect(result.mime).toBe("image/jpeg");
-    expect(String(fetchMock.mock.calls[1]![0])).toBe("https://example.org/b.jpg");
+    expect((fetchMock.mock.calls[1]![0] as URL).href).toBe("https://example.org/b.jpg");
   });
 
   it("refuses a redirect to a private address before requesting it", async () => {

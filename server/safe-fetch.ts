@@ -31,7 +31,7 @@ export const FETCH_TIMEOUT_MS = 15_000;
 export const MAX_REDIRECTS = 3;
 
 export interface FetchedImage {
-  data: Uint8Array;
+  data: Uint8Array<ArrayBuffer>;
   mime: ImageType;
 }
 
@@ -167,7 +167,7 @@ async function readImage(response: Response): Promise<FetchedImage> {
 }
 
 /** Reads the body, stopping as soon as it passes the cap. */
-async function readCapped(response: Response): Promise<Uint8Array> {
+async function readCapped(response: Response): Promise<Uint8Array<ArrayBuffer>> {
   if (!response.body) return new Uint8Array();
   const reader = response.body.getReader();
   const chunks: Uint8Array[] = [];

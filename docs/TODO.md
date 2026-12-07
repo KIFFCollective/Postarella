@@ -92,12 +92,13 @@ M0 code was finished and verified locally on 2026-10-23. The last two roadmap bo
       Compose shows the cost warning for a post with a link). Costs about $0.03.
 - [ ] **[Operator]** Review and merge the `m3` branch. It is deployed; X stays "not set
       up" until the credentials exist.
-- [ ] **[Agent]** Offer `server/auth/refresh-lock.ts` upstream on better-auth#11561
-      (a comment with the plugin and its tests). Package it on npm only if upstream
-      declines. Needs the maintainer's OK before posting.
-- [ ] **[Agent]** Draft a Void feature request: a supported way to use auth (for example
-      `getAuth`) from scheduled handlers and queues, so the cron does not need the
-      in-process internal route. Needs the maintainer's OK before filing.
+- [ ] **[Operator]** Decide whether to offer `server/auth/refresh-lock.ts` upstream on
+      better-auth#11561. Operator writes and posts any report; agents never post
+      upstream. Tracked on Ringmaster's upstream issues list.
+- [ ] **[Operator]** Decide whether to request a supported way to use auth (for example
+      `getAuth`) from scheduled handlers and queues in Void. Operator writes and files
+      any request; agents never post upstream. Tracked on Ringmaster's upstream issues
+      list.
 - [ ] **[Agent]** Known gap in refreshLock: linking X again while a refresh runs may
       spend the new grant's refresh token (noted on better-auth#11561). Rare with one owner.
 - [ ] **[Agent]** X counting treats bare domains ("example.com") as plain text; X counts

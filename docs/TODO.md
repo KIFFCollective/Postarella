@@ -165,5 +165,3 @@ M0 code was finished and verified locally on 2026-10-23. The last two roadmap bo
       only: `pnpm run dev` fails on main too with "Worker var CREDENTIALS_KEY conflicts
       with a Cloudflare binding of the same name" (Void 1.13.1, see ISSUES.md).
       Click through them in a browser once dev works again.
-- [ ] **[Agent]** SPEC section 10 still shows `bytes: ReadableStream`; update it to the
-      lazy `read()` shape (DECISIONS 2026-12-07, M4).

@@ -81,3 +81,20 @@ Format: `- YYYY-MM-DD: what happened, what fixed it, versions involved.`
 - 2026-12-03: `void project logs` (a live tail) shows scheduled job failures as
   "Worker event - exception" with the error; healthy cron runs show only "Worker event -
   ok". Tail for a little over a minute after a deploy to check a cron.
+- 2026-12-07: workerd 1.20261123.1 (installed by Void 1.12.2) does not know the
+  `fetch_redirect_error` flag ("No such compatibility flag") and rejects
+  `redirect: "error"` ("'error' won't be implemented since it does not make sense at the
+  edge"). Production supports it since 2026-11-28 (default from compatibility date
+  2026-12-22). Use `redirect: "manual"` until local workerd catches up.
+- 2026-12-07: A plain workerd config with no `internet` service allows only public
+  addresses and checks the resolved address (`localtest.me` was refused). Local dev
+  setups that allow private networks behave differently, so SSRF tests must say which
+  network settings they ran with.
+- 2026-12-07: Production probe (throwaway Worker, compatibility date 2026-12-01):
+  Worker `fetch` answers 403 "error code: 1003" for every IP address URL, public ones
+  included, and 530 "error code: 1016" for names that resolve to loopback, private or
+  link-local addresses. These come back as responses, not thrown errors. `connect()`
+  refuses the same targets and Cloudflare addresses. `startTls({
+  expectedServerHostname })` is ignored in production (the certificate is checked
+  against the IP), although open source workerd honours it. None of this is
+  documented. Details: Postarella `docs/research/r1-safe-fetch.md`.

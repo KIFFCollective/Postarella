@@ -249,3 +249,9 @@ One short entry per non-obvious choice. Newest at the bottom.
     plugin refuses http. Found on the first production deploy; dev used localhost.
 - 2026-12-07: Agents never post, comment or file issues in other projects. They record
   candidates (docs/TODO.md, docs/ISSUES.md) and Operator reports them by hand.
+- 2026-12-07: M3 definition of done met on production. Operator connected X as
+  `@KIFFCollective`. One plain text post scheduled through `schedule_post` for 20:51 UTC
+  was sent by that minute's cron run through the in-process `/internal/dispatch` route
+  (log: "Delivery 01a25243-...-3d63589f0c35: sent."), X post 2130042501709074872. It
+  cost about $0.015 (no link). The Compose link warning ($0.20 instead of $0.015) is in
+  the deployed bundle; it was not clicked through in a browser by an agent.

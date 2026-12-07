@@ -82,13 +82,13 @@ M0 code was finished and verified locally on 2026-10-23. The last two roadmap bo
 
 ## M3: open items
 
-- [ ] **[Operator]** Create the X app and give Postarella its credentials (README,
+- [x] **[Operator]** Create the X app and give Postarella its credentials (README,
       "Setting up X"): a console.x.com **Web App** with callback
       `https://postarella.richard-fox-241.workers.dev/api/auth/callback/twitter`, some
       API credits, and the Client ID and Secret in Infisical `prod:/postarella/X_CLIENT_ID`
       and `prod:/postarella/X_CLIENT_SECRET`. Then an agent runs `pnpm run deploy` and you
       click **Connect X** on the Connections page.
-- [ ] **[Agent]** After that: M3 definition of done (one scheduled text post reaches X;
+- [x] **[Agent]** After that: M3 definition of done (one scheduled text post reaches X;
       Compose shows the cost warning for a post with a link). Costs about $0.03.
 - [ ] **[Operator]** Review and merge the `m3` branch. It is deployed; X stays "not set
       up" until the credentials exist.

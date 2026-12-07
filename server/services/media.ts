@@ -104,12 +104,19 @@ export async function listMedia(database: Database): Promise<MediaView[]> {
  * can never be scheduled with an image that does not exist.
  */
 export async function findMedia(database: Database, ids: string[]): Promise<MediaView[]> {
+  const found = await findExistingMedia(database, ids);
+  const missing = ids.find((id) => !found.some((item) => item.id === id));
+  if (missing !== undefined) throw new UserFacingError(`No image has the id ${missing}.`);
+  return found;
+}
+
+/** The records for `ids` that still exist, in the same order. */
+export async function findExistingMedia(database: Database, ids: string[]): Promise<MediaView[]> {
   if (ids.length === 0) return [];
   const rows = await database.select().from(media).where(inArray(media.id, ids));
-  return ids.map((id) => {
+  return ids.flatMap((id) => {
     const row = rows.find((candidate) => candidate.id === id);
-    if (!row) throw new UserFacingError(`No image has the id ${id}.`);
-    return toView(row);
+    return row ? [toView(row)] : [];
   });
 }
 

@@ -13,6 +13,7 @@ import { defineHandler } from "void";
 import { getAuth } from "void/auth";
 import { createDb } from "void/db";
 import { env } from "void/env";
+import { storage } from "void/storage";
 import { isInternalRequest } from "../../server/internal-request.ts";
 import {
   credentialSource,
@@ -42,7 +43,7 @@ export const POST = defineHandler(async (c) => {
   const stuck = await failStuckDeliveries(database);
   const outcomes: Record<string, string> = {};
   for (const id of await findDueDeliveryIds(database, MAX_DELIVERIES_PER_RUN)) {
-    outcomes[id] = await dispatchDelivery(database, id, source);
+    outcomes[id] = await dispatchDelivery(database, storage, id, source);
   }
   return c.json({ stuck, outcomes });
 });

@@ -219,7 +219,43 @@ One short entry per non-obvious choice. Newest at the bottom.
   text. Bluesky sent; Mastodon failed with "credentials could not be read". The prefix
   was removed, `retry_failed` was called with `network: "mastodon"`, and the next run
   sent it (attempts 2). The Bluesky slice kept attempts 1 and its original `updated_at`.
+- 2026-12-03: M3 X connection (option D in `docs/research/m3-x-review.md`, chosen by the
+  maintainer after three rounds of research).
+  - X stays in Better Auth (`socialProviders.twitter`, `linkSocial`, `getAccessToken`,
+    `encryptOAuthTokens`). Rejected: Postarella's own X OAuth flow (diverges from Better
+    Auth), and `arctic` (deprecated on npm).
+  - A small Better Auth plugin, `refreshLock`, serialises token refresh with a lock
+    field on `account`, because X refresh tokens are single-use and better-auth#11561
+    is open. It is embedded in Postarella and imports nothing from Postarella, so it
+    can be offered upstream after M3 (TODO).
+  - The cron job reaches Better Auth by calling `/internal/dispatch` in-process through
+    Void's server `fetch`. That route accepts only requests carrying a random token
+    made once per isolate and held in memory. Checked in dev on 2026-12-03; Void
+    documents this `fetch` for rendering and route handlers only, so a Void feature
+    request will follow (TODO).
+- 2026-12-03: M3 build choices.
+  - X's user info gives a placeholder email (`<id>@x.postarella.invalid`, unverified)
+    and the provider refuses sign-up, so X can only be linked to the owner, never sign
+    anyone in. One `/2/users/me` call per connect (Better Auth's default makes two,
+    and each costs money).
+  - Health is free: the Check button and the health badge use token refresh only,
+    never a paid read. A rejected refresh (400 or 401) marks X unhealthy.
+  - When the X token is being refreshed by another request, the delivery is left
+    pending and unclaimed and the next cron run picks it up, rather than failing it.
+  - X error messages show a status and a short problem type only, never X's free
+    text, so nothing unexpected reaches the dashboard or Claude.
+  - Internal requests from the cron get an https placeholder MCP resource URL, because
+    Void's in-process `fetch` uses `http://worker.local` in production and the MCP
+    plugin refuses http. Found on the first production deploy; dev used localhost.
 - 2026-12-04: `pnpm check` now runs the unit tests as well, so CI no longer has a separate
   `pnpm test` step.
 - 2026-12-04: CI runs on pushes to `main` and on pull requests, so a pull request commit is
   checked once. A branch with no pull request is not checked.
+- 2026-12-07: Agents never post, comment or file issues in other projects. They record
+  candidates (docs/TODO.md, docs/ISSUES.md) and Operator reports them by hand.
+- 2026-12-07: M3 definition of done met on production. Operator connected X as
+  `@KIFFCollective`. One plain text post scheduled through `schedule_post` for 20:51 UTC
+  was sent by that minute's cron run through the in-process `/internal/dispatch` route
+  (log: "Delivery 01a25243-...-3d63589f0c35: sent."), X post 2130042501709074872. It
+  cost about $0.015 (no link). The Compose link warning ($0.20 instead of $0.015) is in
+  the deployed bundle; it was not clicked through in a browser by an agent.

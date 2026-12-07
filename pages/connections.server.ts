@@ -4,7 +4,7 @@
 // the label and health of each connection.
 
 import { defineHandler, type InferProps } from "void";
-import { getUser, requireAuth } from "void/auth";
+import { getAuth, getUser, requireAuth } from "void/auth";
 import { db } from "void/db";
 import { env } from "void/env";
 import { ValidationError } from "void/handler";
@@ -16,6 +16,8 @@ import {
   disconnect,
   listConnections,
 } from "../server/services/connections.ts";
+import { findXAccount } from "../server/services/x-account.ts";
+import { X_PROVIDER_ID } from "../server/services/x-connection.ts";
 
 export type Props = InferProps<typeof loader>;
 
@@ -26,7 +28,14 @@ export const loader = defineHandler(async (c) => {
   const connections = await listConnections(db);
   const find = (network: string) =>
     connections.find((connection) => connection.network === network) ?? null;
-  return { bluesky: find("bluesky"), mastodon: find("mastodon") };
+  return {
+    bluesky: find("bluesky"),
+    mastodon: find("mastodon"),
+    x: find("x"),
+    // X is optional at deploy time (SPEC section 17 item 2).
+    xConfigured: Boolean(env.X_CLIENT_ID && env.X_CLIENT_SECRET),
+    callbackUrl: `${new URL(c.req.url).origin}/api/auth/callback/${X_PROVIDER_ID}`,
+  };
 });
 
 export const actions = {
@@ -73,5 +82,37 @@ export const actions = {
   disconnectMastodon: defineHandler(async (c) => {
     requireAuth(c);
     await disconnect(db, "mastodon");
+  }),
+
+  // Connecting X happens in the browser through Better Auth's linkSocial (see the
+  // page). Disconnecting removes both Better Auth's account and the status row.
+  disconnectX: defineHandler(async (c) => {
+    requireAuth(c);
+    const account = await findXAccount(db);
+    if (account) {
+      await getAuth(c).api.unlinkAccount({
+        headers: c.req.raw.headers,
+        body: { accountId: account.accountId },
+      });
+    }
+    await disconnect(db, "x");
+  }),
+
+  // Health check that spends nothing: refreshing a token is free on X, and the X
+  // provider's refresh function records whether X accepted it.
+  checkX: defineHandler(async (c) => {
+    requireAuth(c);
+    const account = await findXAccount(db);
+    if (!account) throw new ValidationError({ x: "X is not connected." });
+    try {
+      await getAuth(c).api.refreshToken({
+        headers: c.req.raw.headers,
+        body: { accountId: account.accountId },
+      });
+    } catch {
+      throw new ValidationError({
+        x: "X did not refresh the token. If it says Reconnect X above, connect X again.",
+      });
+    }
   }),
 };

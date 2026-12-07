@@ -1,38 +1,16 @@
-// The dispatcher: every minute, send the deliveries whose time has come.
-//
-// Each run first fails deliveries stuck in "sending" (SPEC section 9), then sends
-// due deliveries one at a time through `dispatchDelivery`, which owns all the
-// status rules. Overlapping runs are safe because each delivery is claimed with a
-// conditional update before it is sent.
+// Every minute, run the dispatcher. The work happens in routes/internal/dispatch.ts,
+// called in-process through Void's server `fetch` (no network hop), because Better
+// Auth, which holds the X tokens, only exists inside a request.
 
 import { defineScheduled } from "void";
-import { createDb } from "void/db";
-import { env as appEnv } from "void/env";
-import {
-  dispatchDelivery,
-  failStuckDeliveries,
-  findDueDeliveryIds,
-} from "../server/services/deliveries.ts";
+import { fetch } from "void/client";
+import { internalHeaders } from "../server/internal-request.ts";
 
 export const cron = "* * * * *";
 
-// At most this many deliveries per run. Each Bluesky post makes two requests, so 5
-// stays far below the Workers free plan's 50 external requests per run, and 5 a
-// minute stays under Bluesky's 30 sign-ins per 5 minutes. A backlog drains over
-// the following minutes.
-const MAX_DELIVERIES_PER_RUN = 5;
-
-export default defineScheduled(async (_controller, env) => {
-  // Read from the primary database, never a replica that may lag behind
-  // (SPEC section 9). The claim is a write, so it always goes to the primary anyway.
-  const database = createDb(env.DB, { session: "first-primary" });
-
-  const stuck = await failStuckDeliveries(database);
+export default defineScheduled(async () => {
+  const result = await fetch("/internal/dispatch", { method: "POST", headers: internalHeaders() });
+  const { stuck, outcomes } = result as { stuck: number; outcomes: Record<string, string> };
   if (stuck > 0) console.warn(`Marked ${stuck} stuck deliveries as failed.`);
-
-  const ids = await findDueDeliveryIds(database, MAX_DELIVERIES_PER_RUN);
-  for (const id of ids) {
-    const outcome = await dispatchDelivery(database, id, appEnv.CREDENTIALS_KEY);
-    console.log(`Delivery ${id}: ${outcome}.`);
-  }
+  for (const [id, outcome] of Object.entries(outcomes)) console.log(`Delivery ${id}: ${outcome}.`);
 });

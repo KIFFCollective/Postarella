@@ -1,9 +1,10 @@
 <script lang="ts">
   import { Form, action, useForm } from "@void/svelte";
   import Nav from "../client/Nav.svelte";
+  import { authClient } from "../client/auth.ts";
   import type { Props } from "./connections.server.ts";
 
-  let { bluesky, mastodon }: Props = $props();
+  let { bluesky, mastodon, x, xConfigured, callbackUrl }: Props = $props();
 
   // Cleared after a successful save, so the app password does not stay on screen.
   const form = useForm(
@@ -17,6 +18,29 @@
       return;
     }
     await action("/connections?disconnectBluesky");
+  }
+
+  let xError = $state("");
+  let xChecked = $state(false);
+
+  async function connectX() {
+    xError = "";
+    // Better Auth sends the browser to X, then back here when the owner approves.
+    const { error } = await authClient.linkSocial({ provider: "twitter", callbackURL: "/connections" });
+    if (error) xError = "Could not start connecting X. Check the X app settings and try again.";
+  }
+
+  async function disconnectX() {
+    if (!confirm("Disconnect X? Scheduled X slices will fail until you reconnect.")) return;
+    await action("/connections?disconnectX");
+  }
+
+  async function checkX() {
+    xError = "";
+    xChecked = false;
+    const result = await action("/connections?checkX");
+    if (result.errors?.x) xError = result.errors.x;
+    else xChecked = true;
   }
 
   const mastodonForm = useForm(
@@ -154,7 +178,49 @@
   </section>
 
   <section>
-    <h2>X and YouTube</h2>
-    <p>Still aging. They arrive in later versions.</p>
+    <h2>X</h2>
+    {#if !xConfigured}
+      <p>X is not set up on this Postarella. That is fine: it is optional.</p>
+      <p>To add it, create an X developer app and give its keys to whoever runs this deploy:</p>
+      <ol>
+        <li>At <strong>console.x.com</strong>, create an app of type <strong>Web App</strong>.</li>
+        <li>Add this callback URL: <code>{callbackUrl}</code></li>
+        <li>
+          Set its Client ID and Client Secret as <code>X_CLIENT_ID</code> and
+          <code>X_CLIENT_SECRET</code>, then deploy again.
+        </li>
+        <li>Buy some X API credits. X charges per post (see the cost note below).</li>
+      </ol>
+    {:else if x}
+      <p>
+        Connected as <strong>{x.label}</strong>:
+        {#if x.healthy}
+          ripe and ready.
+        {:else}
+          X refused the saved access last time. Reconnect X.
+        {/if}
+      </p>
+      <button onclick={checkX}>Check</button>
+      <button onclick={connectX}>Reconnect</button>
+      <button onclick={disconnectX}>Disconnect</button>
+      {#if xChecked}<p role="status">X accepted the refresh. All good.</p>{/if}
+    {:else}
+      <p>Not connected yet.</p>
+      <p>
+        Postarella asks X for permission to read your profile, post and upload media for
+        you. You approve it on X; Claude never sees the tokens.
+      </p>
+      <button onclick={connectX}>Connect X</button>
+    {/if}
+    {#if xError}<p role="alert">{xError}</p>{/if}
+    <p>
+      <strong>Cost:</strong> X charges about $0.015 per post, and about $0.20 for a post
+      that contains a link. Checking the connection is free.
+    </p>
+  </section>
+
+  <section>
+    <h2>YouTube</h2>
+    <p>Still aging. It arrives in a later version.</p>
   </section>
 </main>

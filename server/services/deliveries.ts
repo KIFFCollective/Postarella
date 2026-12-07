@@ -72,18 +72,54 @@ export async function claimDelivery(
 export type DispatchOutcome = "sent" | "failed" | "skipped";
 
 /**
- * Sends one delivery: claim it, publish it, record the result. This is the one
- * function the cron dispatcher calls, and the one a queue consumer will call in v2.
- * Returns "skipped" when another run had already claimed the delivery.
+ * Where the dispatcher gets each network's credentials. Bluesky and Mastodon come
+ * from the encrypted `connections` row; X comes from Better Auth, which only exists
+ * inside a request, so the caller supplies a function for it.
+ */
+export interface CredentialSource {
+  /**
+   * Credentials for `network`. Throws CredentialsBusyError to leave the delivery
+   * pending for the next run; any other error fails the delivery.
+   */
+  read(network: Network): Promise<unknown>;
+}
+
+/** The credentials are temporarily unavailable (for example, X is mid-refresh). */
+export class CredentialsBusyError extends Error {
+  override name = "CredentialsBusyError";
+}
+
+export function credentialSource(
+  database: Database,
+  credentialsKey: string,
+  xAccessToken: (() => Promise<string>) | null = null,
+): CredentialSource {
+  return {
+    async read(network) {
+      if (network === "x") {
+        if (!xAccessToken) throw new UserFacingError("X is not set up on this Postarella.");
+        return { accessToken: await xAccessToken() };
+      }
+      return readCredentials(database, network, credentialsKey);
+    },
+  };
+}
+
+/**
+ * Sends one delivery: read credentials, claim it, publish it, record the result.
+ * This is the one function the dispatcher calls, and the one a queue consumer will
+ * call in v2. Returns "skipped" when another run had already claimed the delivery,
+ * or when its credentials are busy (it stays pending for the next run).
+ *
+ * Credentials are read before the claim, so a busy X refresh does not fail the
+ * delivery. Other credential errors fail it after the claim, as before.
  */
 export async function dispatchDelivery(
   database: Database,
   id: string,
-  credentialsKey: string,
+  source: CredentialSource,
   now = new Date(),
 ): Promise<DispatchOutcome> {
-  if (!(await claimDelivery(database, id, now))) return "skipped";
-
   const [row] = await database
     .select({
       network: deliveries.network,
@@ -93,12 +129,28 @@ export async function dispatchDelivery(
     .from(deliveries)
     .innerJoin(posts, eq(posts.id, deliveries.postId))
     .where(eq(deliveries.id, id));
-  if (!row) throw new Error(`Delivery ${id} disappeared after it was claimed.`);
+  if (!row) return "skipped";
   const network = row.network as Network;
+
+  let credentials: unknown = null;
+  let credentialsError: unknown = null;
+  try {
+    credentials = await source.read(network);
+  } catch (error) {
+    if (error instanceof CredentialsBusyError) return "skipped";
+    credentialsError = error;
+  }
+
+  if (!(await claimDelivery(database, id, now))) return "skipped";
+
+  if (credentialsError) {
+    await recordFailed(database, id, failureMessage(credentialsError));
+    return "failed";
+  }
 
   let result: PublishResult;
   try {
-    result = await publish(database, id, network, row.bodyOverride ?? row.text, credentialsKey);
+    result = await publish(id, network, row.bodyOverride ?? row.text, credentials);
   } catch (error) {
     if (error instanceof PublishError && error.credentialsRejected) {
       await markCredentialsRejected(database, network);
@@ -115,17 +167,15 @@ export async function dispatchDelivery(
 }
 
 async function publish(
-  database: Database,
   deliveryId: string,
   network: Network,
   text: string,
-  credentialsKey: string,
+  credentials: unknown,
 ): Promise<PublishResult> {
   const adapter = adapterFor(network);
   if (!adapter) {
     throw new UserFacingError(`${NETWORK_NAMES[network]} is not available in this version.`);
   }
-  const credentials = await readCredentials(database, network, credentialsKey);
   // The delivery id doubles as the idempotency key. A retry of the same delivery
   // sends the same key, so if the first attempt did reach Mastodon (within its
   // one-hour window) Mastodon returns that status instead of posting it twice.

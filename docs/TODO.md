@@ -150,3 +150,20 @@ M0 code was finished and verified locally on 2026-10-23. The last two roadmap bo
       cannot be read back. Either live with that, or replace it once with a value made
       by `pnpm run secrets gen BETTER_AUTH_SECRET` (signs you out; clear the `jwks`
       table; MCP clients authorise again). TECH_STACK 8.8, "Better Auth's secret".
+
+---
+
+## M4: open items
+
+- [ ] **[Operator]** Mastodon tokens need the `write:media` scope for images. A token made
+      for M2 with only `read:accounts` and `write:statuses` is refused on upload (the
+      delivery fails with a message saying so and the connection is flagged). Make a
+      new token with `write:media` added and reconnect; reconnecting also stores the
+      instance's media limits.
+- [ ] **[Operator]** Review and merge the M4 pull request. It is already deployed.
+- [ ] **[Agent]** The Cellar and Compose image pieces were checked by build and HTTP
+      only: `pnpm run dev` fails on main too with "Worker var CREDENTIALS_KEY conflicts
+      with a Cloudflare binding of the same name" (Void 1.13.1, see ISSUES.md).
+      Click through them in a browser once dev works again.
+- [ ] **[Agent]** SPEC section 10 still shows `bytes: ReadableStream`; update it to the
+      lazy `read()` shape (DECISIONS 2026-12-07, M4).

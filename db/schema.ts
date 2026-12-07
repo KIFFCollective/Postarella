@@ -7,7 +7,6 @@
 // "2026-12-03T21:00:00.000Z". Strings in that one format sort in time order, so the
 // dispatcher can compare them directly in SQL.
 //
-// The media table arrives with media support in M4.
 
 import { index, integer, sqliteTable, text } from "void/schema-d1";
 
@@ -15,7 +14,7 @@ import { index, integer, sqliteTable, text } from "void/schema-d1";
 export const posts = sqliteTable("posts", {
   id: text("id").primaryKey(),
   body: text("body").notNull(),
-  // JSON array of media ids. Always "[]" until M4.
+  // JSON array of media ids, in the order the images appear in the post.
   mediaIds: text("media_ids").notNull().default("[]"),
   createdAt: text("created_at").notNull(),
 });
@@ -63,4 +62,20 @@ export const connections = sqliteTable("connections", {
 export const settings = sqliteTable("settings", {
   key: text("key").primaryKey(),
   value: text("value").notNull(),
+});
+
+/**
+ * An image stored in R2, waiting to be attached to posts. The file lives at `r2Key`,
+ * a key the server chose; nothing the uploader sent (such as a file name) is used.
+ */
+export const media = sqliteTable("media", {
+  id: text("id").primaryKey(),
+  r2Key: text("r2_key").notNull(),
+  // Checked against the file's first bytes: image/jpeg, image/png, image/gif or image/webp.
+  mime: text("mime").notNull(),
+  // Size in bytes.
+  bytes: integer("bytes").notNull(),
+  // A description for people who cannot see the image. Empty until the owner adds one.
+  altText: text("alt_text").notNull().default(""),
+  createdAt: text("created_at").notNull(),
 });

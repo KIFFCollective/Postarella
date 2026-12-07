@@ -201,13 +201,22 @@ form where it does not.
 
 Rules:
 
-- Better Auth has a built-in Twitter/X provider (docs: authentication/twitter). VERIFY
-  in M3 that its scopes are configurable; if not, use the generic OAuth plugin.
-- Better Auth can encrypt stored OAuth tokens: `account.encryptOAuthTokens` (default
-  `false`). Plan: turn it on when X is added (M3). See open decision 3.
+- Better Auth's built-in Twitter/X provider is used. Checked in M3: its scopes are
+  configurable (`scope`, `disableDefaultScope`). Postarella turns off the defaults
+  (which include `users.email`) and asks for exactly the scopes above.
+- `account.encryptOAuthTokens` is on from M3 (open decision 3).
 - Always read tokens through Better Auth's `getAccessToken` so refresh is handled once.
+- X refresh tokens are single-use (about 6 months), and Better Auth does not stop two
+  refreshes at once (better-auth#11561, open). Postarella's `refreshLock` plugin
+  (`server/auth/refresh-lock.ts`) takes a lock in the account row around
+  `/get-access-token` and `/refresh-token`. X's own `refreshAccessToken` option is
+  Postarella's, so a refused refresh token is recorded as "reconnect X".
+- Better Auth only exists inside a request (Void creates it per request). The cron job
+  reaches it by calling an internal route in-process with Void's server `fetch`. See
+  `docs/research/m3-x-review.md`.
 - FLAG: Better Auth is built for sign-in. Using it as a token vault for outbound
-  posting is a stretch, but it removes a lot of custom OAuth code. Revisit if it fights us.
+  posting is a stretch. M3 kept it, with the two workarounds above (decided
+  2026-12-03).
 - Bluesky AT Protocol OAuth and Mastodon OAuth are not in v1. App password and pasted
   token are deliberately simple.
 - Health checks must not spend money. For X, "healthy" means a token refresh works,
@@ -306,8 +315,11 @@ Facts below are from research on 2026-10-22 and 23. VERIFY each against official
 - No scheduling endpoint, so scheduling is entirely this app's job.
 - Call the X API directly. Do not depend on XMCP: it publishes immediately and cannot
   schedule.
-- Media needs the `media.write` scope. Reported rate limit: 100 post creations per
-  15 minutes per user. VERIFY.
+- Media needs the `media.write` scope. Rate limits (checked 2026-12-03): 100 post
+  creations per 15 minutes per user, 10,000 per 24 hours per app.
+- Text: 280 weighted characters (twitter-text v3 rules: most Latin counts 1, everything
+  else 2, each emoji 2, each URL 23). Prices (checked 2026-12-03): $0.015 per post,
+  $0.200 per post with a URL.
 
 **YouTube** (highest risk, built last)
 

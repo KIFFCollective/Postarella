@@ -69,7 +69,7 @@ M0 code was finished and verified locally on 2026-10-23. The last two roadmap bo
 ## M2: open items
 
 - [x] **[Operator]** Review the `m2` branch. Reviewed 2026-12-04.
-- [ ] **[Operator]** Merge `m2` into `main`. It is already deployed.
+- [x] **[Operator]** Merge `m2` into `main`. Merged 2026-12-03.
 - [x] **[Operator]** Click through Compose and the Board in a browser. Done 2026-12-04:
       a post composed in the dashboard went to Bluesky and Mastodon with per-network
       text, both sent on the first run.
@@ -77,6 +77,34 @@ M0 code was finished and verified locally on 2026-10-23. The last two roadmap bo
       until the owner reconnects. Refresh it on a schedule if this ever bites.
 - [ ] **[Agent]** Compose shows schedule errors under the text box only; per-network
       override errors could point at their own box.
+
+---
+
+## M3: open items
+
+- [x] **[Operator]** Create the X app and give Postarella its credentials (README,
+      "Setting up X"): a console.x.com **Web App** with callback
+      `https://postarella.richard-fox-241.workers.dev/api/auth/callback/twitter`, some
+      API credits, and the Client ID and Secret in Infisical `prod:/postarella/X_CLIENT_ID`
+      and `prod:/postarella/X_CLIENT_SECRET`. Then an agent runs `pnpm run deploy` and you
+      click **Connect X** on the Connections page.
+- [x] **[Agent]** After that: M3 definition of done (one scheduled text post reaches X;
+      Compose shows the cost warning for a post with a link). Costs about $0.03.
+- [ ] **[Operator]** Review and merge the `m3` branch. It is deployed; X stays "not set
+      up" until the credentials exist.
+- [ ] **[Operator]** Decide whether to offer `server/auth/refresh-lock.ts` upstream on
+      better-auth#11561. Operator writes and posts any report; agents never post
+      upstream. Tracked on Ringmaster's upstream issues list.
+- [ ] **[Operator]** Decide whether to request a supported way to use auth (for example
+      `getAuth`) from scheduled handlers and queues in Void. Operator writes and files
+      any request; agents never post upstream. Tracked on Ringmaster's upstream issues
+      list.
+- [ ] **[Agent]** Known gap in refreshLock: linking X again while a refresh runs may
+      spend the new grant's refresh token (noted on better-auth#11561). Rare with one owner.
+- [ ] **[Agent]** X counting treats bare domains ("example.com") as plain text; X counts
+      them as 23-character links and bills the post as "with URL". The Compose cost
+      warning misses them too. Handle bare domains if this ever matters.
+- [ ] **[Agent]** X Premium accounts may post longer text; Postarella always applies 280.
 
 ---
 

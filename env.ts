@@ -11,4 +11,9 @@ export default defineEnv({
   // credential unreadable, so it is made once and never rotated without a
   // re-encryption step.
   CREDENTIALS_KEY: z.string().regex(/^[0-9a-f]{64}$/, "must be 64 lowercase hex characters"),
+
+  // The owner's X developer app (console.x.com, type Web App). Optional: without
+  // them X is simply not connectable (SPEC section 17 item 2). Set both or neither.
+  X_CLIENT_ID: z.string().min(1).optional(),
+  X_CLIENT_SECRET: z.string().min(1).optional(),
 });

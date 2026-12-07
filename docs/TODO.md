@@ -137,8 +137,9 @@ M0 code was finished and verified locally on 2026-10-23. The last two roadmap bo
 - [ ] **[Agent]** The Void-managed block in `AGENTS.md` still says
       `injected-by-void-v1.2.1`; `void prepare` on 1.12.2 did not update it either.
       Leave it to Void.
-- [ ] **[Operator]** R1 report is in `docs/research/r1-safe-fetch.md`. Pick the CIMD
-      and `upload_media` approaches and answer its open questions before M4.
+- [x] **[Operator]** R1 decided 2026-12-07: CIMD with an in-code origin allowlist and
+      DCR fallback; layered `upload_media` checks (20 MB, JPEG/PNG/GIF/WebP, 15 s); no
+      separate library. See `docs/research/r1-safe-fetch.md` and DECISIONS.
 - [ ] **[Agent]** SPDX license headers in source files (scheduled for M6).
 - [ ] **[Agent]** M6 README: self-hosters have no Infisical, so `pnpm run deploy`
       (which pushes from Infisical first) fails for them. Document `void secret put

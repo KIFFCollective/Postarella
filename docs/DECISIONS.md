@@ -259,3 +259,20 @@ One short entry per non-obvious choice. Newest at the bottom.
   (log: "Delivery 01a25243-...-3d63589f0c35: sent."), X post 2130042501709074872. It
   cost about $0.015 (no link). The Compose link warning ($0.20 instead of $0.015) is in
   the deployed bundle; it was not clicked through in a browser by an agent.
+- 2026-12-07: R1 decided by Operator (report: `docs/research/r1-safe-fetch.md`).
+  - CIMD will use `@better-auth/cimd` (`metadataProfile: "mcp-2026-07-28"`) with an
+    origin allowlist in code, starting with `https://claude.ai`, through
+    `isMetadataDocumentUrlAllowed`, and a thin `fetchClientMetadataResource` over the
+    global `fetch` that repeats the allowlist and uses `redirect: "manual"`. Open DCR
+    stays on as the fallback until the MCP spec removes it. Rejected: a pinning socket
+    transport, because production ignores `startTls({ expectedServerHostname })` on a
+    socket opened to an IP address and sockets get no answer from `claude.ai`.
+  - `upload_media` (M4) fetches with layered checks: https on port 443 only, no IP
+    address hosts or special-use names, manual redirects re-checked for up to 3 hops,
+    a 15 second timeout, only 200 accepted, JPEG, PNG, GIF or WebP checked by header
+    and first bytes, and a 20 MB cap enforced while streaming. Then it stores the
+    file in R2 under a server-chosen key. No DNS over HTTPS pre-check: a production
+    probe showed `fetch` already refuses IP address URLs (1003) and names that
+    resolve to private, loopback or link-local addresses (1016), at connect time.
+    That behaviour is observed, not documented, so the code says so in a comment.
+  - No separate SSRF-safe fetch library project for now.

@@ -5,22 +5,26 @@ read on that date and are listed at the end. Code that was read: `@better-auth/c
 1.7.30 (latest on npm), `@better-auth/core` 1.7.29 and `@better-auth/mcp` 1.7.29 as
 installed, `@cloudflare/workers-types` 5.20261129.1. Local tests ran on the workerd
 1.20261123.1 binary that Void 1.12.2 installs, with a throwaway config in a scratch
-folder. Nothing was deployed.
+folder. After the Operator approved it, a throwaway Worker (`r1-fetch-probe`, not
+Postarella) ran the same tests in production on 2026-12-07 and was then deleted. The
+Operator's decisions are at the end and in `docs/DECISIONS.md`.
 
 ## Summary
 
 - **A Worker cannot pin DNS for `fetch`.** `fetch` resolves the name itself and gives
   no way to say "connect to this address". Resolving first (DNS over HTTPS or
   `node:dns`) and then calling `fetch` leaves a gap in which the answer can change.
-  `connect()` sockets can pin an address and still check the certificate against the
-  hostname, but Cloudflare blocks sockets to its own IP ranges, which host a large
-  part of the web. Sockets also mean writing an HTTP client by hand.
-- **Cloudflare documents that sockets cannot reach private addresses, but says nothing
-  about `fetch`.** The TCP sockets page lists `localhost` and private network IPs as
-  disallowed. The fetch pages are silent. A Worker also has no cloud metadata service
-  or private network behind it, so the classic SSRF targets are mostly absent. That is
-  likely, not documented, and should be tested once on a throwaway Worker (open
-  question 2).
+  `connect()` sockets cannot pin either in production: the probe showed that
+  `startTls({ expectedServerHostname })` on a socket opened to an IP address still
+  checks the certificate against the IP, so it fails. Sockets to Cloudflare IP ranges
+  are blocked as well.
+- **In production, `fetch` refuses private addresses by itself.** Cloudflare documents
+  this for sockets only, but the probe showed `fetch` refuses every IP address URL
+  (error 1003, even public ones like 8.8.8.8) and every name that resolves to a
+  loopback, private or link-local address (error 1016). The check happens inside
+  Cloudflare at connect time, so a DNS answer that changes between checks does not get
+  past it. It is not documented, so code must still treat any non-200 answer as a
+  failure, and the result should be checked again if Cloudflare changes its docs.
 - **Claude still works with DCR.** MCP 2026-07-28 deprecates DCR, but it stays in the
   spec until at least the first revision on or after 2027-07-28. Claude's docs say
   DCR is supported by default, and Claude only uses CIMD when the server advertises it.
@@ -30,12 +34,62 @@ folder. Nothing was deployed.
   stranger names" into "fetch a known document from a known host", and Better Auth has
   a hook for exactly that.
 - **`upload_media` cannot use an allowlist, so it gets layered checks** (https only,
-  port 443, no IP literals, all DNS answers public, redirects checked hop by hop, a
-  timeout, a size cap and a content type check) and relies on Cloudflare's network for
-  the last step. Its caller is already the signed-in owner, which limits the risk.
-- **A separate SSRF library for Workers is not worth its own project now.** It cannot
-  offer the one guarantee that matters (pinning), so the honest version is about 100
-  lines that belong in Postarella's service layer.
+  port 443, no IP literals or special-use names, redirects checked hop by hop, a
+  timeout, a size cap and a content type check) and relies on Cloudflare's own refusal
+  of private addresses, which the probe confirmed. The DNS over HTTPS pre-check from
+  the first draft is dropped: production already does that check, and does it better.
+  Its caller is already the signed-in owner, which limits the risk.
+- **A separate SSRF library for Workers is not worth its own project now.** The
+  platform already does the hard part, and what is left is about 80 lines that belong
+  in Postarella's service layer.
+
+## Production probe (2026-12-07)
+
+A throwaway Worker named `r1-fetch-probe` was uploaded to the maintainer's account
+through the Cloudflare API (compatibility date 2026-12-01, flag
+`global_fetch_strictly_public`, the same flag Postarella uses). It answered only with a
+random key in the query string. It was called twice, then deleted; the script list no
+longer shows it and its workers.dev URL returns 404. The Postarella Worker was not
+touched.
+
+`fetch` (with `redirect: "manual"` and a 6 second timeout). Every refusal came back as
+an HTTP response from Cloudflare, not as a thrown error:
+
+| Target                                                                                          | Result                                                   |
+| ----------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| `http://127.0.0.1/`                                                                             | 403, `error code: 1003`, within 1 ms                     |
+| `http://10.0.0.1/`                                                                              | 403, `error code: 1003`                                  |
+| `http://169.254.169.254/latest/meta-data/`                                                      | 403, `error code: 1003`                                  |
+| `http://[::1]/`, `http://[::ffff:127.0.0.1]/`, `http://0x7f000001/`                             | 403, `error code: 1003`                                  |
+| `http://8.8.8.8/`, `https://140.82.112.3/` (public addresses)                                   | 403, `error code: 1003`: every IP address URL is refused |
+| `http://localtest.me/` (public name, resolves to 127.0.0.1)                                     | 530, `error code: 1016`                                  |
+| `http://10.0.0.1.nip.io/`, `http://169.254.169.254.nip.io/...`, `http://127.0.0.1.nip.io:8080/` | 530, `error code: 1016`                                  |
+| `https://claude.ai/oauth/claude-code-client-metadata`                                           | 200, the expected JSON document, 63 ms                   |
+
+`connect()`:
+
+| Target                                                                            | Result                                                                                    |
+| --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `127.0.0.1:80`, `10.0.0.1:80`, `169.254.169.254:80`, `[::1]:80`                   | Refused: "proxy request failed, cannot connect to the specified address"                  |
+| `localtest.me:80` (resolves to 127.0.0.1)                                         | Refused the same way                                                                      |
+| `example.com:80` (Cloudflare address)                                             | Refused the same way                                                                      |
+| `claude.ai:443` with TLS, by name                                                 | Socket opens, but the request gets no bytes back and the stream ends                      |
+| `160.79.104.10:443` (claude.ai's address) with TLS                                | Same: opens, no bytes                                                                     |
+| `github.com:443` with TLS, by name                                                | Works: `HTTP/1.1 200 OK`                                                                  |
+| `140.82.112.3:443` (github.com's address), `expectedServerHostname: "github.com"` | Fails: "cert verification failed - IP address mismatch". The expected hostname is ignored |
+
+What this means:
+
+- `fetch` in production refuses private, loopback and link-local destinations whether
+  they are given as an address or reached through a name. Because the name is resolved
+  and checked inside Cloudflare, there is no gap between our check and the connection.
+  This is the guarantee DNS pinning is meant to give, provided by the platform.
+- 1003 is Cloudflare's "direct IP access not allowed" error, and 1016 is "origin DNS
+  error". Neither page mentions Worker subrequests, so this behaviour is observed, not
+  promised.
+- The socket route to pinning does not work in production, and sockets cannot reach
+  `claude.ai` at all. The local test that suggested otherwise ran on open source
+  workerd, which honours `expectedServerHostname`.
 
 ## Question 1: what can a Worker's outbound `fetch` reach?
 
@@ -59,7 +113,8 @@ What is documented:
 What is not documented: whether `fetch("http://10.0.0.1/")`, `http://127.0.0.1/` or
 `http://169.254.169.254/` fail in production, and with what error. I found no page that
 says. Searches of the Cloudflare docs for private addresses and `fetch` returned only
-the sockets page and Workers VPC.
+the sockets page and Workers VPC. The production probe above answers the question: all
+of them are refused.
 
 What the local test showed (workerd 1.20261123.1, default network settings, which allow
 only public addresses):
@@ -73,11 +128,11 @@ only public addresses):
 
 Open source workerd has an address filter (`network = (allow = ["public"])`) that checks
 the address it actually connects to. Production runs Cloudflare's own edge stack, not
-this config, so the test proves the runtime can do it, not that production does. It
-does match the error text Cloudflare documents for sockets.
+this config. The production probe showed the same outcome there, with different error
+codes (1003 and 1016 for `fetch`).
 
-What a Worker could still reach in practice: any public host on the Internet, on any
-port `fetch` allows, from Cloudflare's egress addresses. A server that trusts every
+What a Worker could still reach in practice: any public host on the Internet, by name,
+on any port `fetch` allows, from Cloudflare's egress addresses. A server that trusts every
 Cloudflare address (for example an origin locked to Cloudflare's IP list) would accept
 the request. Postarella sends no cookies or credentials on these fetches, so the main
 abuse is using Postarella as a proxy or a port scanner, and reading back whatever comes
@@ -99,30 +154,31 @@ Resolving works three ways:
 Pinning the result:
 
 - **`fetch`: no.** There is no option to give `fetch` an address. `resolveOverride`
-  only works when both hosts are inside your own zone (Request page). A URL with an
-  IP literal works for plain http, but over https the certificate check fails, as the
-  local test showed ("TLS handshake failed").
-- **`connect()`: yes, with a catch.** Connect to the checked address with
+  only works when both hosts are inside your own zone (Request page). In production
+  every IP address URL is refused with error 1003 (probe), so there is no way to hand
+  `fetch` a checked address.
+- **`connect()`: locally yes, in production no.** Connect to the checked address with
   `secureTransport: "starttls"`, then call `startTls({ expectedServerHostname: host })`.
-  The local test fetched `https://example.com/` this way from a pinned IP and got
-  `HTTP/1.1 200 OK`, and the same call with the wrong expected hostname failed. So
-  certificate checking against the real hostname works. The catches:
-  - Sockets to Cloudflare IP ranges are blocked in production. `example.com` itself
-    resolves to Cloudflare addresses (172.66.147.243 and 104.20.23.154), so this exact
-    test would fail in production. Many CDNs and hosts sit on Cloudflare.
+  On local workerd this fetched `https://example.com/` from a pinned IP and got
+  `HTTP/1.1 200 OK`, and the wrong expected hostname failed. In production the same
+  call against github.com's address failed with "IP address mismatch": the expected
+  hostname is ignored and the certificate is checked against the IP. Other problems:
+  - Sockets to Cloudflare IP ranges are blocked in production. `example.com` resolves
+    to Cloudflare addresses (172.66.147.243 and 104.20.23.154) and was refused. Many
+    CDNs and hosts sit on Cloudflare.
   - `claude.ai` resolves to 160.79.104.10 and 2607:6bc0::10, which are not in
-    Cloudflare's published ranges, but it answers with `Server: cloudflare`. Whether
-    the socket block covers addresses like these is unknown.
+    Cloudflare's published ranges, but it answers with `Server: cloudflare`. In
+    production a socket to it opens but never returns a byte.
   - The docs say to use `fetch` for ports 80 and 443. They do not say sockets on 443 are
     blocked.
   - `expectedServerHostname` is in `@cloudflare/workers-types` but not on the TCP
     sockets docs page.
   - We would have to write an HTTP/1.1 client: request line, headers, chunked decoding,
     `Content-Length`, early close. That is the "clever" code AGENTS.md asks us to avoid.
-- **No equivalent guarantee is documented.** The closest is the address filter that
-  workerd has and that sockets are documented to apply. If Cloudflare documented the
-  same for `fetch`, the platform would be doing the pinning for us, and
-  resolve-then-fetch would only be an early, friendlier error.
+- **An equivalent guarantee exists but is not documented.** The probe shows production
+  `fetch` resolves the name and refuses private answers itself, at connect time. That
+  is what pinning is for. Resolving first ourselves adds a subrequest and no safety, so
+  the recommendation no longer does it.
 
 ## Question 3: what a correct Workers fetcher looks like
 
@@ -193,16 +249,18 @@ or a mistake that points Claude at a URL it should not fetch. An allowlist does 
 2. Reject IP literal hosts outright, and reject special-use names (`localhost` and
    `*.localhost`, `.local`, `.internal`, `.home.arpa`, single-label names). Better Auth's
    `classifyHost` already sorts these and is plain JavaScript, so it runs on Workers.
-3. Resolve A and AAAA with DNS over HTTPS. Reject if there are no answers or if any
-   answer is not public (`isPublicRoutableHost`). This is an early check, not a pin:
-   `fetch` resolves again and a hostile name with a short TTL can change in between. It
-   still stops the plain cases and gives a clear error.
-4. `fetch` with `redirect: "manual"`, no credentials, `AbortSignal.timeout(...)` (for
-   example 15 seconds). On a 3xx, take `Location`, resolve it against the current URL,
-   and run steps 1 to 3 again. Allow at most 3 hops. `redirect: "error"` exists from
+3. Do not resolve DNS ourselves. Production `fetch` refuses names that resolve to
+   private, loopback or link-local addresses (530, error 1016) and checks the address
+   it actually connects to, so a pre-check would add a subrequest and no safety. (The
+   first draft had a DNS over HTTPS check here; the probe made it redundant.)
+4. `fetch` with `redirect: "manual"`, no credentials, `AbortSignal.timeout(15_000)`.
+   On a 3xx, take `Location`, resolve it against the current URL, and run steps 1 and 2
+   again. Allow at most 3 hops. `redirect: "error"` exists from
    compatibility date 2026-12-22 (or the `fetch_redirect_error` flag), but the local
    workerd that Void 1.12.2 installs rejects it, and `manual` lets us re-check each hop.
-5. Accept only 200. Check `Content-Type` against an allowlist (for M4: `image/jpeg`,
+5. Accept only 200. Cloudflare's refusals arrive as ordinary 403 and 530 responses,
+   not as errors, so this check is what turns them into a failure. Check
+   `Content-Type` against an allowlist (for M4: `image/jpeg`,
    `image/png`, `image/gif`, `image/webp`), then check the first bytes match that type,
    because the header is chosen by the remote server.
 6. Enforce the size cap twice: reject a `Content-Length` above the cap before reading,
@@ -213,9 +271,12 @@ or a mistake that points Claude at a URL it should not fetch. An allowlist does 
    the cap, or buffer up to the cap (images are small enough).
 8. Return a short error to the tool caller, never the remote body (SPEC 12).
 
-Step 3 plus Cloudflare's network is the honest limit of what a Worker can do. If the
-throwaway test (open question 2) shows production `fetch` refuses private and loopback
-addresses, the gap left by step 3 is closed by the platform.
+M4 limits (Operator, 2026-12-07): 20 MB cap, JPEG, PNG, GIF and WebP only, 15 second
+timeout.
+
+The private address protection comes from Cloudflare, observed but not documented.
+Write that in a comment next to the fetch, and keep a unit test that a 403 or 530
+answer is reported as a refusal.
 
 ## Question 4: does Claude still work with DCR under MCP 2026-07-28?
 
@@ -255,47 +316,50 @@ depends on Node's socket layer.
 
 ## Is a small reusable SSRF-safe fetch library for Workers worth its own project?
 
-Not now. Reasons:
+Not now (Operator agreed, 2026-12-07). Reasons:
 
-- The one guarantee people want from such a library, pinning, is not available to
-  `fetch` on Workers. A library would have to either say so loudly (and then it is a
-  URL checker plus a redirect loop) or use `connect()` and fail for every host on
-  Cloudflare. Neither is a good thing to publish under the name "SSRF-safe".
+- The hard part, refusing private destinations at connect time, is done by Cloudflare
+  in production. Pinning through sockets does not work there.
 - The useful parts already exist: Better Auth's classifier for addresses, the Fetch
   API for redirects and abort, and `@better-auth/cimd` for CIMD.
-- What is left is about 100 lines: the URL and host checks, the DNS over HTTPS check,
-  the manual redirect loop, and the streaming byte cap. That fits in
+- What is left is about 80 lines: the URL and host checks, the manual redirect loop,
+  the status and content checks, and the streaming byte cap. That fits in
   `server/services/` and is easy to test.
 
-Revisit if Cloudflare documents that `fetch` refuses private addresses (then the
-library becomes "the checks plus a clear statement of what the platform does"), or if a
-second KIFF project needs the same code. In that case the KIFF stack template is a
+Revisit if a second KIFF project needs the same code. The KIFF stack template is then a
 better home than a new public package.
 
 ## Recommendation
+
+Approved by the Operator on 2026-12-07. The production probe did not change either
+choice. It removed the DNS over HTTPS pre-check from `upload_media` and ruled out the
+socket alternatives.
 
 **CIMD:** add `@better-auth/cimd` with `metadataProfile: "mcp-2026-07-28"`, an origin
 allowlist (`isMetadataDocumentUrlAllowed`, starting with `https://claude.ai`), and a
 small `fetchClientMetadataResource` over the global `fetch` that repeats the allowlist
 and forces `redirect: "manual"`. Keep open DCR on as the fallback until the spec
 removes it. This gives Claude CIMD with no general SSRF surface, because Postarella only
-ever fetches documents from hosts it already trusts.
+ever fetches documents from hosts it already trusts. The allowlist lives in code
+(Operator decision). The probe confirmed production `fetch` reaches the Claude Code
+document (200 in 63 ms).
 
 Alternatives for CIMD:
 
 | Option                                                                                      | Gain                    | Cost                                                                                                                                        |
 | ------------------------------------------------------------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | Stay on DCR only (today)                                                                    | No new code             | Deprecated; removal possible from mid 2027; a client row per connection                                                                     |
-| CIMD with no allowlist, fetch wrapper plus DNS over HTTPS check                             | Any client can use CIMD | Breaks Better Auth's stated transport contract; DNS rebinding gap; little benefit for a one-owner app                                       |
-| CIMD with a `connect()` transport that pins and uses `startTls({ expectedServerHostname })` | Real pinning            | Hand-written HTTP client; fails for hosts on Cloudflare IPs; unknown for `claude.ai`                                                        |
+| CIMD with no allowlist, relying on Cloudflare's refusal of private addresses                | Any client can use CIMD | Breaks Better Auth's stated transport contract; relies on behaviour Cloudflare does not document; little benefit for a one-owner app        |
+| CIMD with a `connect()` transport that pins and uses `startTls({ expectedServerHostname })` | None in production      | Does not work: production ignores the expected hostname, and sockets get no answer from `claude.ai`                                         |
 | Pre-registered client for Claude                                                            | No fetch at all         | Claude's directory flow needs Anthropic to hold the credentials; not available for custom connectors without the owner entering a client ID |
 
 **`upload_media`:** a service function that applies the layered checks in question 3
-(https and port 443 only, no IP literals or special-use names, all DNS answers public,
-manual redirects re-checked for up to 3 hops, a timeout, a content type allowlist with a
-first-bytes check, and a streaming size cap), then writes to R2 under a server-chosen
-key. Document in the code that the DNS check is not a pin and that the last line of
-defence is Cloudflare's network.
+(https and port 443 only, no IP literals or special-use names, manual redirects
+re-checked for up to 3 hops, a 15 second timeout, only 200 accepted, a JPEG, PNG, GIF
+and WebP allowlist with a first-bytes check, and a 20 MB streaming size cap), then
+writes to R2 under a server-chosen key. Document in the code that refusing private
+addresses is left to Cloudflare, which does it in production (probe, 2026-12-07)
+without documenting it.
 
 Alternatives for `upload_media`:
 
@@ -304,23 +368,22 @@ Alternatives for `upload_media`:
 | No URL fetch: the owner uploads in the dashboard (Cellar) and Claude passes a media id | No SSRF surface at all    | Claude cannot attach an image it found or made without the owner's help          |
 | Base64 file in the tool arguments                                                      | No outbound fetch         | Large tool calls; Claude clients may limit argument size; images only            |
 | Hand the URL to Cloudflare Images "upload via URL"                                     | Cloudflare does the fetch | New paid product, not in the stack; still a fetch of a chosen URL, just not ours |
-| `connect()` with pinning                                                               | Real pinning              | Same problems as for CIMD, worse for media hosts on CDNs                         |
+| `connect()` with pinning                                                               | None in production        | Does not work in production (see the probe)                                      |
 
 A reasonable middle ground for M4 is the recommended fetch plus the Cellar upload, so
 the owner always has a path that involves no outbound fetch.
 
-## Open questions for the Operator
+## Operator decisions (2026-12-07)
 
-1. Approve the CIMD approach (allowlist starting with `https://claude.ai`, DCR kept on).
-   Should the allowlist be fixed in code or set by an environment variable?
-2. May an agent deploy a throwaway Worker under a different name on workers.dev (not
-   Postarella, deleted afterwards) to test what production `fetch` and `connect()` do
-   with `127.0.0.1`, `10.0.0.1`, `169.254.169.254`, a public name that resolves to
-   127.0.0.1, and `claude.ai` over a socket? This settles the one thing no doc states.
-3. Approve the `upload_media` approach, and set the M4 limits: suggested 20 MB cap,
-   images only (JPEG, PNG, GIF, WebP), 15 second timeout. Video for M5 will need a
-   different path (streaming to R2 in chunks).
-4. Agree that a separate SSRF library is not started now.
+1. Both recommended approaches are approved: CIMD through `@better-auth/cimd` with an
+   origin allowlist and a `redirect: "manual"` fetch, DCR kept as the fallback; and the
+   layered `upload_media` checks, then R2.
+2. The CIMD allowlist lives in code.
+3. A throwaway Worker was allowed for the production probe. It ran and was deleted
+   (see "Production probe").
+4. M4 media limits: 20 MB, JPEG, PNG, GIF and WebP, 15 second timeout. Video for M5
+   will need a different path (streaming to R2 in chunks).
+5. No separate SSRF library project for now.
 
 ## Upstream candidates
 
@@ -331,26 +394,21 @@ For the Operator to report by hand if wanted. Nothing was posted.
   `isMetadataDocumentUrlAllowed` docs say an allowlist is "not a substitute" for
   pinning; a note that a fixed allowlist of trusted origins is an accepted alternative
   on runtimes that cannot pin (the MCP spec allows domain trust policies) would help.
-- **Cloudflare docs:** the `fetch` pages do not say whether a Worker's `fetch` can reach
-  private, loopback or link-local addresses. The TCP sockets page does say so for
-  sockets.
-- **Cloudflare docs:** `Socket.startTls({ expectedServerHostname })` is in
-  `@cloudflare/workers-types` but not on the TCP sockets page.
+- **Cloudflare docs:** the `fetch` pages do not say that a Worker's `fetch` refuses IP
+  address URLs (1003) and names that resolve to private addresses (1016). The probe
+  shows it does. The TCP sockets page documents the same for sockets. Documenting it
+  would let projects rely on it.
+- **Cloudflare (workerd versus production):** `Socket.startTls({ expectedServerHostname })`
+  is in `@cloudflare/workers-types` and works in open source workerd, but in
+  production a socket opened to an IP address still checks the certificate against the
+  IP ("cert verification failed - IP address mismatch"). Either production should
+  honour the option or the types should say it is not supported. The option is also
+  missing from the TCP sockets page.
 
-## Stack notes for the maintainer
+## Stack notes
 
-Not added to `docs/STACK_NOTES.md` in this PR (the task limited the PR to this file);
-copy them over if useful:
-
-- 2026-12-07: workerd 1.20261123.1 (installed by Void 1.12.2) does not know the
-  `fetch_redirect_error` flag ("No such compatibility flag") and rejects
-  `redirect: "error"` ("'error' won't be implemented since it does not make sense at the
-  edge"). Production supports it since 2026-11-28 (default from compatibility date
-  2026-12-22). Use `redirect: "manual"` until local workerd catches up.
-- 2026-12-07: A plain workerd config with no `internet` service allows only public
-  addresses and checks the resolved address (`localtest.me` was refused). Local dev
-  setups that allow private networks behave differently, so SSRF tests must say which
-  network settings they ran with.
+Copied into `docs/STACK_NOTES.md`: the `fetch_redirect_error` gap in the local workerd,
+the local network settings caveat, and the production probe results.
 
 ## Sources
 

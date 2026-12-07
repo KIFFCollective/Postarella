@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { MAX_MEDIA_BYTES, sniffImageType } from "../server/media-types.ts";
-import { checkPublicUrl, fetchPublicImage } from "../server/safe-fetch.ts";
+import { checkPublicUrl, fetchPublicImage, USER_AGENT } from "../server/safe-fetch.ts";
 
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13]);
 const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 16, 0x4a, 0x46, 0x49, 0x46, 0, 1]);
@@ -82,6 +82,17 @@ describe("fetchPublicImage", () => {
     expect(result.data).toEqual(PNG);
     // Redirects are never followed automatically.
     expect(fetchMock.mock.calls[0]![1]).toMatchObject({ redirect: "manual" });
+  });
+
+  it("sends a descriptive User-Agent and accepts only the allowed image types", async () => {
+    const fetchMock = stubFetch(image(PNG));
+    await fetchPublicImage("https://example.org/a.png");
+    const headers = fetchMock.mock.calls[0]![1]!.headers as Record<string, string>;
+    expect(headers["User-Agent"]).toBe(USER_AGENT);
+    expect(USER_AGENT).toMatch(
+      /^Postarella\/\S+ \(\+https:\/\/github\.com\/KIFFCollective\/Postarella\)$/,
+    );
+    expect(headers.Accept).toBe("image/jpeg, image/png, image/gif, image/webp");
   });
 
   it("follows a relative redirect and checks the new address", async () => {

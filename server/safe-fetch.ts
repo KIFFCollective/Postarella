@@ -28,6 +28,13 @@ import {
 } from "./media-types.ts";
 
 export const FETCH_TIMEOUT_MS = 15_000;
+
+/**
+ * Sent with every image request. A Worker's fetch sends no User-Agent of its own, and
+ * some hosts refuse such requests: Wikimedia answers 403 under its User-Agent policy
+ * (checked 2026-12-07). It names the software and where to find it, nothing personal.
+ */
+export const USER_AGENT = "Postarella/0.0.0 (+https://github.com/KIFFCollective/Postarella)";
 export const MAX_REDIRECTS = 3;
 
 export interface FetchedImage {
@@ -137,7 +144,7 @@ function fetchOnce(url: URL, signal: AbortSignal): Promise<Response> {
     method: "GET",
     redirect: "manual",
     signal,
-    headers: { Accept: IMAGE_TYPES.join(", ") },
+    headers: { Accept: IMAGE_TYPES.join(", "), "User-Agent": USER_AGENT },
   });
 }
 

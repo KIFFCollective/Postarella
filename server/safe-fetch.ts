@@ -144,9 +144,7 @@ function fetchOnce(url: URL, signal: AbortSignal): Promise<Response> {
 async function readImage(response: Response): Promise<FetchedImage> {
   if (response.status !== 200) {
     await response.body?.cancel();
-    throw new UserFacingError(
-      `The URL did not return the image (it answered ${response.status}).`,
-    );
+    throw new UserFacingError(`The URL did not return the image (it answered ${response.status}).`);
   }
 
   const declared = baseMimeType(response.headers.get("content-type"));

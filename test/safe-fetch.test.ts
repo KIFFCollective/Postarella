@@ -111,7 +111,9 @@ describe("fetchPublicImage", () => {
 
   // Cloudflare refuses private destinations with ordinary responses (1003, 1016).
   it.each([403, 530, 404, 206])("reports a %i answer as a failure", async (status) => {
-    stubFetch(new Response("error code: 1016", { status, headers: { "Content-Type": "image/png" } }));
+    stubFetch(
+      new Response("error code: 1016", { status, headers: { "Content-Type": "image/png" } }),
+    );
     await expect(fetchPublicImage("https://example.org/a.png")).rejects.toThrow(
       `answered ${status}`,
     );
@@ -134,7 +136,9 @@ describe("fetchPublicImage", () => {
 
   it("refuses a declared Content-Length over the cap without reading the body", async () => {
     stubFetch(image(PNG, "image/png", { "Content-Length": String(MAX_MEDIA_BYTES + 1) }));
-    await expect(fetchPublicImage("https://example.org/a.png")).rejects.toThrow("larger than 20 MB");
+    await expect(fetchPublicImage("https://example.org/a.png")).rejects.toThrow(
+      "larger than 20 MB",
+    );
   });
 
   it("stops reading a body that passes the cap while streaming", async () => {
@@ -148,7 +152,9 @@ describe("fetchPublicImage", () => {
       },
     });
     stubFetch(new Response(body, { status: 200, headers: { "Content-Type": "image/png" } }));
-    await expect(fetchPublicImage("https://example.org/a.png")).rejects.toThrow("larger than 20 MB");
+    await expect(fetchPublicImage("https://example.org/a.png")).rejects.toThrow(
+      "larger than 20 MB",
+    );
     expect(pulls).toBeLessThan(25);
   });
 

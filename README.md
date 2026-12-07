@@ -19,8 +19,7 @@ Needs Node.js 24.22+ or 26.12+ (an LTS release; Void refuses Node 25) and pnpm
 pnpm install
 pnpm run env        # writes .env from env/.env.schema (local values only)
 pnpm run dev        # http://localhost:5173 (local D1 database, migrations applied)
-pnpm run check      # format, lint, and type checks (Vite+)
-pnpm test           # unit tests
+pnpm run check      # format, lint, type checks and unit tests (Vite+)
 ```
 
 Open http://localhost:5173 and create the owner account. The first account is the

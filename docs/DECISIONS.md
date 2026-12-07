@@ -247,6 +247,10 @@ One short entry per non-obvious choice. Newest at the bottom.
   - Internal requests from the cron get an https placeholder MCP resource URL, because
     Void's in-process `fetch` uses `http://worker.local` in production and the MCP
     plugin refuses http. Found on the first production deploy; dev used localhost.
+- 2026-12-04: `pnpm check` now runs the unit tests as well, so CI no longer has a separate
+  `pnpm test` step.
+- 2026-12-04: CI runs on pushes to `main` and on pull requests, so a pull request commit is
+  checked once. A branch with no pull request is not checked.
 - 2026-12-07: Agents never post, comment or file issues in other projects. They record
   candidates (docs/TODO.md, docs/ISSUES.md) and Operator reports them by hand.
 - 2026-12-07: M3 definition of done met on production. Operator connected X as

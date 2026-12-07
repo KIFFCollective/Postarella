@@ -103,17 +103,35 @@ async function readLimits(credentials: MastodonCredentials): Promise<MastodonLim
     if (!response.ok) continue;
     const body = (await response.json()) as {
       configuration?: {
-        statuses?: { max_characters?: unknown; characters_reserved_per_url?: unknown };
+        statuses?: {
+          max_characters?: unknown;
+          characters_reserved_per_url?: unknown;
+          max_media_attachments?: unknown;
+        };
+        media_attachments?: {
+          image_size_limit?: unknown;
+          description_limit?: unknown;
+          supported_mime_types?: unknown;
+        };
       };
     };
     const statuses = body.configuration?.statuses;
+    const media = body.configuration?.media_attachments;
     if (typeof statuses?.max_characters === "number") {
       return {
         maxCharacters: statuses.max_characters,
-        charactersReservedPerUrl:
-          typeof statuses.characters_reserved_per_url === "number"
-            ? statuses.characters_reserved_per_url
-            : 23,
+        charactersReservedPerUrl: numberOr(statuses.characters_reserved_per_url, 23),
+        // Media limits are optional: limits.ts falls back to mastodon.social's values.
+        ...optionalNumber("maxMediaAttachments", statuses.max_media_attachments),
+        ...optionalNumber("imageSizeLimit", media?.image_size_limit),
+        ...optionalNumber("descriptionLimit", media?.description_limit),
+        ...(Array.isArray(media?.supported_mime_types)
+          ? {
+              supportedMimeTypes: media.supported_mime_types.filter(
+                (type): type is string => typeof type === "string",
+              ),
+            }
+          : {}),
       };
     }
   }
@@ -140,6 +158,14 @@ async function callApi(
       "Could not reach the Mastodon instance. Check the address and try again.",
     );
   }
+}
+
+function numberOr(value: unknown, fallback: number): number {
+  return typeof value === "number" ? value : fallback;
+}
+
+function optionalNumber<K extends string>(key: K, value: unknown): Partial<Record<K, number>> {
+  return typeof value === "number" ? ({ [key]: value } as Record<K, number>) : {};
 }
 
 function describeFailure(action: string, status: number): string {

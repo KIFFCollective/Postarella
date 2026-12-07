@@ -53,7 +53,7 @@ export async function verifyMastodon(credentials: MastodonCredentials): Promise<
   const response = await callApi(credentials, "GET", "/api/v1/accounts/verify_credentials");
   if (response.status === 401 || response.status === 403) {
     throw new PublishError(
-      "Mastodon did not accept the access token. Check it has the read:accounts and write:statuses scopes.",
+      "Mastodon did not accept the access token. Check it has the read:accounts, write:statuses and write:media scopes.",
       { credentialsRejected: true },
     );
   }

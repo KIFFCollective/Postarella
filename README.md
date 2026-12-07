@@ -53,7 +53,8 @@ Open **Connections** in the dashboard. Claude never sees any network credentials
 - **Bluesky:** your handle and an app password (Settings, Privacy and security, App
   passwords).
 - **Mastodon:** your instance address and an access token from Preferences,
-  Development, New application, with the scopes `read:accounts` and `write:statuses`.
+  Development, New application, with the scopes `read:accounts`, `write:statuses` and
+  `write:media`. Without `write:media`, posts with images fail on Mastodon.
 - **X:** optional, and it costs money. See below.
 
 ### Setting up X

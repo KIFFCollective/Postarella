@@ -307,3 +307,16 @@ One short entry per non-obvious choice. Newest at the bottom.
   - Deployed 2026-12-07, version 875fca4a; migration `20261207215625_vengeful_dazzler`
     (create `media`) applied after Void saved a D1 restore point (bookmark
     `0000002d-0000001d-0000513a-3ecd8f77a8c9ffc7ff80cff09359384b`).
+- 2026-12-07: M4 definition of done met on production. One post with the public-domain
+  Wikimedia Commons image `Wensleydale_cheese_2.jpg` and alt text, uploaded through
+  `upload_media` and scheduled with `schedule_post`, reached all three networks:
+  Bluesky https://bsky.app/profile/did:plc:2uyna6h7nhkctxspaqowsueo/post/3n44ej3rign2l,
+  X https://x.com/i/web/status/2130064665824690178 (about $0.02: post plus alt text),
+  Mastodon https://mastodon.social/@KIFFTesting/117747376608484501.
+  - Mastodon first failed because the token lacked `write:media`; Operator made a new
+    token with it and reconnected, and `retry_failed` sent it at 22:26 UTC. The README,
+    the Connections page and the token error message now name `write:media`.
+  - `upload_media` first got 403 from Wikimedia: a Worker's fetch sends no User-Agent,
+    and Wikimedia refuses such requests. It now sends
+    `Postarella/0.0.0 (+https://github.com/KIFFCollective/Postarella)` (version
+    9eef8489). The R1 checks are unchanged.

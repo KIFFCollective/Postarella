@@ -443,6 +443,9 @@ Today a post (wheel) has one delivery (slice) per network. Proposal:
 
 ## Proposed roadmap
 
+Accepted by the Operator on 2026-12-07, with the choices recorded in
+`docs/DECISIONS.md`; `docs/roadmap/v1.md` now lists these milestones as planned.
+
 Order follows the Operator's choice, with threads placed before Meta so the Meta
 adapters are built with replies in mind. YouTube's existing M5 becomes M8, and open
 source readiness becomes M9. All are **proposed** until the Operator accepts them.

@@ -320,3 +320,22 @@ One short entry per non-obvious choice. Newest at the bottom.
     and Wikimedia refuses such requests. It now sends
     `Postarella/0.0.0 (+https://github.com/KIFFCollective/Postarella)` (version
     9eef8489). The R1 checks are unchanged.
+- 2026-12-07: R2 (`docs/research/r2-next-networks.md`) accepted by the Operator. New
+  milestone order: M5 Discord, M6 Threads, M7 Meta (Facebook Page and Instagram), M8
+  YouTube (was M5), M9 open source readiness (was M6). `0.1.0` is tagged at the end
+  of M9. Steam stays parked: it has no API for posting announcements or events.
+  - Discord uses a channel webhook URL only (no bot, no bot token), so posts in an
+    announcement channel are not crossposted to following servers. Images are capped
+    at 8 MiB each, because Discord needs every image in one request and that keeps
+    memory low and the request under 25 MiB.
+  - Meta supports both Facebook Login for Business (a long-lived Page token, which
+    also posts to the Instagram account linked to the Page) and Instagram Login (for
+    an Instagram account without a Page; a 60-day token refreshed by the cron job).
+  - Instagram refuses non-JPEG images at schedule time. No conversion; that stays in
+    v2.
+  - Threads: if the X API refuses replies to your own post (X restricts programmatic
+    replies since 2026-02-23), X is dropped from threads and multi-part posts to X are
+    refused at schedule time.
+  - Not decided yet, defaults: YouTube community posts wait for the API's general
+    availability (planned for 2027); the largest YouTube video size is set when M8 is
+    planned.

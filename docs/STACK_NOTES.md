@@ -110,3 +110,9 @@ Format: `- YYYY-MM-DD: what happened, what fixed it, versions involved.`
 - 2026-12-07: Void inferred the R2 binding from `import { storage } from "void/storage"`
   in `routes/` and `pages/`, and the first deploy created bucket `<worker>-storage`
   without asking; `void.lock.json` gained the `r2_buckets` entry.
+- 2026-12-08: Drizzle (through `void/db`) writes a column in a `sql` template without
+  its table name when the query reads one table, and with it when the query joins.
+  In a correlated subquery such as `(select ... from deliveries earlier where
+  earlier.post_id = ${deliveries.postId})`, the unqualified form silently means
+  `earlier.post_id`. Write the outer column out by hand (`"deliveries"."post_id"`).
+  Found by a test in Postarella M6.

@@ -367,3 +367,35 @@ One short entry per non-obvious choice. Newest at the bottom.
     thumbnail URLs at widths it does not pre-render (640, 800 and 1024 px gave 400;
     960 and 1280 px gave 200, checked 2026-12-08). The original file URL and
     `commons.wikimedia.org/wiki/Special:FilePath/<name>` both work. No code change.
+- 2026-12-08: M6 (threads).
+  - Part 1 of a thread stays in `posts` (body, media_ids); parts 2 and up go in a new
+    `post_parts` table. Existing posts needed no data migration. Each delivery has a
+    `part` (default 1), so a thread has one delivery per network per part, all with
+    the post's scheduled time.
+  - `schedule_post` keeps `text`, `media_ids` and `text_overrides` for part 1 and adds
+    `replies: [{ text, text_overrides?, media_ids? }]`, rather than a new `parts`
+    list, so existing callers keep working. At most 10 parts. Every part is checked
+    on every network before anything is written; errors name the part.
+  - A network's part k+1 is due only when every earlier part on that network is
+    `sent` (a subquery in `findDueDeliveries`). `dispatchDelivery` checks again and
+    skips without claiming if the parent is not sent. A run does not send a reply in
+    the same run as its parent; it goes on the next run, about a minute later. That
+    keeps the request budget loop unchanged.
+  - Bluesky replies need the root's and parent's URI and CID, so `deliveries` gains
+    `remote_cid`. Posts sent before M6 have no CID and cannot be replied to; that does
+    not matter, since threads are created whole.
+  - Failure, retry and cancel: a failed part holds the later parts on that network
+    (shown as "waiting for part k"); other networks carry on. `retry_failed` takes
+    an optional `part`, and only failed rows are ever reset, so nothing sent is sent
+    again. `cancel_post` already cancels every pending row, later parts included.
+  - Discord webhooks cannot reply, so a Discord thread is consecutive messages in
+    the channel, in order.
+  - Compose offers text-only replies; images and per-network text for replies are
+    available through `schedule_post`.
+  - X is refused for threads at schedule time (`canReply: false` on the adapter)
+    until one real self-reply shows X accepts it. The reply code for X is written
+    and unit tested.
+  - Deployed 2026-12-08, version b7956004 (X threads still allowed there, for the
+    self-reply test); migration `20261208014853_wakeful_the_executioner` applied after
+    Void saved a D1 restore point (bookmark
+    `0000002f-00000013-0000513b-d1d6de84519d0391efb5e28da8193c54`).

@@ -422,3 +422,5 @@ One short entry per non-obvious choice. Newest at the bottom.
   - Retry: the Mastodon part 2 delivery was set to `failed` by hand in D1 (one row).
     The other parts still sent. `retry_failed` (network mastodon, part 2) sent only that
     reply, in reply to Mastodon part 1.
+  - Deployed 2026-12-07 (2026-12-08 02:10 UTC), version fa081363, with X kept in
+    threads. No migration.

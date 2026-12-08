@@ -176,3 +176,19 @@ M0 code was finished and verified locally on 2026-10-23. The last two roadmap bo
       Discord, and `get_post` shows the Discord message link. Done 2026-12-08:
       https://discord.com/channels/843913843863584798/1080601874471854190/1579674712009875486
 - [ ] **[Operator]** Review and merge the M5 pull request.
+
+## M6: open items
+
+- [x] **[Agent]** X self-reply test (approved 2026-12-08): an X-only two-part thread
+      without links. Record whether X accepts it and the cost. If it does, set
+      `canReply: true` for X in `server/adapters/index.ts` and deploy; if not,
+      record that X is dropped from threads and deploy the refusal. Done 2026-12-07:
+      X accepted it (post `01a2535d-6081-738b-874f-f12789b6ab59`, about $0.03);
+      `canReply` stays `true`.
+- [x] **[Agent]** Definition of done (approved 2026-12-08): a two-part thread, part 2
+      with the link, to Bluesky, Mastodon and Discord; Mastodon part 2 forced to fail
+      in D1 and retried alone. Done 2026-12-07 with X included (post
+      `01a25360-dff8-7239-877a-f17131ee82fa`); see DECISIONS.
+- [ ] **[Operator]** Optional: click through Compose (Add a reply) and the post page
+      for a thread in a browser. They were built and type-checked, not clicked.
+- [ ] **[Operator]** Review and merge the M6 pull request.

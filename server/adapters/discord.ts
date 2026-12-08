@@ -90,7 +90,11 @@ export async function verifyDiscordWebhook(credentials: {
   };
 }
 
-/** Publishes one message with up to four images, each with its alt text. */
+/**
+ * Publishes one message with up to four images, each with its alt text. A webhook
+ * cannot reply to a message, so a later part of a thread is simply the next message
+ * in the channel (`job.replyTo` is not used). The dispatcher sends parts in order.
+ */
 export async function publishToDiscord(
   job: PublishJob,
   credentials: DiscordCredentials,

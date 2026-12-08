@@ -11,9 +11,14 @@
 // Nothing here retries. After an error or a timeout we cannot know whether the
 // network published the post, and a duplicate public post is worse than a missed
 // one. The owner retries by hand with retryFailed.
+//
+// Threads: a post's part k+1 on a network is due only once its part k on that network
+// is "sent", because the reply needs the earlier post's remote id. A failed part holds
+// back the later parts on its network (they stay pending); retrying it sends only
+// that part, and the chain continues from there. Nothing already sent is sent again.
 
-import { deliveries, posts } from "@schema";
-import { and, asc, eq, lt, lte, sql } from "void/db";
+import { deliveries, postParts, posts } from "@schema";
+import { and, asc, eq, isNull, lt, lte, sql } from "void/db";
 import { adapterFor } from "../adapters/index.ts";
 import {
   NETWORK_NAMES,
@@ -21,11 +26,14 @@ import {
   type Network,
   type PublishJob,
   type PublishResult,
+  type RemotePost,
+  type ReplyTarget,
 } from "../adapters/types.ts";
 import type { Database } from "../database.ts";
 import { UserFacingError } from "../errors.ts";
 import { markCredentialsRejected, readCredentials } from "./connections.ts";
 import { mediaForPublishing, parseMediaIds, type MediaStore } from "./media.ts";
+import { waitingForPart } from "./posts.ts";
 
 /** A delivery still "sending" after this long is assumed to have died mid-send. */
 export const STUCK_AFTER_MS = 10 * 60 * 1000;
@@ -42,18 +50,35 @@ export async function findDueDeliveryIds(
   return (await findDueDeliveries(database, limit, now)).map((due) => due.id);
 }
 
-/** Pending deliveries whose time has come, oldest first, with their image count. */
+/**
+ * Pending deliveries whose time has come, oldest first, with their image count. A
+ * later part of a thread is left out until every earlier part on its network is sent.
+ */
 export async function findDueDeliveries(
   database: Database,
   limit: number,
   now = new Date(),
 ): Promise<{ id: string; images: number }[]> {
   const rows = await database
-    .select({ id: deliveries.id, mediaIds: posts.mediaIds })
+    .select({
+      id: deliveries.id,
+      // A later part's own images, or the post's for part 1.
+      mediaIds: sql<string>`coalesce(${postParts.mediaIds}, ${posts.mediaIds})`,
+    })
     .from(deliveries)
     .innerJoin(posts, eq(posts.id, deliveries.postId))
-    .where(and(eq(deliveries.status, "pending"), lte(deliveries.scheduledAt, now.toISOString())))
-    .orderBy(asc(deliveries.scheduledAt))
+    .leftJoin(
+      postParts,
+      and(eq(postParts.postId, deliveries.postId), eq(postParts.part, deliveries.part)),
+    )
+    .where(
+      and(
+        eq(deliveries.status, "pending"),
+        lte(deliveries.scheduledAt, now.toISOString()),
+        isNull(waitingForPart()),
+      ),
+    )
+    .orderBy(asc(deliveries.scheduledAt), asc(deliveries.part))
     .limit(limit);
   return rows.map((row) => ({ id: row.id, images: parseMediaIds(row.mediaIds).length }));
 }
@@ -147,16 +172,35 @@ export async function dispatchDelivery(
 ): Promise<DispatchOutcome> {
   const [row] = await database
     .select({
+      postId: deliveries.postId,
       network: deliveries.network,
-      text: posts.body,
+      part: deliveries.part,
+      postText: posts.body,
+      postMediaIds: posts.mediaIds,
+      partText: postParts.body,
+      partMediaIds: postParts.mediaIds,
       bodyOverride: deliveries.bodyOverride,
-      mediaIds: posts.mediaIds,
     })
     .from(deliveries)
     .innerJoin(posts, eq(posts.id, deliveries.postId))
+    .leftJoin(
+      postParts,
+      and(eq(postParts.postId, deliveries.postId), eq(postParts.part, deliveries.part)),
+    )
     .where(eq(deliveries.id, id));
   if (!row) return "skipped";
   const network = row.network as Network;
+  const text = row.bodyOverride ?? row.partText ?? row.postText;
+  const mediaIds = parseMediaIds(row.partMediaIds ?? row.postMediaIds);
+
+  // A later part replies to the part above it, which must be sent already. If it is
+  // not (it failed, or is still on its way), this part stays pending.
+  let replyTo: ReplyTarget | undefined;
+  if (row.part > 1) {
+    const target = await findReplyTarget(database, row.postId, network, row.part);
+    if (!target) return "skipped";
+    replyTo = target;
+  }
 
   let credentials: unknown = null;
   let credentialsError: unknown = null;
@@ -176,12 +220,8 @@ export async function dispatchDelivery(
 
   let result: PublishResult;
   try {
-    const media = await mediaForPublishing(database, store, parseMediaIds(row.mediaIds));
-    result = await publish(
-      { text: row.bodyOverride ?? row.text, media, idempotencyKey: id },
-      network,
-      credentials,
-    );
+    const media = await mediaForPublishing(database, store, mediaIds);
+    result = await publish({ text, media, idempotencyKey: id, replyTo }, network, credentials);
   } catch (error) {
     if (error instanceof PublishError && error.credentialsRejected) {
       await markCredentialsRejected(database, network);
@@ -193,8 +233,38 @@ export async function dispatchDelivery(
   // Outside the try on purpose: the post is live at this point. If saving the result
   // fails, the row stays "sending" and the stuck sweep later marks it as "may or may
   // not have been published", which is the truth. It must not be marked plainly failed.
-  await recordSent(database, id, result.remoteId, result.url);
+  await recordSent(database, id, result);
   return "sent";
+}
+
+/**
+ * The thread's first post and the post directly above `part` on this network, as
+ * sent. Null unless both are sent.
+ */
+async function findReplyTarget(
+  database: Database,
+  postId: string,
+  network: Network,
+  part: number,
+): Promise<ReplyTarget | null> {
+  const sentPart = async (wanted: number): Promise<RemotePost | null> => {
+    const [earlier] = await database
+      .select({ remoteId: deliveries.remoteId, cid: deliveries.remoteCid })
+      .from(deliveries)
+      .where(
+        and(
+          eq(deliveries.postId, postId),
+          eq(deliveries.network, network),
+          eq(deliveries.part, wanted),
+          eq(deliveries.status, "sent"),
+        ),
+      );
+    if (!earlier?.remoteId) return null;
+    return { remoteId: earlier.remoteId, ...(earlier.cid ? { cid: earlier.cid } : {}) };
+  };
+  const root = await sentPart(1);
+  const parent = part === 2 ? root : await sentPart(part - 1);
+  return root && parent ? { root, parent } : null;
 }
 
 async function publish(
@@ -227,10 +297,17 @@ export async function failStuckDeliveries(database: Database, now = new Date()):
   return failed.length;
 }
 
-async function recordSent(database: Database, id: string, remoteId: string, remoteUrl: string) {
+async function recordSent(database: Database, id: string, result: PublishResult) {
   await database
     .update(deliveries)
-    .set({ status: "sent", remoteId, remoteUrl, error: null, updatedAt: new Date().toISOString() })
+    .set({
+      status: "sent",
+      remoteId: result.remoteId,
+      remoteCid: result.cid ?? null,
+      remoteUrl: result.url,
+      error: null,
+      updatedAt: new Date().toISOString(),
+    })
     .where(and(eq(deliveries.id, id), eq(deliveries.status, "sending")));
 }
 
@@ -251,8 +328,9 @@ function failureMessage(error: unknown): string {
 }
 
 /**
- * Cancels the post's deliveries that have not started (pending to canceled).
- * Deliveries already sending or finished are left alone. Returns how many changed.
+ * Cancels the post's deliveries that have not started (pending to canceled), every
+ * part of a thread included, so no reply is left waiting on a post that will never
+ * come. Deliveries already sending or finished are left alone. Returns how many changed.
  */
 export async function cancelPost(
   database: Database,
@@ -270,8 +348,10 @@ export async function cancelPost(
 
 /**
  * Moves the post's failed deliveries back to pending so the next dispatcher run
- * sends them (failed to pending, SPEC section 9). Pass `network` to retry only one.
- * Sent, pending and canceled deliveries are never touched. Returns how many changed.
+ * sends them (failed to pending, SPEC section 9). Pass `network` or `part` to retry
+ * only those. Sent, pending and canceled deliveries are never touched, so retrying a
+ * failed part of a thread sends only that part; the later parts were still pending
+ * and follow it. Returns how many changed.
  *
  * A delivery that failed with STUCK_MESSAGE may already be live. Retrying it is the
  * owner's call; the tool and dashboard say so.
@@ -279,13 +359,14 @@ export async function cancelPost(
 export async function retryFailed(
   database: Database,
   postId: string,
-  network: Network | null = null,
+  only: { network?: Network | null; part?: number | null } = {},
   now = new Date(),
 ): Promise<number> {
   await requirePost(database, postId);
   const timestamp = now.toISOString();
   const conditions = [eq(deliveries.postId, postId), eq(deliveries.status, "failed")];
-  if (network) conditions.push(eq(deliveries.network, network));
+  if (only.network) conditions.push(eq(deliveries.network, only.network));
+  if (only.part != null) conditions.push(eq(deliveries.part, only.part));
 
   const retried = await database
     .update(deliveries)

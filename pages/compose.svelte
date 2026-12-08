@@ -13,6 +13,7 @@
     scheduled_at: undefined as string | undefined,
     text_overrides: {} as Record<string, string>,
     media_ids: [] as string[],
+    replies: [] as { text: string }[],
   });
 
   // Kept outside form.data and turned into the submitted values on send.
@@ -20,11 +21,15 @@
   let localTime = $state("");
   let ownText = $state<Record<string, string>>({});
   let showOwnText = $state(false);
+  // Later parts of a thread. Compose offers text only; images and per-network text
+  // for replies are available through the MCP tool.
+  let replies = $state<string[]>([]);
 
   // Shown before scheduling, as the roadmap asks (M3 definition of done).
   let xCostWarning = $derived(
     form.data.networks.includes("x") &&
-      hasLink(showOwnText && ownText.x?.trim() ? ownText.x : form.data.text),
+      (hasLink(showOwnText && ownText.x?.trim() ? ownText.x : form.data.text) ||
+        replies.some(hasLink)),
   );
 
   async function submit(event: SubmitEvent) {
@@ -39,6 +44,7 @@
         ([network, text]) => showOwnText && form.data.networks.includes(network) && text.trim() !== "",
       ),
     );
+    form.data.replies = replies.filter((text) => text.trim() !== "").map((text) => ({ text }));
     await form.post();
   }
 </script>
@@ -80,6 +86,20 @@
             {/each}
           </div>
         </fieldset>
+      {/if}
+
+      {#each replies as _, index (index)}
+        <label>
+          Reply {index + 1} (part {index + 2} of the thread)
+          <textarea bind:value={replies[index]} rows="4"></textarea>
+        </label>
+        <button type="button" onclick={() => replies.splice(index, 1)}>Remove reply {index + 1}</button>
+      {/each}
+      {#if replies.length < 9}
+        <p>
+          <button type="button" onclick={() => replies.push("")}>Add a reply</button>
+          <small>Each reply goes out after the part above it is posted, for example to put the link in a reply.</small>
+        </p>
       {/if}
 
       <fieldset>

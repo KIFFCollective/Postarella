@@ -404,7 +404,7 @@ describe("two networks, overrides, cancel and retry (M2)", () => {
     });
 
     const later = new Date(NOW.getTime() + 60_000);
-    expect(await retryFailed(database, post.id, null, later)).toBe(1);
+    expect(await retryFailed(database, post.id, {}, later)).toBe(1);
     const afterRetry = await getPost(database, post.id);
     expect(afterRetry!.deliveries.map((d) => [d.network, d.status])).toEqual([
       ["bluesky", "sent"],
@@ -435,7 +435,7 @@ describe("two networks, overrides, cancel and retry (M2)", () => {
       stubFetch(new Response("down", { status: 503 }));
       await dispatchDelivery(database, store, delivery.id, credentialSource(database, KEY), NOW);
     }
-    expect(await retryFailed(database, post.id, "mastodon", NOW)).toBe(1);
+    expect(await retryFailed(database, post.id, { network: "mastodon" }, NOW)).toBe(1);
     const statuses = (await getPost(database, post.id))!.deliveries.map((d) => [
       d.network,
       d.status,
@@ -467,7 +467,7 @@ describe("two networks, overrides, cancel and retry (M2)", () => {
     ]);
     // A canceled delivery is never sent and cannot be retried.
     expect(await findDueDeliveryIds(database, 10, NOW)).toEqual([]);
-    expect(await retryFailed(database, post.id, null, NOW)).toBe(0);
+    expect(await retryFailed(database, post.id, {}, NOW)).toBe(0);
   });
 
   it("explains an unknown post id", async () => {

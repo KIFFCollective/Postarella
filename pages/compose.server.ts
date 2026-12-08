@@ -1,5 +1,6 @@
-// Compose: write a post, pick networks, optionally give a network its own text,
-// attach images from the Cellar, and choose a time. It uses the same input schema and service as the MCP tool
+// Compose: write a post (and optionally replies, making a thread), pick networks,
+// optionally give a network its own text, attach images from the Cellar, and choose
+// a time. It uses the same input schema and service as the MCP tool
 // schedule_post, so both follow the same rules.
 
 import { defineHandler, type InferProps } from "void";

@@ -9,21 +9,26 @@ import { publishToX, type XCredentials } from "./x.ts";
 
 const blueskyAdapter: Adapter = {
   network: "bluesky",
+  canReply: true,
   publish: (job, credentials) => publishToBluesky(job, credentials as BlueskyCredentials),
 };
 
 const discordAdapter: Adapter = {
   network: "discord",
+  canReply: true,
   publish: (job, credentials) => publishToDiscord(job, credentials as DiscordCredentials),
 };
 
 const mastodonAdapter: Adapter = {
   network: "mastodon",
+  canReply: true,
   publish: (job, credentials) => publishToMastodon(job, credentials as MastodonCredentials),
 };
 
 const xAdapter: Adapter = {
   network: "x",
+  // Pending the M6 self-reply test: X limits programmatic replies since 2026-02-23.
+  canReply: true,
   publish: (job, credentials) => publishToX(job, credentials as XCredentials),
 };
 

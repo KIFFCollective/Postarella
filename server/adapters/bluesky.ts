@@ -16,7 +16,14 @@
 // day per account. The dispatcher sends at most 5 posts a minute to stay under it.
 
 import { findLinks } from "../links.ts";
-import { PublishError, type PublishJob, type PublishMedia, type PublishResult } from "./types.ts";
+import {
+  PublishError,
+  type PublishJob,
+  type PublishMedia,
+  type PublishResult,
+  type RemotePost,
+  type ReplyTarget,
+} from "./types.ts";
 
 /** Where Bluesky-hosted accounts sign in (the "entryway"). */
 export const BLUESKY_SERVICE = "https://bsky.social";
@@ -85,7 +92,7 @@ export async function publishToBluesky(
   for (const item of job.media) {
     images.push({ alt: item.altText, image: await uploadBlob(session, item) });
   }
-  const record = buildPostRecord(job.text, new Date(), images);
+  const record = buildPostRecord(job.text, new Date(), images, job.replyTo);
 
   const response = await callXrpc(
     session.serviceUrl,
@@ -98,8 +105,8 @@ export async function publishToBluesky(
     throw new PublishError(describeFailure("post to Bluesky", response.status, code));
   }
 
-  const body = (await response.json()) as { uri: string };
-  return { remoteId: body.uri, url: postUrlFromUri(body.uri) };
+  const body = (await response.json()) as { uri: string; cid: string };
+  return { remoteId: body.uri, cid: body.cid, url: postUrlFromUri(body.uri) };
 }
 
 /** An image in an app.bsky.embed.images embed. `alt` is required, and may be empty. */
@@ -114,15 +121,39 @@ export interface EmbeddedImage {
  * images. Images are sent without an aspect ratio, because reading one would mean
  * decoding the file; Bluesky's apps work it out themselves.
  */
-export function buildPostRecord(text: string, createdAt: Date, images: EmbeddedImage[] = []) {
+export function buildPostRecord(
+  text: string,
+  createdAt: Date,
+  images: EmbeddedImage[] = [],
+  replyTo?: ReplyTarget,
+) {
   const facets = findLinkFacets(text);
   return {
     $type: "app.bsky.feed.post",
     text,
     createdAt: createdAt.toISOString(),
+    ...(replyTo ? { reply: replyRef(replyTo) } : {}),
     ...(facets.length > 0 ? { facets } : {}),
     ...(images.length > 0 ? { embed: { $type: "app.bsky.embed.images", images } } : {}),
   };
+}
+
+/**
+ * The `reply` field of a post record (`app.bsky.feed.post#replyRef`): strong
+ * references (URI and CID) to the thread's root and to the direct parent.
+ */
+function replyRef(replyTo: ReplyTarget) {
+  return { root: strongRef(replyTo.root), parent: strongRef(replyTo.parent) };
+}
+
+function strongRef(post: RemotePost) {
+  if (!post.cid) {
+    // Posts sent before M6 did not keep their CID, so they cannot be replied to.
+    throw new PublishError(
+      "The earlier Bluesky post's CID is missing, so this reply cannot be linked to it.",
+    );
+  }
+  return { uri: post.remoteId, cid: post.cid };
 }
 
 /** Uploads one image to the account's PDS and returns its blob reference. */

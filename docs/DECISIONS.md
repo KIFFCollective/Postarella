@@ -367,3 +367,60 @@ One short entry per non-obvious choice. Newest at the bottom.
     thumbnail URLs at widths it does not pre-render (640, 800 and 1024 px gave 400;
     960 and 1280 px gave 200, checked 2026-12-08). The original file URL and
     `commons.wikimedia.org/wiki/Special:FilePath/<name>` both work. No code change.
+- 2026-12-08: M6 (threads).
+  - Part 1 of a thread stays in `posts` (body, media_ids); parts 2 and up go in a new
+    `post_parts` table. Existing posts needed no data migration. Each delivery has a
+    `part` (default 1), so a thread has one delivery per network per part, all with
+    the post's scheduled time.
+  - `schedule_post` keeps `text`, `media_ids` and `text_overrides` for part 1 and adds
+    `replies: [{ text, text_overrides?, media_ids? }]`, rather than a new `parts`
+    list, so existing callers keep working. At most 10 parts. Every part is checked
+    on every network before anything is written; errors name the part.
+  - A network's part k+1 is due only when every earlier part on that network is
+    `sent` (a subquery in `findDueDeliveries`). `dispatchDelivery` checks again and
+    skips without claiming if the parent is not sent. A run does not send a reply in
+    the same run as its parent; it goes on the next run, about a minute later. That
+    keeps the request budget loop unchanged.
+  - Bluesky replies need the root's and parent's URI and CID, so `deliveries` gains
+    `remote_cid`. Posts sent before M6 have no CID and cannot be replied to; that does
+    not matter, since threads are created whole.
+  - Failure, retry and cancel: a failed part holds the later parts on that network
+    (shown as "waiting for part k"); other networks carry on. `retry_failed` takes
+    an optional `part`, and only failed rows are ever reset, so nothing sent is sent
+    again. `cancel_post` already cancels every pending row, later parts included.
+  - Discord webhooks cannot reply, so a Discord thread is consecutive messages in
+    the channel, in order.
+  - Compose offers text-only replies; images and per-network text for replies are
+    available through `schedule_post`.
+  - X was to be refused for threads at schedule time (`canReply: false` on the
+    adapter) until one real self-reply showed X accepts it. The test passed, so the
+    refusal was reverted before it was deployed (see 2026-12-07 below).
+  - Deployed 2026-12-08, version b7956004 (X threads still allowed there, for the
+    self-reply test); migration `20261208014853_wakeful_the_executioner` applied after
+    Void saved a D1 restore point (bookmark
+    `0000002f-00000013-0000513b-d1d6de84519d0391efb5e28da8193c54`).
+- 2026-12-07: M6 real tests on production (version b7956004, approved by the Operator).
+  - X accepts replies to your own posts through the API, despite the 23 February 2026
+    changelog limit on programmatic replies. Test post
+    `01a2535d-6081-738b-874f-f12789b6ab59`: part 1
+    https://x.com/i/web/status/2130119755935764566, part 2
+    https://x.com/i/web/status/2130120008151793837 replies to part 1. Cost about $0.03
+    for the two posts. So X keeps `canReply: true` and stays in threads; the refusal
+    commit was reverted before it was deployed.
+  - Definition of done, post `01a25360-dff8-7239-877a-f17131ee82fa`, to Bluesky,
+    Mastodon, Discord and X, part 2 with the link. Part 1: Bluesky
+    https://bsky.app/profile/did:plc:2uyna6h7nhkctxspaqowsueo/post/3n44r56pmvg2z,
+    Discord https://discord.com/channels/843913843863584798/1080601874471854190/1579680257315709049,
+    Mastodon https://mastodon.social/@KIFFTesting/117748237706010353, X
+    https://x.com/i/web/status/2130121537323749402. Part 2: Bluesky
+    https://bsky.app/profile/did:plc:2uyna6h7nhkctxspaqowsueo/post/3n44r6xjxxy26,
+    Discord https://discord.com/channels/843913843863584798/1080601874471854190/1579680503798440147,
+    X https://x.com/i/web/status/2130121776449380496, Mastodon (after the retry)
+    https://mastodon.social/@KIFFTesting/117748245469190601. X cost about $0.215 for
+    this thread, so a self-reply with a URL is billed at the URL price ($0.20), not the
+    $0.01 summoned price: moving the link into a reply does not save money on X.
+  - Retry: the Mastodon part 2 delivery was set to `failed` by hand in D1 (one row).
+    The other parts still sent. `retry_failed` (network mastodon, part 2) sent only that
+    reply, in reply to Mastodon part 1.
+  - Deployed 2026-12-07 (2026-12-08 02:10 UTC), version fa081363, with X kept in
+    threads. No migration.

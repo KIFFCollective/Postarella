@@ -4,7 +4,7 @@
   import { authClient } from "../client/auth.ts";
   import type { Props } from "./connections.server.ts";
 
-  let { bluesky, mastodon, x, xConfigured, callbackUrl }: Props = $props();
+  let { bluesky, mastodon, discord, x, xConfigured, callbackUrl }: Props = $props();
 
   // Cleared after a successful save, so the app password does not stay on screen.
   const form = useForm(
@@ -54,6 +54,20 @@
       return;
     }
     await action("/connections?disconnectMastodon");
+  }
+
+  // Cleared after a successful save: the webhook URL is a secret.
+  const discordForm = useForm(
+    "/connections?connectDiscord",
+    { webhookUrl: "" },
+    { resetOnSuccess: true },
+  );
+
+  async function disconnectDiscord() {
+    if (!confirm("Disconnect Discord? Scheduled Discord slices will fail until you reconnect.")) {
+      return;
+    }
+    await action("/connections?disconnectDiscord");
   }
 </script>
 
@@ -175,6 +189,58 @@
     </Form>
     {#if mastodonForm.recentlySuccessful}
       <p role="status">Mastodon connected.</p>
+    {/if}
+  </section>
+
+  <section>
+    <h2>Discord</h2>
+    {#if discord}
+      <p>
+        Connected to the webhook <strong>{discord.label}</strong>:
+        {#if discord.healthy}
+          ripe and ready.
+        {:else}
+          Discord refused the webhook last time; it may have been deleted. Paste a new one below.
+        {/if}
+      </p>
+      <button onclick={disconnectDiscord}>Disconnect</button>
+    {:else}
+      <p>Not connected yet.</p>
+    {/if}
+
+    <h3>{discord ? "Replace the webhook" : "Connect Discord"}</h3>
+    <ol>
+      <li>
+        In Discord, open the channel's <strong>Edit Channel → Integrations → Webhooks</strong>
+        (or <strong>Server Settings → Integrations → Webhooks</strong>) and click
+        <strong>New Webhook</strong>.
+      </li>
+      <li>Pick the channel, then click <strong>Copy Webhook URL</strong>.</li>
+      <li>Paste that URL here.</li>
+    </ol>
+    <p>
+      Anyone with the URL can post to that channel, so Postarella stores it encrypted and
+      never shows it again. Posts never ping anyone. In an announcement channel, posts appear
+      but are not published to following servers.
+    </p>
+
+    <Form form={discordForm}>
+      <label>
+        Webhook URL
+        <input
+          type="password"
+          bind:value={discordForm.data.webhookUrl}
+          placeholder="https://discord.com/api/webhooks/…"
+          autocomplete="off"
+          required
+        />
+      </label>
+      <button disabled={discordForm.pending}>
+        {discordForm.pending ? "Checking…" : "Connect"}
+      </button>
+    </Form>
+    {#if discordForm.recentlySuccessful}
+      <p role="status">Discord connected.</p>
     {/if}
   </section>
 

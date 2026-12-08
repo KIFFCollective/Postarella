@@ -1,12 +1,13 @@
 // Scheduling and sending, run against an in-memory copy of the real schema. Fetch
 // is stubbed so no test talks to Bluesky.
 
-import { deliveries } from "@schema";
+import { connections, deliveries } from "@schema";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { eq } from "void/db";
 import type { Database } from "../server/database.ts";
 import {
   connectBluesky,
+  connectDiscord,
   connectMastodon,
   listConnections,
 } from "../server/services/connections.ts";
@@ -517,5 +518,71 @@ describe("dispatching posts with images", () => {
     expect(new Uint8Array(await uploaded.arrayBuffer())).toEqual(TEST_IMAGES.png);
     const record = JSON.parse(fetchMock.mock.calls[2]![1]!.body as string).record;
     expect(record.embed.images[0].alt).toBe("Brie");
+  });
+});
+
+describe("Discord", () => {
+  const WEBHOOK_URL = "https://discord.com/api/webhooks/111/secret-token";
+
+  async function connectDiscordWebhook() {
+    stubFetch(Response.json({ name: "Announcements", guild_id: "999", channel_id: "555" }));
+    await connectDiscord(database, { webhookUrl: WEBHOOK_URL }, KEY, NOW);
+  }
+
+  it("stores the webhook encrypted, never as plain text", async () => {
+    await connectDiscordWebhook();
+    expect(await listConnections(database)).toEqual([
+      { network: "discord", label: "Announcements", healthy: true },
+    ]);
+    const [row] = await database.select().from(connections);
+    expect(JSON.stringify(row)).not.toContain("secret-token");
+  });
+
+  it("refuses a URL that is not a Discord webhook without calling anyone", async () => {
+    const fetchMock = stubFetch();
+    await expect(
+      connectDiscord(database, { webhookUrl: "https://example.com/hook" }, KEY, NOW),
+    ).rejects.toThrow(/Discord webhook URL/);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("posts an image with alt text and records the message link", async () => {
+    await connectDiscordWebhook();
+    const image = await saveImage(database, store, { data: TEST_IMAGES.png, altText: "A wheel" });
+    const post = await schedulePost(
+      database,
+      { text: "Fresh", networks: ["discord"], media_ids: [image.id] },
+      NOW,
+    );
+    const deliveryId = post.deliveries[0]!.id;
+
+    const fetchMock = stubFetch(Response.json({ id: "777", channel_id: "555" }));
+    expect(
+      await dispatchDelivery(database, store, deliveryId, credentialSource(database, KEY), NOW),
+    ).toBe("sent");
+    const form = fetchMock.mock.calls[0]![1]!.body as FormData;
+    expect(JSON.parse(form.get("payload_json") as string).attachments).toEqual([
+      { id: 0, filename: "image-1.png", description: "A wheel" },
+    ]);
+    expect((await getPost(database, post.id))!.deliveries[0]).toMatchObject({
+      status: "sent",
+      remoteUrl: "https://discord.com/channels/999/555/777",
+    });
+  });
+
+  it("marks the connection broken when the webhook was deleted", async () => {
+    await connectDiscordWebhook();
+    const post = await schedulePost(database, { text: "Hi", networks: ["discord"] }, NOW);
+    stubFetch(new Response("{}", { status: 404 }));
+    expect(
+      await dispatchDelivery(
+        database,
+        store,
+        post.deliveries[0]!.id,
+        credentialSource(database, KEY),
+        NOW,
+      ),
+    ).toBe("failed");
+    expect(await listConnections(database)).toMatchObject([{ network: "discord", healthy: false }]);
   });
 });

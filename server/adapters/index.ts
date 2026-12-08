@@ -2,6 +2,7 @@
 // until then it is refused when a post is scheduled.
 
 import { publishToBluesky, type BlueskyCredentials } from "./bluesky.ts";
+import { publishToDiscord, type DiscordCredentials } from "./discord.ts";
 import { publishToMastodon, type MastodonCredentials } from "./mastodon.ts";
 import type { Adapter, Network } from "./types.ts";
 import { publishToX, type XCredentials } from "./x.ts";
@@ -9,6 +10,11 @@ import { publishToX, type XCredentials } from "./x.ts";
 const blueskyAdapter: Adapter = {
   network: "bluesky",
   publish: (job, credentials) => publishToBluesky(job, credentials as BlueskyCredentials),
+};
+
+const discordAdapter: Adapter = {
+  network: "discord",
+  publish: (job, credentials) => publishToDiscord(job, credentials as DiscordCredentials),
 };
 
 const mastodonAdapter: Adapter = {
@@ -23,6 +29,7 @@ const xAdapter: Adapter = {
 
 const adapters: Partial<Record<Network, Adapter>> = {
   bluesky: blueskyAdapter,
+  discord: discordAdapter,
   mastodon: mastodonAdapter,
   x: xAdapter,
 };

@@ -55,6 +55,17 @@ export const BLUESKY_MAX_IMAGE_BYTES = 2_000_000;
 export const X_MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 export const X_MAX_ALT_TEXT = 1000;
 
+// Discord: message content is "up to 2000 characters" and attachment alt text "max
+// 1024 characters" (docs.discord.com, resources/webhook, checked 2026-12-07). The
+// docs do not say how characters are counted; JavaScript string length (UTF-16 code
+// units) is never smaller than a count of code points or graphemes, so it is the
+// safe choice. Images are capped at 8 MiB each, below Discord's 20 MiB, because every
+// image travels in one request: this keeps memory low and the request under 25 MiB
+// (Operator decision, DECISIONS 2026-12-07).
+export const DISCORD_MAX_CHARACTERS = 2000;
+export const DISCORD_MAX_ALT_TEXT = 1024;
+export const DISCORD_MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+
 /**
  * Used only when a Mastodon connection predates M4. These are mastodon.social's
  * values from docs.joinmastodon.org/entities/Instance (checked 2026-12-07); the real
@@ -84,7 +95,7 @@ export function checkText(
   hasMedia = false,
 ): string | null {
   const name = NETWORK_NAMES[network];
-  // All three networks accept a post that is only images; without images a post
+  // Every network accepts a post that is only images; without images a post
   // needs some text.
   if (text.trim() === "" && !hasMedia) {
     return `${name} posts need some text or an image.`;
@@ -108,6 +119,10 @@ export function checkText(
     }
   }
 
+  if (network === "discord" && text.length > DISCORD_MAX_CHARACTERS) {
+    return `${name} allows ${DISCORD_MAX_CHARACTERS} characters; this text has ${text.length}.`;
+  }
+
   if (network === "mastodon") {
     if (!mastodon) {
       return `${name} limits are unknown. Reconnect ${name} on the Connections page.`;
@@ -121,7 +136,6 @@ export function checkText(
   return null;
 }
 
-/** Counts user-perceived characters, so an emoji with modifiers counts as one. */
 /**
  * Returns a message explaining why these images cannot go to `network`, or null if
  * they can. Images are never resized or converted (out of scope in v1), so a file
@@ -147,6 +161,10 @@ export function checkMedia(
       return `${name} only allows a GIF on its own, without other images.`;
     }
     return checkEach(media, name, X_MAX_IMAGE_BYTES, X_MAX_ALT_TEXT);
+  }
+
+  if (network === "discord") {
+    return checkEach(media, name, DISCORD_MAX_IMAGE_BYTES, DISCORD_MAX_ALT_TEXT);
   }
 
   if (network === "mastodon") {
@@ -186,6 +204,7 @@ function megabytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+/** Counts user-perceived characters, so an emoji with modifiers counts as one. */
 export function countGraphemes(text: string): number {
   const segmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" });
   let count = 0;

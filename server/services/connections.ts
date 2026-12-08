@@ -1,5 +1,5 @@
 // Network connections: which networks Postarella can post to, and the encrypted
-// credentials for networks connected by a form (Bluesky and Mastodon).
+// credentials for networks connected by a form (Bluesky, Mastodon and Discord).
 //
 // Credentials are encrypted before they are stored and decrypted only to post.
 // Nothing in this file returns them to a page or an MCP tool (SPEC section 7.3).
@@ -7,6 +7,11 @@
 import { connections } from "@schema";
 import { eq } from "void/db";
 import { createBlueskySession, type BlueskyCredentials } from "../adapters/bluesky.ts";
+import {
+  parseWebhookUrl,
+  verifyDiscordWebhook,
+  type DiscordCredentials,
+} from "../adapters/discord.ts";
 import {
   normalizeInstanceUrl,
   verifyMastodon,
@@ -122,6 +127,49 @@ export async function connectMastodon(
     .onConflictDoUpdate({ target: connections.network, set: row });
 
   return { network: "mastodon", label: row.label, healthy: true };
+}
+
+/**
+ * Checks a Discord channel webhook with a free GET (it posts nothing), then stores
+ * its id, token and server id encrypted. The whole URL is the secret, so none of it
+ * is kept in plain columns. Replaces any earlier Discord connection.
+ */
+export async function connectDiscord(
+  database: Database,
+  input: { webhookUrl: string },
+  credentialsKey: string,
+  now = new Date(),
+): Promise<Connection> {
+  const parsed = parseWebhookUrl(input.webhookUrl);
+  if (!parsed) {
+    throw new UserFacingError(
+      "Paste a Discord webhook URL; it starts with https://discord.com/api/webhooks/.",
+    );
+  }
+
+  let webhook;
+  try {
+    webhook = await verifyDiscordWebhook(parsed);
+  } catch (error) {
+    if (error instanceof PublishError) throw new UserFacingError(error.message);
+    throw error;
+  }
+
+  const credentials: DiscordCredentials = { ...parsed, guildId: webhook.guildId };
+  const row = {
+    network: "discord",
+    encryptedCredentials: await encryptText(JSON.stringify(credentials), credentialsKey, "discord"),
+    // The webhook's name as set in Discord; it is not secret.
+    label: webhook.name,
+    status: "connected",
+    updatedAt: now.toISOString(),
+  };
+  await database
+    .insert(connections)
+    .values(row)
+    .onConflictDoUpdate({ target: connections.network, set: row });
+
+  return { network: "discord", label: row.label, healthy: true };
 }
 
 /** The Mastodon instance's limits saved when it was connected, or null. */

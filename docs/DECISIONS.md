@@ -339,3 +339,31 @@ One short entry per non-obvious choice. Newest at the bottom.
   - Not decided yet, defaults: YouTube community posts wait for the API's general
     availability (planned for 2027); the largest YouTube video size is set when M8 is
     planned.
+- 2026-12-07: M5 (Discord).
+  - The webhook URL is parsed into its id and token, and every request goes to
+    `https://discord.com/api/v10`, whatever host was pasted (discord.com,
+    discordapp.com, canary or ptb). A pasted URL can never send the token elsewhere,
+    and no safe-fetch check is needed. The id, token and server id are stored
+    encrypted together; the label is the webhook's name.
+  - The webhook is checked with a free `GET` when connecting, not on a schedule:
+    Postarella has no periodic health checks for any network. A 401, 403 or 404 on
+    a post marks the connection broken ("you should not attempt to use it again",
+    Discord's Rate Limits page).
+  - Text and alt text are counted by JavaScript string length (UTF-16 code units).
+    Discord's docs do not say how it counts; this count is never lower than a count
+    of code points or graphemes, so Postarella never lets through text Discord
+    refuses. It can refuse text with many emoji that Discord would accept.
+  - Files are named `image-N.<ext>` from the sniffed type, because Discord shows an
+    attachment inline only when its name has an image extension.
+  - Discord has no idempotency key, so a request the network layer repeats could post
+    twice. Postarella still never retries.
+  - Discord's developer docs moved from discord.com/developers/docs to
+    docs.discord.com/developers (301 redirects, seen 2026-12-07).
+- 2026-12-08: M5 definition of done met on production (version 78ea224c). One post with
+  an image and alt text reached Discord only, as the Operator asked:
+  https://discord.com/channels/843913843863584798/1080601874471854190/1579674712009875486. The Operator checked that the image and alt text show correctly.
+  - It reused the M4 image. A fresh `upload_media` of a Commons file got "it answered
+    400" from Wikimedia, not from Postarella: upload.wikimedia.org answers 400 to
+    thumbnail URLs at widths it does not pre-render (640, 800 and 1024 px gave 400;
+    960 and 1280 px gave 200, checked 2026-12-08). The original file URL and
+    `commons.wikimedia.org/wiki/Special:FilePath/<name>` both work. No code change.

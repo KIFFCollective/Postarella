@@ -78,7 +78,8 @@ export const schedulePostInput = z.object({
       "Makes the post a thread: later posts, in order, each a reply to the one before " +
         "(for example the link in a reply rather than the first post). Each network gets " +
         "a reply only after the post above it was sent there. Bluesky, Discord and " +
-        "Mastodon take threads; Discord posts them as consecutive messages.",
+        "Mastodon take threads; Discord posts them as consecutive messages. X is refused " +
+        "for threads until a test shows X accepts replies to your own posts.",
     ),
 });
 export type SchedulePostInput = z.infer<typeof schedulePostInput>;
@@ -340,7 +341,7 @@ async function checkNetworkCanPost(
   }
   if (threaded && !adapter.canReply) {
     throw new UserFacingError(
-      `${name} cannot take threads: Postarella cannot post replies there. ` +
+      `${name} cannot take threads: Postarella does not post replies there yet. ` +
         `Schedule a single post for ${name} separately.`,
     );
   }

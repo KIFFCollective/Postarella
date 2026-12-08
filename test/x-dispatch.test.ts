@@ -131,6 +131,17 @@ describe("dispatching to X", () => {
     expect((await status(id)).error).toBe("X is not set up on this Postarella.");
   });
 
+  it("refuses a thread for X at schedule time, and writes nothing", async () => {
+    await expect(
+      schedulePost(
+        database,
+        { text: "Part 1", networks: ["x"], replies: [{ text: "Part 2" }] },
+        NOW,
+      ),
+    ).rejects.toThrow("X cannot take threads");
+    expect(await database.select().from(deliveries)).toEqual([]);
+  });
+
   it("refuses to schedule X text over 280 weighted characters", async () => {
     await expect(scheduleToX("你".repeat(141))).rejects.toThrow(/allows 280 characters/);
   });

@@ -1,4 +1,5 @@
-// Connections: which networks are connected, and the Bluesky and Mastodon forms.
+// Connections: which networks are connected, and the Bluesky, Mastodon and Discord
+// forms.
 //
 // The page never sends stored credentials to the browser: the loader returns only
 // the label and health of each connection.
@@ -12,6 +13,7 @@ import { z } from "zod";
 import { UserFacingError } from "../server/errors.ts";
 import {
   connectBluesky,
+  connectDiscord,
   connectMastodon,
   disconnect,
   listConnections,
@@ -31,6 +33,7 @@ export const loader = defineHandler(async (c) => {
   return {
     bluesky: find("bluesky"),
     mastodon: find("mastodon"),
+    discord: find("discord"),
     x: find("x"),
     // X is optional at deploy time (SPEC section 17 item 2).
     xConfigured: Boolean(env.X_CLIENT_ID && env.X_CLIENT_SECRET),
@@ -82,6 +85,27 @@ export const actions = {
   disconnectMastodon: defineHandler(async (c) => {
     requireAuth(c);
     await disconnect(db, "mastodon");
+  }),
+
+  connectDiscord: defineHandler.withValidator({
+    body: z.object({
+      webhookUrl: z.string().min(1, "Paste a webhook URL."),
+    }),
+  })(async (c, { body }) => {
+    requireAuth(c);
+    try {
+      await connectDiscord(db, body, env.CREDENTIALS_KEY);
+    } catch (error) {
+      if (error instanceof UserFacingError) {
+        throw new ValidationError({ webhookUrl: error.message });
+      }
+      throw error;
+    }
+  }),
+
+  disconnectDiscord: defineHandler(async (c) => {
+    requireAuth(c);
+    await disconnect(db, "discord");
   }),
 
   // Connecting X happens in the browser through Better Auth's linkSocial (see the

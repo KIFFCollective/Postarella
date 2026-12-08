@@ -25,12 +25,13 @@ export const schedulePostInput = z.object({
     .array(z.enum(NETWORKS))
     .min(1)
     .describe(
-      "Networks to post to. Bluesky, Mastodon and X are available in this version. " +
+      "Networks to post to. Bluesky, Discord, Mastodon and X are available in this version. " +
         "X charges per post, and about 13 times more for a post with a link.",
     ),
   text_overrides: z
     .object({
       bluesky: z.string().optional(),
+      discord: z.string().optional(),
       mastodon: z.string().optional(),
       x: z.string().optional(),
       youtube: z.string().optional(),

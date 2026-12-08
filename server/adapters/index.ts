@@ -27,10 +27,8 @@ const mastodonAdapter: Adapter = {
 
 const xAdapter: Adapter = {
   network: "x",
-  // X limits programmatic replies since 2026-02-23 (X changelog), and whether a reply
-  // to your own post is allowed is not documented. Threads stay refused for X until
-  // one real self-reply proves it works (docs/roadmap/v1.md, M6).
-  canReply: false,
+  // Pending the M6 self-reply test: X limits programmatic replies since 2026-02-23.
+  canReply: true,
   publish: (job, credentials) => publishToX(job, credentials as XCredentials),
 };
 

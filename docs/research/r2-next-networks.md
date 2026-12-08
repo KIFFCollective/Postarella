@@ -416,6 +416,12 @@ with a signed-in browser, which is unsupported and against the spirit of Postare
   may not be allowed at all. The reason it is common practice is reach: X is widely
   reported to show posts with links to fewer people. Measure on one test thread with
   X's usage numbers before promising savings in the README.
+- **Result, 2026-12-07 (M6):** X accepts a reply to your own post through the API on
+  the pay-per-use tier. A two-part self-reply without links cost about $0.03. A
+  two-part thread with the URL in part 2 cost about $0.215 on X, so the reply with a
+  URL was billed at the $0.20 URL price, not the $0.01 summoned price. Moving the link
+  into a reply does not save money on X; it may still help reach. Details and links in
+  DECISIONS (2026-12-07).
 
 ### How a thread fits the slice model
 

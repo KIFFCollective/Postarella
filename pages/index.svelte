@@ -40,8 +40,11 @@
           <tr>
             <td><LocalTime iso={slice.scheduledAt} /></td>
             <td>{NETWORK_NAMES[slice.network] ?? slice.network}</td>
-            <td><a href={`/posts/${slice.postId}`}>{slice.preview}</a></td>
-            <td>{slice.status}</td>
+            <td>
+              <a href={`/posts/${slice.postId}`}>{slice.preview}</a>
+              {#if slice.part > 1}<small>(part {slice.part})</small>{/if}
+            </td>
+            <td>{slice.waitingForPart ? `waiting for part ${slice.waitingForPart}` : slice.status}</td>
           </tr>
         {/each}
       </tbody>
@@ -59,7 +62,10 @@
           <tr>
             <td><LocalTime iso={slice.updatedAt} /></td>
             <td>{NETWORK_NAMES[slice.network] ?? slice.network}</td>
-            <td><a href={`/posts/${slice.postId}`}>{slice.preview}</a></td>
+            <td>
+              <a href={`/posts/${slice.postId}`}>{slice.preview}</a>
+              {#if slice.part > 1}<small>(part {slice.part})</small>{/if}
+            </td>
             <td>
               {#if slice.status === "sent" && slice.remoteUrl}
                 <a href={slice.remoteUrl} rel="noopener noreferrer" target="_blank">sent</a>

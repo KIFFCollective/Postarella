@@ -131,6 +131,23 @@ describe("connecting", () => {
 });
 
 describe("publishing", () => {
+  it("replies to the parent status for a later part of a thread", async () => {
+    const fetchMock = stubFetch(Response.json({ id: "1100", url: null }));
+    await publishToMastodon(
+      {
+        text: "Part two",
+        media: [],
+        idempotencyKey: "delivery-2",
+        replyTo: { root: { remoteId: "1000" }, parent: { remoteId: "1099" } },
+      },
+      CREDENTIALS,
+    );
+    expect(JSON.parse(fetchMock.mock.calls[0]![1]!.body as string)).toEqual({
+      status: "Part two",
+      in_reply_to_id: "1099",
+    });
+  });
+
   it("posts the status with the delivery id as Idempotency-Key", async () => {
     const fetchMock = stubFetch(
       Response.json({ id: "1099", url: "https://mastodon.example/@alice/1099" }),

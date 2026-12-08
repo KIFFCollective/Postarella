@@ -8,7 +8,7 @@
 // dispatcher can compare them directly in SQL.
 //
 
-import { index, integer, sqliteTable, text } from "void/schema-d1";
+import { index, integer, primaryKey, sqliteTable, text } from "void/schema-d1";
 
 /** A post before it is divided per network (a "wheel" in the dashboard). */
 export const posts = sqliteTable("posts", {
@@ -19,7 +19,29 @@ export const posts = sqliteTable("posts", {
   createdAt: text("created_at").notNull(),
 });
 
-/** One post going to one network (a "slice"). Its status follows SPEC section 9. */
+/**
+ * The second and later parts of a thread. Part 1 is the post itself (`posts.body` and
+ * `posts.media_ids`); part 2 replies to part 1, part 3 to part 2, and so on.
+ */
+export const postParts = sqliteTable(
+  "post_parts",
+  {
+    postId: text("post_id")
+      .notNull()
+      .references(() => posts.id),
+    // 2, 3, ... in thread order.
+    part: integer("part").notNull(),
+    body: text("body").notNull(),
+    // JSON array of media ids, like `posts.media_ids`.
+    mediaIds: text("media_ids").notNull().default("[]"),
+  },
+  (table) => [primaryKey({ columns: [table.postId, table.part] })],
+);
+
+/**
+ * One part of a post going to one network (a "slice"). Its status follows SPEC
+ * section 9. A thread has one delivery per network per part.
+ */
 export const deliveries = sqliteTable(
   "deliveries",
   {
@@ -28,13 +50,18 @@ export const deliveries = sqliteTable(
       .notNull()
       .references(() => posts.id),
     network: text("network").notNull(),
-    // Per-network text that replaces the post body. Unused until M2.
+    // Which part of the thread this delivery sends: 1 for the post itself.
+    part: integer("part").notNull().default(1),
+    // Per-network text that replaces this part's body.
     bodyOverride: text("body_override"),
     scheduledAt: text("scheduled_at").notNull(),
     // pending, sending, sent, failed or canceled.
     status: text("status").notNull(),
     attempts: integer("attempts").notNull().default(0),
     remoteId: text("remote_id"),
+    // Bluesky's content hash (CID) of the sent record. A reply must name its parent
+    // and the thread's root by URI and CID. Null on other networks.
+    remoteCid: text("remote_cid"),
     remoteUrl: text("remote_url"),
     error: text("error"),
     claimedAt: text("claimed_at"),

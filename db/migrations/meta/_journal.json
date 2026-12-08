@@ -50,6 +50,13 @@
       "when": 1796680585616,
       "tag": "20261207215625_vengeful_dazzler",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1796694533908,
+      "tag": "20261208014853_wakeful_the_executioner",
+      "breakpoints": true
     }
   ]
 }

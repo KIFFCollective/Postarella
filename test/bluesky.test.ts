@@ -55,6 +55,24 @@ describe("link facets", () => {
     ]);
   });
 
+  it("links a reply to the thread's root and its parent by URI and CID", () => {
+    const record = buildPostRecord("Part two", new Date(0), [], {
+      root: { remoteId: "at://did:plc:a/app.bsky.feed.post/1", cid: "cid-1" },
+      parent: { remoteId: "at://did:plc:a/app.bsky.feed.post/2", cid: "cid-2" },
+    });
+    expect(record.reply).toEqual({
+      root: { uri: "at://did:plc:a/app.bsky.feed.post/1", cid: "cid-1" },
+      parent: { uri: "at://did:plc:a/app.bsky.feed.post/2", cid: "cid-2" },
+    });
+  });
+
+  it("refuses a reply whose parent has no CID", () => {
+    const post = { remoteId: "at://did:plc:a/app.bsky.feed.post/1" };
+    expect(() =>
+      buildPostRecord("Part two", new Date(0), [], { root: post, parent: post }),
+    ).toThrow(PublishError);
+  });
+
   it("adds no embed to a post without images", () => {
     expect(buildPostRecord("Hi", new Date(0))).not.toHaveProperty("embed");
   });
@@ -120,6 +138,7 @@ describe("publishing", () => {
 
     expect(result).toEqual({
       remoteId: `at://${DID}/app.bsky.feed.post/abc`,
+      cid: "cid",
       url: `https://bsky.app/profile/${DID}/post/abc`,
     });
 

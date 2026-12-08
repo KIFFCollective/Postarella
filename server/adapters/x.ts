@@ -3,7 +3,8 @@
 //
 //   POST /2/media/upload    multipart: media, media_category  ->  {"data": {"id"}}
 //   POST /2/media/metadata  {"id", "metadata": {"alt_text": {"text"}}}  (if alt text)
-//   POST /2/tweets          {"text", "media": {"media_ids": [...]}}  ->  201 {"data": {"id"}}
+//   POST /2/tweets          {"text", "media": {"media_ids": [...]},
+//                            "reply": {"in_reply_to_tweet_id"}}  ->  201 {"data": {"id"}}
 //
 // Uploads need the media.write scope. Each alt text request costs about $0.005.
 //
@@ -38,9 +39,15 @@ export async function publishToX(
   }
 
   // With images, the text may be empty; X then needs no `text` field.
-  const post: { text?: string; media?: { media_ids: string[] } } = {};
+  const post: {
+    text?: string;
+    media?: { media_ids: string[] };
+    reply?: { in_reply_to_tweet_id: string };
+  } = {};
   if (job.text.trim() !== "") post.text = job.text;
   if (mediaIds.length > 0) post.media = { media_ids: mediaIds };
+  // A later part of a thread replies to the part directly above it.
+  if (job.replyTo) post.reply = { in_reply_to_tweet_id: job.replyTo.parent.remoteId };
 
   const response = await callApi(credentials, "POST", "/tweets", { json: post });
   if (response.status === 201 || response.ok) {

@@ -63,6 +63,18 @@ describe("publishing to X", () => {
   const credentials = { accessToken: "token-1" };
   const job = { text: "Hello X", media: [], idempotencyKey: "d1" };
 
+  it("replies to the parent post for a later part of a thread", async () => {
+    const fetchMock = stubFetch(Response.json({ data: { id: "1802" } }, { status: 201 }));
+    await publishToX(
+      { ...job, replyTo: { root: { remoteId: "1700" }, parent: { remoteId: "1701" } } },
+      credentials,
+    );
+    expect(JSON.parse(fetchMock.mock.calls[0]![1]!.body as string)).toEqual({
+      text: "Hello X",
+      reply: { in_reply_to_tweet_id: "1701" },
+    });
+  });
+
   it("posts the text and returns a link", async () => {
     const fetchMock = stubFetch(
       Response.json({ data: { id: "1800", text: "Hello X" } }, { status: 201 }),

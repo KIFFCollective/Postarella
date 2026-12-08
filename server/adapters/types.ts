@@ -23,6 +23,24 @@ export interface PublishJob {
   idempotencyKey: string;
   /** Images in the order they appear in the post. Empty for a text-only post. */
   media: PublishMedia[];
+  /**
+   * Set for part 2 and later of a thread: the earlier posts this one replies to, as
+   * the network returned them. Absent for a post that starts a thread or stands alone.
+   */
+  replyTo?: ReplyTarget;
+}
+
+/** A post already sent on the same network, as its adapter reported it. */
+export interface RemotePost {
+  remoteId: string;
+  /** Bluesky's record CID; undefined on other networks. */
+  cid?: string;
+}
+
+/** What a reply needs: the thread's first post and the post directly above it. */
+export interface ReplyTarget {
+  root: RemotePost;
+  parent: RemotePost;
 }
 
 /**
@@ -44,6 +62,8 @@ export interface PublishResult {
   remoteId: string;
   /** A link a person can open in a browser. */
   url: string;
+  /** Bluesky's record CID, which a reply to this post must name. */
+  cid?: string;
 }
 
 /**

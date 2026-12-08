@@ -79,9 +79,11 @@ export async function publishToMastodon(
   }
 
   // With images, the text may be empty; Mastodon then needs no `status` field.
-  const body: { status?: string; media_ids?: string[] } = {};
+  const body: { status?: string; media_ids?: string[]; in_reply_to_id?: string } = {};
   if (job.text.trim() !== "") body.status = job.text;
   if (mediaIds.length > 0) body.media_ids = mediaIds;
+  // A later part of a thread replies to the part directly above it.
+  if (job.replyTo) body.in_reply_to_id = job.replyTo.parent.remoteId;
 
   const response = await callApi(credentials, "POST", "/api/v1/statuses", {
     body,

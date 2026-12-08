@@ -58,8 +58,8 @@ export function createPostarellaMcpServer(): McpServer {
     {
       description:
         "Schedule a post to one or more connected networks. Returns the post with one " +
-        "delivery per network. Posts go out within about a minute of their time and " +
-        "can be checked with get_post.",
+        "delivery per network (per part, for a thread with `replies`). Posts go out " +
+        "within about a minute of their time and can be checked with get_post.",
       inputSchema: schedulePostInput,
     },
     (input) => respond(() => schedulePost(db, input)),
@@ -93,8 +93,8 @@ export function createPostarellaMcpServer(): McpServer {
     "cancel_post",
     {
       description:
-        "Cancel a post's deliveries that have not been sent yet. Deliveries already " +
-        "sending, sent or failed are left as they are.",
+        "Cancel a post's deliveries that have not been sent yet, every part of a thread " +
+        "included. Deliveries already sending, sent or failed are left as they are.",
       inputSchema: z.object({ post_id: z.string().describe("The post id from schedule_post.") }),
     },
     ({ post_id }) => respond(async () => ({ canceled: await cancelPost(db, post_id) })),
@@ -105,16 +105,25 @@ export function createPostarellaMcpServer(): McpServer {
     {
       description:
         "Send a post's failed deliveries again on the next dispatcher run. Sent " +
-        "deliveries are never touched. Optionally retry one network only. A delivery " +
+        "deliveries are never touched. Optionally retry one network or one part of a " +
+        "thread only; later parts were held back and follow the retried part. A delivery " +
         "whose error says it may or may not have been published could already be " +
         "live; check the network before retrying it.",
       inputSchema: z.object({
         post_id: z.string().describe("The post id from schedule_post."),
         network: z.enum(NETWORKS).optional().describe("Retry only this network."),
+        part: z
+          .number()
+          .int()
+          .min(1)
+          .optional()
+          .describe("Retry only this part of a thread (1 is the first post)."),
       }),
     },
-    ({ post_id, network }) =>
-      respond(async () => ({ retried: await retryFailed(db, post_id, network ?? null) })),
+    ({ post_id, network, part }) =>
+      respond(async () => ({
+        retried: await retryFailed(db, post_id, { network: network ?? null, part: part ?? null }),
+      })),
   );
 
   return server;

@@ -84,6 +84,11 @@ export class PublishError extends Error {
 export interface Adapter {
   network: Network;
   /**
+   * True when a post can reply to an earlier one, so the network can take a thread.
+   * A network that cannot is refused for multi-part posts at schedule time.
+   */
+  canReply: boolean;
+  /**
    * Publishes one post. `credentials` is the decrypted object the connection stored
    * for this network. Throws PublishError with a readable message; never retries.
    */

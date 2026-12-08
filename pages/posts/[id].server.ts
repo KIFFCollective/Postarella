@@ -1,4 +1,4 @@
-// One post: its text, and each network's status, link and error, with cancel and
+// One post: its text (every part, for a thread), and each network's status, link and error, with cancel and
 // retry buttons. The buttons call the same services as the MCP tools.
 
 import { defineHandler, type InferProps } from "void";
@@ -28,10 +28,13 @@ export const actions = {
   }),
 
   retry: defineHandler.withValidator({
-    body: z.object({ network: z.enum(NETWORKS).optional() }),
+    body: z.object({
+      network: z.enum(NETWORKS).optional(),
+      part: z.number().int().min(1).optional(),
+    }),
   })(async (c, { body }) => {
     requireAuth(c);
     const { id } = c.req.param() as PageParams<"/posts/[id]">;
-    await retryFailed(db, id, body.network ?? null);
+    await retryFailed(db, id, { network: body.network ?? null, part: body.part ?? null });
   }),
 };

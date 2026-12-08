@@ -170,8 +170,9 @@ M0 code was finished and verified locally on 2026-10-23. The last two roadmap bo
 
 ## M5: open items
 
-- [ ] **[Operator]** Create a webhook in a Discord channel and paste its URL on the
+- [x] **[Operator]** Create a webhook in a Discord channel and paste its URL on the
       Connections page.
-- [ ] **[Agent]** Definition of done: one post with an image and alt text reaches
-      Discord, and `get_post` shows the Discord message link.
+- [x] **[Agent]** Definition of done: one post with an image and alt text reaches
+      Discord, and `get_post` shows the Discord message link. Done 2026-12-08:
+      https://discord.com/channels/843913843863584798/1080601874471854190/1579674712009875486
 - [ ] **[Operator]** Review and merge the M5 pull request.

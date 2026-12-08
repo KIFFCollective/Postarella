@@ -2,6 +2,7 @@
 // browser and must not import server modules.
 export const NETWORK_NAMES: Record<string, string> = {
   bluesky: "Bluesky",
+  discord: "Discord",
   mastodon: "Mastodon",
   x: "X",
   youtube: "YouTube",

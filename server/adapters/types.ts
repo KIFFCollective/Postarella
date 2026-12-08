@@ -2,12 +2,13 @@
 // delivery into one public post on one network. It never retries: a failed or
 // uncertain send is reported and the owner decides what to do (SPEC section 9).
 
-export const NETWORKS = ["bluesky", "mastodon", "x", "youtube"] as const;
+export const NETWORKS = ["bluesky", "discord", "mastodon", "x", "youtube"] as const;
 export type Network = (typeof NETWORKS)[number];
 
 /** Names for people, used in messages and on the dashboard. */
 export const NETWORK_NAMES: Record<Network, string> = {
   bluesky: "Bluesky",
+  discord: "Discord",
   mastodon: "Mastodon",
   x: "X",
   youtube: "YouTube",

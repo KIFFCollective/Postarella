@@ -285,13 +285,14 @@ export interface PublishResult {
 }
 
 export interface Adapter {
-  network: "bluesky" | "mastodon" | "x" | "youtube";
+  network: "bluesky" | "discord" | "mastodon" | "x" | "youtube";
   // Throws Error with a human-readable message. Never retries internally.
   publish(job: PublishJob, auth: unknown): Promise<PublishResult>;
 }
 ```
 
-Adapters upload images one at a time, so at most one file is in memory. Every network
+Adapters upload images one at a time, so at most one file is in memory, except Discord,
+which takes every image in one request (images capped at 8 MiB each). Every network
 needs a sized body (a raw blob for Bluesky, multipart for Mastodon and X), which is
 why media is a lazy `Blob` rather than a stream (DECISIONS 2026-12-07, M4).
 
@@ -331,6 +332,20 @@ Facts below are from research on 2026-10-22 and 23. VERIFY each against official
 - Text: 280 weighted characters (twitter-text v3 rules: most Latin counts 1, everything
   else 2, each emoji 2, each URL 23). Prices (checked 2026-12-03): $0.015 per post,
   $0.200 per post with a URL.
+
+**Discord**
+
+- A channel webhook URL pasted on the Connections page, stored encrypted; the whole URL
+  is a secret. No bot and no bot token, so posts in an announcement channel are not
+  crossposted (DECISIONS 2026-12-07).
+- One `POST /webhooks/{id}/{token}?wait=true` per post: `content` up to 2000
+  characters, up to 4 images in one multipart body with alt text in
+  `attachments[].description` (1024 characters), `allowed_mentions` that parses
+  nothing. Images up to 8 MiB each.
+- Connecting checks the webhook with a free `GET`. A 401, 403 or 404 marks the
+  connection broken; a 429 fails the delivery without a retry.
+- The post link is `https://discord.com/channels/{guild_id}/{channel_id}/{message_id}`;
+  the API docs do not document this format.
 
 **YouTube** (highest risk, built last)
 

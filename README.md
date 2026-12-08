@@ -6,8 +6,8 @@ A tiny, self-hosted cross-posting router for your own Cloudflare account. An AI 
 (like Claude) posts through an MCP server, and a small dashboard handles setup and shows
 the queue. Free software under AGPL-3.0-or-later.
 
-**Status:** early, but it posts. Bluesky, Mastodon and X work (X is optional). YouTube
-and media uploads come later. Claude schedules posts through the MCP tools; the
+**Status:** early, but it posts. Bluesky, Discord, Mastodon and X work (X is optional),
+with images and alt text. YouTube comes later. Claude schedules posts through the MCP tools; the
 dashboard has a Board, Compose, Connections and a page per post.
 
 ## Run it locally
@@ -55,6 +55,9 @@ Open **Connections** in the dashboard. Claude never sees any network credentials
 - **Mastodon:** your instance address and an access token from Preferences,
   Development, New application, with the scopes `read:accounts`, `write:statuses` and
   `write:media`. Without `write:media`, posts with images fail on Mastodon.
+- **Discord:** a channel webhook URL (Edit Channel, Integrations, Webhooks, New
+  Webhook, Copy Webhook URL). Anyone with the URL can post to that channel, so treat
+  it like a password. Images up to 8 MB each.
 - **X:** optional, and it costs money. See below.
 
 ### Setting up X
@@ -82,7 +85,7 @@ accepts the connection.
 ## What it costs
 
 - **Cloudflare:** the Workers free plan is enough for personal use.
-- **Bluesky and Mastodon:** free.
+- **Bluesky, Discord and Mastodon:** free.
 - **X (pay per use, prices from docs.x.com on 2026-12-03):** about **$0.015 per post**,
   and about **$0.20 per post that contains a link**, roughly 13 times more. Compose
   warns you before you schedule an X post with a link, and `schedule_post` returns the

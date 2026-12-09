@@ -192,3 +192,10 @@ M0 code was finished and verified locally on 2026-10-23. The last two roadmap bo
 - [ ] **[Operator]** Optional: click through Compose (Add a reply) and the post page
       for a thread in a browser. They were built and type-checked, not clicked.
 - [ ] **[Operator]** Review and merge the M6 pull request.
+
+## M7: before the build
+
+- [ ] **[Operator]** Prepare Meta by hand with `docs/guides/meta-setup.md`: Page,
+      professional Instagram account, Business-type app with Facebook Login for
+      Business and Instagram, App Roles, the five values in Infisical
+      `prod:/postarella`, and the signed-out visibility test (step 7).

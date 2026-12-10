@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // Sending deliveries. This is the state machine from SPEC section 9:
 //
 //   pending --claim--> sending --ok--> sent

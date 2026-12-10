@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // Server environment values, read through `env` from "void/env".
 // Development values come from env/.env.schema (varlock). Production values live in
 // Infisical prod:/postarella and reach the Worker through `pnpm run deploy`.

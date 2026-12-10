@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from "vite-plus/test";
 import { APIError } from "better-auth/api";
 import { OWNER_EXISTS_MESSAGE, assertNoOwnerYet } from "../server/owner.ts";

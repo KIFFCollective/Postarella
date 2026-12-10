@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // One post: its text (every part, for a thread), and each network's status, link and error, with cancel and
 // retry buttons. The buttons call the same services as the MCP tools.
 

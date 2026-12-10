@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // Encryption for credentials the owner types into the dashboard (Bluesky app
 // passwords, Mastodon tokens). Uses AES-256-GCM from the Web Crypto API, which both
 // Workers and Node provide.

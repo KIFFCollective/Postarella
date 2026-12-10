@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // refreshLock: a Better Auth plugin that lets only one request at a time refresh a
 // linked account's OAuth tokens.
 //

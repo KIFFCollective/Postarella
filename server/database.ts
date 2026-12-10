@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // The type of a Drizzle client for Postarella's D1 database.
 //
 // Services take the client as their first argument instead of importing `db`

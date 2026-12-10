@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // Browser-side Better Auth client for the dashboard pages.
 //
 // The OAuth provider client plugin matters during an OAuth login (for example when

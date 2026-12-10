@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // The MCP tools Postarella offers. Tools stay thin: they check the input shape,
 // call a service, and turn the result into text. Business logic lives in
 // server/services/* (SPEC section 4, principle 7).

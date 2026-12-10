@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // An in-memory database for tests, so service code runs against real SQL.
 //
 // Void's `createDb` expects a Cloudflare D1 binding. This file provides a small

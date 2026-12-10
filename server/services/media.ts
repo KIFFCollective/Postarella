@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // Media: images stored in R2 and listed in the `media` table, waiting to be attached
 // to posts. Files arrive two ways: uploaded from the dashboard (the Cellar page), or
 // fetched from a URL by the `upload_media` tool. Both end in `saveImage`.

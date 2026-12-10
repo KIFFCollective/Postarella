@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // Manual smoke test: the full OAuth + MCP flow that Claude performs, run against a
 // Postarella URL. Never runs in CI.
 //

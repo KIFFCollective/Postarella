@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // The MCP endpoint that Claude (or another MCP client) talks to.
 //
 // Stateless: every request builds a fresh MCP server, so nothing is kept between

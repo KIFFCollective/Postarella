@@ -90,7 +90,7 @@ Cheese words are for humans. Code uses plain names.
 | Queues          | Void `queues/`                                                                                                | v2 only. Void configures no dead-letter queue                                                                                                                                                  |
 | Images          | Cloudflare Images transformations                                                                             | v2 only                                                                                                                                                                                        |
 | Secrets         | `env.ts` + Infisical + `scripts/secrets.mjs`                                                                  | `BETTER_AUTH_SECRET` is created by Void on deploy. The maintainer's deploy pushes values from Infisical first (`pnpm run deploy`, TECH_STACK 8.8)                                              |
-| Deploy          | `void deploy` to the owner's Cloudflare account                                                               | Commit `void.lock.json`                                                                                                                                                                        |
+| Deploy          | `void deploy` to the owner's Cloudflare account                                                               | `void.lock.json` is not committed (DECISIONS 2026-12-09)                                                                                                                                       |
 
 ## 6. Architecture
 

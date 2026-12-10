@@ -29,6 +29,28 @@ in `pnpm-lock.yaml`.
 
 Every direct runtime dependency is MIT or Apache-2.0. Check again after upgrades.
 
+## Deploying the existing project
+
+`void.lock.json` stopped being committed after `8e79005`. It is not a secret, but it names
+the maintainer's account and database.
+
+**Pulling that change deletes the file** from a checkout that had it unchanged. (With local
+changes to it, Git refuses to pull; copy the file aside first.) Put it back with:
+
+```sh
+git show 8e79005:void.lock.json > void.lock.json
+```
+
+Git now ignores it, so it stays. A new clone or worktree has none: copy it from a checkout
+that does, which is also the newer copy if a deploy has changed it since.
+
+Restore it **before** `pnpm run deploy`. If it is lost altogether, Void 1.13.1's source
+shows that `void deploy` asks which account to use, adopts the D1 database and R2 bucket by
+name (`postarella-db`, `postarella-storage`) and writes a new file; this has not been run.
+In that case run `pnpm exec void deploy` once before using `pnpm run deploy`, whose secrets
+step reads the Worker name from the file. Choosing the wrong account creates a second,
+empty deployment.
+
 ## Left for the Operator
 
 ### Before making the repository public
@@ -36,7 +58,8 @@ Every direct runtime dependency is MIT or Apache-2.0. Check again after upgrades
 Decide whether each of these is acceptable to publish. None is a credential.
 
 - Commit history carries your work email address as the author of many commits.
-- `void.lock.json` shows the Cloudflare account ID and D1 database ID.
+- Git history still holds old copies of `void.lock.json`, with the Cloudflare account ID
+  and D1 database ID. The file is no longer committed.
 - `docs/DECISIONS.md` and `docs/roadmap/v1.md` link to test posts, including Discord
   server and channel IDs.
 - `package.json` names the Infisical project ID.
@@ -57,7 +80,7 @@ Postarella. It has not been run: these steps come from Void's docs and source. W
 - [ ] A new account may be asked to choose a `workers.dev` subdomain.
 - [ ] `void secret put CREDENTIALS_KEY` works before the Worker exists (Void creates a
       placeholder Worker that the first deploy replaces).
-- [ ] With `void.lock.json` deleted, the deploy creates D1, R2, the cron trigger and
+- [ ] With no `void.lock.json`, the deploy creates D1, R2, the cron trigger and
       `BETTER_AUTH_SECRET`.
 - [ ] The Workers free plan is enough: password sign-in and image upload are the likely
       places to hit its CPU limit. If not, correct the cost table in the README.

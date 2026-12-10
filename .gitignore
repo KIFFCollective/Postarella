@@ -10,6 +10,8 @@ node_modules/
 .void/
 .wrangler/
 .void-wrangler.jsonc
+# Void's record of one deployment's account and resource IDs (docs/DECISIONS.md).
+void.lock.json
 *.pem
 *.key
 

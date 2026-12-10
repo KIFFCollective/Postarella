@@ -37,21 +37,13 @@ cd Postarella
 pnpm install
 ```
 
-**1. Remove the maintainer's deploy record.** `void.lock.json` holds the account and
-resource IDs of the maintainer's own deployment. Delete it before your first deploy; the
-deploy writes a new one for your account.
-
-```sh
-rm void.lock.json
-```
-
-**2. Sign in to Cloudflare.** This opens your browser.
+**1. Sign in to Cloudflare.** This opens your browser.
 
 ```sh
 pnpm exec void connect --platform cloudflare
 ```
 
-**3. Set the encryption key.** It encrypts the network credentials you type into the
+**2. Set the encryption key.** It encrypts the network credentials you type into the
 dashboard. Make one, save it in your password manager, then paste it at the prompt.
 
 ```sh
@@ -62,19 +54,22 @@ pnpm exec void secret put CREDENTIALS_KEY
 Keep this key. If you replace it, every stored credential becomes unreadable and you have
 to connect each network again.
 
-**4. Deploy.** This builds, creates the D1 database and R2 bucket, applies the database
+**3. Deploy.** This builds, creates the D1 database and R2 bucket, applies the database
 migrations and publishes the Worker.
 
 ```sh
 pnpm exec void deploy
 ```
 
-**5. Create the owner account straight away.** Open the URL the deploy printed and sign
+**4. Create the owner account straight away.** Open the URL the deploy printed and sign
 up. The first account is the owner and sign-up closes after it. Until you do this,
 anyone who finds the URL could claim it.
 
-**6. Connect Claude.** Add `<your URL>/mcp` to Claude as a custom connector, sign in and
+**5. Connect Claude.** Add `<your URL>/mcp` to Claude as a custom connector, sign in and
 approve it.
+
+The deploy writes `void.lock.json`, which records your account and resource IDs. Git
+ignores it; keep it where you deploy from.
 
 Use `pnpm exec void deploy`, not `pnpm run deploy`: the latter first copies secrets from
 the maintainer's secret store (Infisical) and fails without access to one. To update

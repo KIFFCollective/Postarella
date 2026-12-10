@@ -442,3 +442,12 @@ entries mean YouTube and open source readiness, now M8 and M9.
   entry above and the "commit it" advice in Void's docs and TECH_STACK. It describes one
   deployment, and a public repository should not carry the maintainer's. CI does not need
   it (check and build pass without it). Whoever deploys keeps their own copy.
+- 2026-12-10: Version policy: caret ranges plus the lockfile; exact pins only for holds
+  recorded here. hono left Void's range (`>=4.13.19 <4.13.24`) for `^4.13.19`
+  (`server/user-count.ts` imports its `Context` type). `.npmrc` was already removed on
+  2026-12-02.
+- 2026-12-10: Void and @void/svelte 1.13.1 -> 1.14.0, fixing the vp dev bug ("Worker var
+  CREDENTIALS_KEY conflicts with a Cloudflare binding", docs/ISSUES.md). Void 1.14.0
+  declares `better-auth: ^1.7.30`, so better-auth and its plugins (@better-auth/mcp,
+  @better-auth/oauth-provider) moved 1.7.29 -> 1.7.30 to stay on one version. Checked:
+  `vp check`, `vp test` (195 tests), `vp build`, and the dev server start.

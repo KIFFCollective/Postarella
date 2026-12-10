@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // PublishMedia items for adapter tests, with a counter of how often each file is read.
 
 import type { PublishMedia } from "../../server/adapters/types.ts";

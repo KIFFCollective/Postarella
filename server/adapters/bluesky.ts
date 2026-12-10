@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // Posts to Bluesky with a handle and an app password, using the AT Protocol's
 // HTTP API (XRPC) directly. No SDK: two requests are all a text post needs.
 //

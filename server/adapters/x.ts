@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // Posts to X with the owner's OAuth 2.0 user access token, which Better Auth stores
 // and refreshes (see server/services/x-token.ts). X API v2, no SDK.
 //

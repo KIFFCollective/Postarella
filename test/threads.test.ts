@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // Threads (M6): a post with replies. Each part goes to each network as its own
 // delivery, and a network's part k+1 waits until its part k is sent. Fetch is
 // stubbed so no test talks to a real network.

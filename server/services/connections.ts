@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // Network connections: which networks Postarella can post to, and the encrypted
 // credentials for networks connected by a form (Bluesky, Mastodon and Discord).
 //

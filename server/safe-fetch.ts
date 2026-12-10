@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // Fetches an image from a URL someone else chose, for the `upload_media` tool.
 //
 // This is a server-side request forgery surface (SPEC section 12): a prompt injection

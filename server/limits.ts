@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // Per-network rules for post text, checked before any delivery row is created
 // (SPEC section 10). A post that breaks a rule is refused with a clear message.
 // Text is never shortened silently.

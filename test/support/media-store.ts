@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // An in-memory stand-in for the R2 bucket, shaped like the MediaStore interface.
 
 import type { MediaStore } from "../../server/services/media.ts";

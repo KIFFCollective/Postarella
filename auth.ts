@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // Better Auth configuration, extended from Void's defaults.
 //
 // Void creates the Better Auth instance per request and mounts it at /api/auth.

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // Posts to one Discord channel with a channel webhook URL the owner made in Discord
 // (Server Settings, Integrations, Webhooks). No bot and no bot token (DECISIONS
 // 2026-12-07), so posts in an announcement channel are not crossposted.

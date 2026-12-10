@@ -12,7 +12,7 @@ Audience: Claude Code (implementer) and the maintainer (reviewer, decision maker
 
 Files: this spec is the stable contract. Work is split into sessions:
 
-- `docs/roadmap/v1.md`: milestones M0 to M6 (the first release)
+- `docs/roadmap/v1.md`: milestones M0 to M9 (the first release)
 - `docs/roadmap/v2.md`: outbox with Cloudflare Queues, image optimization, extras
 - `AGENTS.md`: working agreement for every session
 - `docs/DECISIONS.md`: running log of choices
@@ -21,7 +21,7 @@ Files: this spec is the stable contract. Work is split into sessions:
 - `docs/TODO.md`: open work flagged [Operator] or [Agent]
 
 Versioning: Postarella follows Semantic Versioning (https://semver.org). The first
-release (end of v1, M6) is `0.1.0`. Until `1.0.0`, minor versions may break things.
+release (end of v1, M9) is `0.1.0`. Until `1.0.0`, minor versions may break things.
 
 ## 1. Vocabulary (dashboard and docs only)
 

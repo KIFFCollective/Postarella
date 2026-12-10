@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import { defineHandler, type InferProps } from "void";
 import { ownerExists } from "../server/owner.ts";
 import { countUsers } from "../server/user-count.ts";

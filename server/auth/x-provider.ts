@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // Better Auth settings for the X (Twitter) provider, used only to link the owner's X
 // account for posting, never to sign in.
 //

@@ -2,6 +2,10 @@
 
 One short entry per non-obvious choice. Newest at the bottom.
 
+This is a log, so old entries are not rewritten: where two disagree, the later one
+holds. On 2026-12-07 the milestones were renumbered, so "M5" and "M6" in earlier
+entries mean YouTube and open source readiness, now M8 and M9.
+
 - 2026-10-23: Project name is Postarella (working title). M0 is called the Cheese Knife.
 - 2026-10-23: Semantic Versioning. First release is `0.1.0` (end of M6). Dependencies
   pinned to exact versions, upgraded deliberately with an entry here. Package manager: npm.
@@ -424,3 +428,13 @@ One short entry per non-obvious choice. Newest at the bottom.
     reply, in reply to Mastodon part 1.
   - Deployed 2026-12-07 (2026-12-08 02:10 UTC), version fa081363, with X kept in
     threads. No migration.
+- 2026-12-09: M9 documentation was written before M7 (Meta) and M8 (YouTube) exist, so
+  the README describes only the four networks that work and calls the others planned.
+- 2026-12-09: Self-hosters deploy with `void secret put` and `void deploy`, after
+  deleting the committed `void.lock.json`, which names the maintainer's account and
+  database. The file stays committed because the maintainer's deploys need it.
+- 2026-12-09: SPDX headers are on this project's own `.ts`, `.svelte` and `.mjs`
+  files. Generated migrations and the template-owned `scripts/secrets.mjs` are left
+  alone (an update would overwrite the header).
+- 2026-12-09: `BETTER_AUTH_SECRET` was added to `env/.env.schema` so that
+  `vp preview` runs locally while `pnpm run dev` is broken (docs/ISSUES.md).

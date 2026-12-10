@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // Finds web links in post text. Bluesky needs their positions to make them
 // clickable, and Mastodon counts each one as a fixed number of characters.
 

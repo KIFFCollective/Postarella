@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // Gets the owner's X access token from Better Auth, for the dispatcher.
 //
 // Better Auth refreshes the token when it is about to expire. The refreshLock plugin

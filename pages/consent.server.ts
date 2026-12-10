@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // The OAuth consent screen: the owner approves (or denies) an app such as Claude
 // acting on their behalf. Better Auth sends the browser here with a signed query
 // string (client_id, scope, and a signature).

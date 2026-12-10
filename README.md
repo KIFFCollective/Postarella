@@ -6,107 +6,199 @@ A tiny, self-hosted cross-posting router for your own Cloudflare account. An AI 
 (like Claude) posts through an MCP server, and a small dashboard handles setup and shows
 the queue. Free software under AGPL-3.0-or-later.
 
-**Status:** early, but it posts. Bluesky, Discord, Mastodon and X work (X is optional),
-with images and alt text. YouTube comes later. Claude schedules posts through the MCP tools; the
-dashboard has a Board, Compose, Connections and a page per post.
+![The Board: upcoming and sent posts for each network](docs/images/board.png)
 
-## Run it locally
+_The Board, shown with made-up posts and accounts._
 
-Needs Node.js 24.22+ or 26.12+ (an LTS release; Void refuses Node 25) and pnpm
-(`npm install -g pnpm@latest`).
+**Status:** early, but it posts. It is not yet at its first release (`0.1.0`).
 
-```sh
-pnpm install
-pnpm run env        # writes .env from env/.env.schema (local values only)
-pnpm run dev        # http://localhost:5173 (local D1 database, migrations applied)
-pnpm run check      # format, lint, type checks and unit tests (Vite+)
-```
+- **Works:** Bluesky, Mastodon, Discord and X (X is optional and costs money). Text,
+  images with alt text, scheduling, and threads on all four.
+- **Planned, not built:** Facebook Page and Instagram (roadmap M7), YouTube (M8).
 
-Open http://localhost:5173 and create the owner account. The first account is the
-owner, and sign-up closes after that.
-
-To try the whole Claude-style OAuth flow against a running server, sign up locally
-with `POSTARELLA_EMAIL` and `POSTARELLA_PASSWORD` from `.env` once, then:
-
-```sh
-pnpm run smoke:mcp http://localhost:5173
-```
-
-Against a deployed copy, pass your own owner credentials instead:
-`POSTARELLA_EMAIL=you@example.com POSTARELLA_PASSWORD=... pnpm run smoke:mcp https://<your-url>`.
+Claude schedules posts through seven MCP tools (`schedule_post`, `list_queue`,
+`get_post`, `cancel_post`, `retry_failed`, `upload_media`, `list_connections`). The
+dashboard has a Board, Compose, the Cellar (your images), Connections and a page per
+post. One deployment has one owner.
 
 ## Deploy
 
+About 10 minutes. You need:
+
+- A [Cloudflare account](https://dash.cloudflare.com/sign-up) with R2 enabled (open
+  **R2** in the dashboard once; Cloudflare may ask for a payment method even for the
+  free allowance).
+- Node.js 24.22+ or 26.12+ (an LTS release; Void refuses Node 25), pnpm
+  (`npm install -g pnpm@latest`) and git.
+
 ```sh
-pnpm exec void connect --platform cloudflare   # opens your browser to sign in to Cloudflare
-pnpm exec void deploy                          # builds, creates D1, applies migrations, deploys
+git clone https://github.com/KIFFCollective/Postarella.git
+cd Postarella
+pnpm install
 ```
 
-Right after the first deploy, open your deployed URL and create the owner account.
-Until you do, anyone who finds the URL could claim it. Then add `<your URL>/mcp` to
-Claude as a custom connector.
+**1. Remove the maintainer's deploy record.** `void.lock.json` holds the account and
+resource IDs of the maintainer's own deployment. Delete it before your first deploy; the
+deploy writes a new one for your account.
+
+```sh
+rm void.lock.json
+```
+
+**2. Sign in to Cloudflare.** This opens your browser.
+
+```sh
+pnpm exec void connect --platform cloudflare
+```
+
+**3. Set the encryption key.** It encrypts the network credentials you type into the
+dashboard. Make one, save it in your password manager, then paste it at the prompt.
+
+```sh
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+pnpm exec void secret put CREDENTIALS_KEY
+```
+
+Keep this key. If you replace it, every stored credential becomes unreadable and you have
+to connect each network again.
+
+**4. Deploy.** This builds, creates the D1 database and R2 bucket, applies the database
+migrations and publishes the Worker.
+
+```sh
+pnpm exec void deploy
+```
+
+**5. Create the owner account straight away.** Open the URL the deploy printed and sign
+up. The first account is the owner and sign-up closes after it. Until you do this,
+anyone who finds the URL could claim it.
+
+**6. Connect Claude.** Add `<your URL>/mcp` to Claude as a custom connector, sign in and
+approve it.
+
+Use `pnpm exec void deploy`, not `pnpm run deploy`: the latter first copies secrets from
+the maintainer's secret store (Infisical) and fails without access to one. To update
+later, `git pull`, `pnpm install` and `pnpm exec void deploy`.
 
 ## Connecting networks
 
 Open **Connections** in the dashboard. Claude never sees any network credentials.
 
-- **Bluesky:** your handle and an app password (Settings, Privacy and security, App
-  passwords).
-- **Mastodon:** your instance address and an access token from Preferences,
-  Development, New application, with the scopes `read:accounts`, `write:statuses` and
-  `write:media`. Without `write:media`, posts with images fail on Mastodon.
-- **Discord:** a channel webhook URL (Edit Channel, Integrations, Webhooks, New
-  Webhook, Copy Webhook URL). Anyone with the URL can post to that channel, so treat
-  it like a password. Images up to 8 MB each.
-- **X:** optional, and it costs money. See below.
+### Bluesky
 
-### Setting up X
+Your handle and an app password (Settings, Privacy and security, App passwords). Sign-in
+goes to `bsky.social`, so accounts on a self-hosted PDS are not supported yet.
 
-X is the only network that charges per post, so a deploy works without it.
+### Mastodon
+
+Your instance address and an access token from Preferences, Development, New application,
+with the scopes `read:accounts`, `write:statuses` and `write:media`. Without
+`write:media`, posts with images fail on Mastodon.
+
+### Discord
+
+A channel webhook URL (Edit Channel, Integrations, Webhooks, New Webhook, Copy Webhook
+URL). Anyone with the URL can post to that channel, so treat it like a password.
+
+### X
+
+Optional. X is the only network that charges per post, so a deploy works without it.
 
 1. Sign in at [console.x.com](https://console.x.com) and buy some API credits (X has no
    free allowance; a few dollars covers hundreds of plain posts).
 2. Create an app of type **Web App** (a confidential client).
 3. Add the callback URL `https://<your-url>/api/auth/callback/twitter`. The Connections
    page shows the exact address for your deploy. For local development X requires
-   `http://127.0.0.1:5173/api/auth/callback/twitter` (not `localhost`), so open the
-   dashboard at `http://127.0.0.1:5173` when connecting X locally.
-4. Give the app's Client ID and Client Secret to the server as `X_CLIENT_ID` and
-   `X_CLIENT_SECRET`, then deploy again. With Infisical, put them in
-   `prod:/postarella` and run `pnpm run deploy`. Without Infisical, use
-   `pnpm exec void secret put X_CLIENT_ID=<id>` and
-   `pnpm exec void secret put X_CLIENT_SECRET=<secret>`, then deploy.
+   `127.0.0.1` rather than `localhost`.
+4. Give the app's Client ID and Client Secret to the server, then deploy again:
+
+   ```sh
+   pnpm exec void secret put X_CLIENT_ID
+   pnpm exec void secret put X_CLIENT_SECRET
+   pnpm exec void deploy
+   ```
+
 5. On the Connections page, click **Connect X** and approve on X. Postarella asks for
    `tweet.read tweet.write users.read media.write offline.access`.
 
 The **Check** button refreshes the X token, which is free. It confirms that X still
 accepts the connection.
 
+### Facebook, Instagram and YouTube
+
+Not built yet, so there is nothing to set up. See `docs/roadmap/v1.md`.
+
 ## What it costs
 
-- **Cloudflare:** the Workers free plan is enough for personal use.
-- **Bluesky, Discord and Mastodon:** free.
-- **X (pay per use, prices from docs.x.com on 2026-12-03):** about **$0.015 per post**,
-  and about **$0.20 per post that contains a link**, roughly 13 times more. Compose
-  warns you before you schedule an X post with a link, and `schedule_post` returns the
-  same warning to Claude. Link-heavy posting on X gets expensive quickly. Connecting X
-  costs about $0.01 (one profile lookup). X can change its prices; the console shows the
-  current ones.
+| Service                    | Cost                                                   |
+| -------------------------- | ------------------------------------------------------ |
+| Cloudflare                 | The free plans are meant to be enough for personal use |
+| Bluesky, Mastodon, Discord | Free                                                   |
+| X, plain post              | About **$0.015** per post                              |
+| X, post containing a link  | About **$0.20** per post, roughly 13 times more        |
+| X, connecting the account  | About $0.01, once (one profile lookup)                 |
 
-## Where to start
+X prices are from docs.x.com on 2026-12-03. X can change them; its console shows the
+current ones.
 
-- `docs/SPEC.md`: the stable contract (goals, stack, architecture, data model).
-- `docs/roadmap/v1.md`: first release, split into session-sized milestones.
-- `docs/roadmap/v2.md`: outbox with Cloudflare Queues, image optimization, extras.
+## Known limits
+
+- **X pricing:** each part of a thread is billed as a post. Compose warns before you
+  schedule a link, and `schedule_post` returns the same warning to Claude. A bare domain
+  such as `example.com` is not detected, but X still bills it as a link.
+- **X replies:** Postarella only replies to its own posts, to make threads. X restricts
+  automated replies to other people.
+- **Text length:** Bluesky 300 characters, X 280 (also for Premium accounts), Discord
+  2000, Mastodon whatever your instance allows (read when you connect).
+- **Images:** at most 4 per post; JPEG, PNG, GIF or WebP. Per image: Bluesky 2 MB, X
+  5 MB, Discord 8 MB, Mastodon your instance's limit. Nothing is resized or converted.
+- **No video** on any network.
+- **Planned networks:** Instagram will need an image and will only accept JPEG. YouTube
+  has a daily upload quota (100 uploads by default).
+
+## Run it locally
+
+```sh
+pnpm install
+pnpm run env               # writes .env with random local-only values
+pnpm run build
+pnpm exec void db migrate  # creates the local database
+pnpm exec vp preview       # http://localhost:4173
+pnpm run check             # format, lint, type checks and unit tests
+```
+
+`pnpm run dev` is the usual dev server, but it does not start on Void 1.13.1 (see
+`docs/ISSUES.md`), hence the build and preview steps.
+
+To try the whole Claude-style OAuth flow against a running server, create the owner
+account with `POSTARELLA_EMAIL` and `POSTARELLA_PASSWORD` from `.env`, then:
+
+```sh
+pnpm run smoke:mcp http://localhost:4173
+```
+
+Against a deployed copy, set `POSTARELLA_EMAIL` and `POSTARELLA_PASSWORD` to your owner
+account in the environment first.
+
+## More
+
+- [`CONTRIBUTING.md`](CONTRIBUTING.md): how to contribute.
+- [`SECURITY.md`](SECURITY.md): how to report a vulnerability.
+- `docs/SPEC.md`: goals, stack, architecture and data model.
+- `docs/roadmap/`: what is planned.
 - `docs/DECISIONS.md`: why things are the way they are.
-- `docs/TODO.md`: open work, flagged for the maintainer (Operator) or a coding agent.
 - `AGENTS.md`: the working agreement for AI coding sessions.
-
-Starting a session: open the repo in Claude Code and say
-"Get started on M0" (it will read `AGENTS.md`, `docs/SPEC.md`, and the v1 roadmap first).
 
 ## License
 
-AGPL-3.0-or-later. Personal deployments are unaffected. If you run a modified version as
-a public service, you must publish your changes. The full license text is in
-`LICENSE.md`.
+Postarella is licensed under the GNU Affero General Public License, version 3 or later
+(AGPL-3.0-or-later). The full text is in [`LICENSE.md`](LICENSE.md).
+
+In plain words (a summary, not legal advice):
+
+- You can run it, read it, change it and share it, free of charge.
+- Running your own deployment for yourself asks nothing more of you, changed or not.
+- If you change it and let other people use your version over a network, you must offer
+  them the source of your version under the same license.
+- If you pass copies on, they stay under the AGPL and you include the source.
+- It comes with no warranty.

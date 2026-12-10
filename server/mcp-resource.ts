@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // The MCP endpoint's URL is also its OAuth "resource" identifier: access tokens are
 // issued for exactly this URL, and the MCP route only accepts tokens issued for it.
 

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // Every minute, run the dispatcher. The work happens in routes/internal/dispatch.ts,
 // called in-process through Void's server `fetch` (no network hop), because Better
 // Auth, which holds the X tokens, only exists inside a request.

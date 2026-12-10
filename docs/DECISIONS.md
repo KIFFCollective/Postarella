@@ -438,3 +438,7 @@ entries mean YouTube and open source readiness, now M8 and M9.
   alone (an update would overwrite the header).
 - 2026-12-09: `BETTER_AUTH_SECRET` was added to `env/.env.schema` so that
   `vp preview` runs locally while `pnpm run dev` is broken (docs/ISSUES.md).
+- 2026-12-09: `void.lock.json` is no longer committed (Operator decision), replacing the
+  entry above and the "commit it" advice in Void's docs and TECH_STACK. It describes one
+  deployment, and a public repository should not carry the maintainer's. CI does not need
+  it (check and build pass without it). Whoever deploys keeps their own copy.

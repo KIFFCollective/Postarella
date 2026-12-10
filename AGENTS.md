@@ -53,6 +53,9 @@ maintainer says "get started on M0", read `docs/roadmap/v1.md` and begin there.
 
 - Never commit credentials. Never print or log secret values, and never echo them in
   tool results.
+- `void.lock.json` is not in Git. A new checkout or worktree has none: before deploying
+  the existing project, copy it from the maintainer's main checkout
+  (docs/release-0.1.0.md, "Deploying the existing project").
 - You make, store and deploy secrets yourself; follow the newsecret skill and
   `docs/TECH_STACK.md` module 8.8. Development values go in `env/.env.schema` as
   `cache(randomHex(32, bytes=true))`. Production values live in Infisical

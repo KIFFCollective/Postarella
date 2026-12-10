@@ -45,7 +45,8 @@ pnpm run secrets gen APP_SESSION_SECRET      # 32 bytes; pass a second number fo
 ```
 
 It is stored in Infisical (that is the backup) and kept if it already exists, so an
-encryption key is never replaced by accident. `gen` refuses a name the Worker already
+encryption key is never replaced by accident. For an ES256 private key (a JWK, for
+example an OAuth client key) use `pnpm run secrets gen-jwk NAME`. `gen` refuses a name the Worker already
 has: go to step 7 then. Otherwise go to step 6.
 
 ## 4. Token shared with another KIFF app
@@ -85,7 +86,9 @@ has: go to step 7 then. Otherwise go to step 6.
 
 The Worker holds a value someone set by hand. Infisical must get that same value from
 the maintainer's backup. Never `gen` a replacement: a new encryption key makes stored
-data unreadable, and a new auth secret signs every user out.
+data unreadable, and a new `BETTER_AUTH_SECRET` signs every user out and, with the
+`jwt()` plugin, breaks token signing for MCP clients (module 8.8, "Better Auth's
+secret").
 
 1. Run `pnpm run secrets status`. Collect every name marked "NOT BACKED UP" or
    "REFUSES".
@@ -99,8 +102,12 @@ Module 8.8, "Moving an existing project to this flow", has the full steps, inclu
 
 ## If something is missing
 
-- `INFISICAL_CLIENT_ID is not set`: the machine is not set up. Ask the maintainer to
-  follow module 8.8, "Per machine, once".
+- `INFISICAL_CLIENT_ID is not set`, or `push skipped` during a deploy: the machine has
+  no Infisical credentials. On the maintainer's machine, ask them to follow module 8.8,
+  "Per machine, once". Anyone else deploys their own copy with `void secret put`
+  (module 8.8, "Deploying without Infisical").
+- Adding auth to a project: make `BETTER_AUTH_SECRET` with `secrets gen` before the
+  first deploy, so it is backed up (module 8.8, "Better Auth's secret").
 - `Not logged in` from Void, or push "could not list the Worker's secrets": the project
   is not connected to Cloudflare on this machine. Ask the maintainer to run
   `npx void connect --platform cloudflare` once.

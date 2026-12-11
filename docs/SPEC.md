@@ -117,9 +117,7 @@ flowchart TB
         MCP --> Services
         Pages --> Services
         API --> Services
-        WK --> Services
         Crons --> Services
-        Auth --> Services
 
         Services --> Adapters
 

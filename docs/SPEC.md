@@ -94,23 +94,42 @@ Cheese words are for humans. Code uses plain names.
 
 ## 6. Architecture
 
-```
-Claude (MCP client)                         Owner (browser)
-      | Streamable HTTP + OAuth 2.1               | Svelte pages
-      v                                           v
-+------------------------- Void app on Cloudflare Workers ------------------------+
-|  routes/mcp.ts          MCP tools  \                                            |
-|  pages/*  (Svelte)      dashboard   >--> server/services/*  --> server/adapters |
-|  routes/api/*           uploads     /          |                  bluesky       |
-|  routes/.well-known/*   OAuth metadata         |                  mastodon      |
-|  crons/dispatch.ts      sends due slices ------+                  x             |
-|  auth.ts                Better Auth                               youtube       |
-+--------+-----------------------+-----------------------+-----------------------+
-         |                       |                       |
-        D1                      R2                  Worker secrets
- posts, deliveries,       media waiting          BETTER_AUTH_SECRET,
- media, connections,      to be sent             CREDENTIALS_KEY,
- auth tables                                     network app credentials
+```mermaid
+flowchart TB
+    Claude["Claude (MCP client)"]
+    Owner["Owner (browser)"]
+
+    Claude -->|"Streamable HTTP + OAuth 2.1"| App
+    Owner -->|"Svelte pages"| App
+
+    subgraph App["Void app on Cloudflare Workers"]
+        direction TB
+        MCP["routes/mcp.ts<br/>MCP tools"]
+        Pages["pages/* (Svelte)<br/>dashboard"]
+        API["routes/api/*<br/>uploads"]
+        WK["routes/.well-known/*<br/>OAuth metadata"]
+        Crons["crons/dispatch.ts<br/>sends due slices"]
+        Auth["auth.ts<br/>Better Auth"]
+
+        Services["server/services/*"]
+        Adapters["server/adapters"]
+
+        MCP --> Services
+        Pages --> Services
+        API --> Services
+        Crons --> Services
+
+        Services --> Adapters
+
+        Adapters --> Bluesky["bluesky"]
+        Adapters --> Mastodon["mastodon"]
+        Adapters --> X["x"]
+        Adapters --> YouTube["youtube"]
+    end
+
+    App --> D1["D1<br/>posts, deliveries,<br/>media, connections,<br/>auth tables"]
+    App --> R2["R2<br/>media waiting<br/>to be sent"]
+    App --> Secrets["Worker secrets<br/>BETTER_AUTH_SECRET,<br/>CREDENTIALS_KEY,<br/>network app credentials"]
 ```
 
 Repo layout (Void conventions win where they differ):
@@ -242,11 +261,13 @@ naive time can never be silently misread as the wrong timezone.
 
 ## 9. Delivery state machine
 
-```
-pending --claim--> sending --ok--> sent
-                      |
-                      +--error--> failed --retry_failed--> pending
-pending --cancel--> canceled
+```mermaid
+stateDiagram-v2
+    pending --> sending: claim
+    sending --> sent: ok
+    sending --> failed: error
+    failed --> pending: retry_failed
+    pending --> canceled: cancel
 ```
 
 Rules:

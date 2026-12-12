@@ -68,3 +68,10 @@ Move an item to `docs/DECISIONS.md` when it is decided, or delete it when it is 
       TypeScript 7.
 - [ ] **[Agent]** The Void-managed block in `AGENTS.md` still says
       `injected-by-void-v1.2.1`. Leave it to Void.
+
+## M7: before the build
+
+- [ ] **[Operator]** Prepare Meta by hand with `docs/guides/meta-setup.md`: Page,
+      professional Instagram account, Business-type app with Facebook Login for
+      Business and Instagram, App Roles, the five values in Infisical
+      `prod:/postarella`, and the signed-out visibility test (step 7).

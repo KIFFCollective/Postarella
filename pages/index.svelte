@@ -3,7 +3,8 @@
   import type { Props } from "./index.server.ts";
   import { authClient } from "../client/auth.ts";
   import LocalTime from "../client/LocalTime.svelte";
-  import Nav from "../client/Nav.svelte";
+  import Shell from "../client/Shell.svelte";
+  import { PageHeader } from "@kiffcollective/ui";
   import { NETWORK_NAMES } from "../client/networks.ts";
 
   let { ownerName, mcpUrl, queue, hasConnections }: Props = $props();
@@ -19,12 +20,8 @@
   <title>Board · Postarella</title>
 </svelte:head>
 
-<main>
-  <header>
-    <h1>Postarella</h1>
-    <p>One post, every slice. Hello, {ownerName}.</p>
-    <Nav />
-  </header>
+<Shell current="/">
+  <PageHeader title="Board" description={`One post, every slice. Hello, ${ownerName}.`} />
 
   {#if !hasConnections}
     <p>No networks yet. <a href="/connections">Connect a network</a> to start slicing.</p>
@@ -86,5 +83,8 @@
   <p><code>{mcpUrl}</code></p>
   <p>Claude will send you to a sign-in and approval screen here. Approve it, and you're set.</p>
 
-  <button onclick={signOut}>Sign out</button>
-</main>
+  <!-- The div keeps the button its own width inside the shell's column layout. -->
+  <div>
+    <button onclick={signOut}>Sign out</button>
+  </div>
+</Shell>

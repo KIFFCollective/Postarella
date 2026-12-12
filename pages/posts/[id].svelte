@@ -2,7 +2,8 @@
 <script lang="ts">
   import { action } from "@void/svelte";
   import LocalTime from "../../client/LocalTime.svelte";
-  import Nav from "../../client/Nav.svelte";
+  import Shell from "../../client/Shell.svelte";
+  import { PageHeader } from "@kiffcollective/ui";
   import { NETWORK_NAMES } from "../../client/networks.ts";
   import type { Props } from "./[id].server.ts";
 
@@ -31,11 +32,8 @@
   <title>Post · Postarella</title>
 </svelte:head>
 
-<main>
-  <header>
-    <h1>Post</h1>
-    <Nav />
-  </header>
+<Shell current="/">
+  <PageHeader title="Post" />
 
   {#if !post}
     <p>No post with this id. It may have been typed wrong.</p>
@@ -91,4 +89,4 @@
       <button onclick={cancel}>Cancel unsent slices</button>
     {/if}
   {/if}
-</main>
+</Shell>

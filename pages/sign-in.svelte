@@ -1,5 +1,6 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <script lang="ts">
+  import { Button, Field, Input } from "@kiffcollective/ui";
   import type { Props } from "./sign-in.server.ts";
   import { authClient, followRedirect } from "../client/auth.ts";
 
@@ -35,7 +36,7 @@
   <title>{hasOwner ? "Sign in" : "Create the owner account"} · Postarella</title>
 </svelte:head>
 
-<main>
+<main class="kiff-prose">
   {#if hasOwner}
     <h1>Sign in</h1>
     <p>Welcome back to the cheese cave.</p>
@@ -49,22 +50,21 @@
 
   <form onsubmit={submit}>
     {#if !hasOwner}
-      <label>Name <input bind:value={name} autocomplete="name" required /></label>
+      <Field label="Name"><Input bind:value={name} autocomplete="name" required /></Field>
     {/if}
-    <label>Email <input type="email" bind:value={email} autocomplete="email" required /></label>
-    <label>
-      Password
-      <input
+    <Field label="Email"><Input type="email" bind:value={email} autocomplete="email" required /></Field>
+    <Field label="Password">
+      <Input
         type="password"
         bind:value={password}
         autocomplete={hasOwner ? "current-password" : "new-password"}
-        minlength="8"
+        minlength={8}
         required
       />
-    </label>
+    </Field>
     {#if errorMessage}
       <p role="alert">{errorMessage}</p>
     {/if}
-    <button disabled={pending}>{hasOwner ? "Sign in" : "Create owner account"}</button>
+    <Button type="submit" variant="primary" disabled={pending}>{hasOwner ? "Sign in" : "Create owner account"}</Button>
   </form>
 </main>

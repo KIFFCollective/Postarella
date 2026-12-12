@@ -10,12 +10,3 @@
 
 {@render children()}
 <Toaster />
-
-<style>
-  /* Workaround for a kit bug: its bare-button style (`button:not([class])`) also matches the
-     buttons Bits UI renders for checkboxes and radios, and stretches them into tall ovals. */
-  :global([data-checkbox-root]),
-  :global([data-radio-group-item]) {
-    min-height: 0;
-  }
-</style>

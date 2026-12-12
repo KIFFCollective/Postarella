@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <script lang="ts">
   import { useForm } from "@void/svelte";
-  import { Alert, Button, Card, Checkbox, Field, Input, PageHeader, RadioGroup, Textarea } from "@kiffcollective/ui";
+  import { Alert, Button, Card, Checkbox, CheckboxGroup, Field, Input, PageHeader, RadioGroup, Textarea } from "@kiffcollective/ui";
   import Shell from "../client/Shell.svelte";
   import { NETWORK_NAMES } from "../client/networks.ts";
   import { X_COST_WARNING, hasLink } from "../client/x-cost.ts";
@@ -34,11 +34,19 @@
         replies.some(hasLink)),
   );
 
-  // The kit's Checkbox takes a boolean, not `bind:group`, so list membership is set here.
-  function toggleNetwork(network: string, on: boolean) {
-    const others = form.data.networks.filter((name) => name !== network);
-    form.data.networks = on ? [...others, network] : others;
+  // The kit's CheckboxGroup lists values in the order they were ticked. Images and
+  // networks are sent in the order shown, so put them back in that order.
+  function inListOrder(ticked: string[], list: string[]) {
+    return list.filter((value) => ticked.includes(value));
   }
+
+  let mediaItems = $derived(
+    media.map((item) => ({
+      value: item.id,
+      label: item.altText,
+      disabled: form.data.media_ids.length >= 4 && !form.data.media_ids.includes(item.id),
+    })),
+  );
 
   async function submit(event: SubmitEvent) {
     event.preventDefault();
@@ -67,33 +75,30 @@
   {#if networks.length === 0}
     <Alert>No networks yet. <a href="/connections">Connect one</a> first.</Alert>
   {:else}
-    <form onsubmit={submit}>
+    <form class="kiff-stack" onsubmit={submit}>
       <Card title="Wheel" level={2}>
         <Field label="Post">
-          {#snippet children({ id })}
-            <Textarea {id} bind:value={form.data.text} rows={6} required={form.data.media_ids.length === 0} />
-          {/snippet}
+          <Textarea bind:value={form.data.text} rows={6} required={form.data.media_ids.length === 0} />
         </Field>
 
         {#if media.length > 0}
-          <!-- Plain checkboxes: the kit's Checkbox takes only a text label, not a picture. -->
-          <fieldset>
-            <legend>Images (up to 4, in this order; add more on the <a href="/cellar">Cellar</a> page)</legend>
-            <div class="media">
-              {#each media as item (item.id)}
-                <label>
-                  <input
-                    type="checkbox"
-                    value={item.id}
-                    bind:group={form.data.media_ids}
-                    disabled={form.data.media_ids.length >= 4 && !form.data.media_ids.includes(item.id)}
-                  />
-                  <img src={`/api/media/${item.id}`} alt={item.altText} loading="lazy" />
-                  <small>{item.altText || "No alt text. Add it on the Cellar page."}</small>
-                </label>
-              {/each}
-            </div>
-          </fieldset>
+          <div class="media">
+            <CheckboxGroup
+              legend="Images"
+              items={mediaItems}
+              inline
+              bind:value={
+                () => form.data.media_ids,
+                (ids) => (form.data.media_ids = inListOrder(ids, media.map((item) => item.id)))
+              }
+            >
+              {#snippet item(option)}
+                <img src={`/api/media/${option.value}`} alt={option.label} loading="lazy" />
+                <small>{option.label || "No alt text. Add it on the Cellar page."}</small>
+              {/snippet}
+            </CheckboxGroup>
+          </div>
+          <p class="kiff-hint">Up to 4, sent in the order shown. Add more on the <a href="/cellar">Cellar</a> page.</p>
         {/if}
       </Card>
 
@@ -101,9 +106,7 @@
         {#each replies as _, index (index)}
           <div class="reply">
             <Field label={`Reply ${index + 1} (part ${index + 2} of the thread)`}>
-              {#snippet children({ id })}
-                <Textarea {id} bind:value={replies[index]} rows={4} />
-              {/snippet}
+              <Textarea bind:value={replies[index]} rows={4} />
             </Field>
             <Button variant="ghost" size="sm" onclick={() => replies.splice(index, 1)}>
               Remove reply {index + 1}
@@ -119,23 +122,22 @@
       </Card>
 
       <Card title="Slice it to" level={2}>
-        <div class="networks" role="group" aria-label="Slice it to">
-          {#each networks as network (network)}
-            <Checkbox
-              label={NETWORK_NAMES[network] ?? network}
-              bind:checked={() => form.data.networks.includes(network), (on) => toggleNetwork(network, on)}
-            />
-          {/each}
-        </div>
+        <CheckboxGroup
+          legend="Slice it to"
+          hideLegend
+          inline
+          items={networks.map((network) => ({ value: network, label: NETWORK_NAMES[network] ?? network }))}
+          bind:value={
+            () => form.data.networks,
+            (ticked) => (form.data.networks = inListOrder(ticked, networks))
+          }
+        />
 
         <Checkbox label="Give some networks their own text" bind:checked={showOwnText} />
         {#if showOwnText}
           {#each form.data.networks as network (network)}
             <Field label={`${NETWORK_NAMES[network] ?? network} text (leave empty to use the post)`}>
-              {#snippet children({ id })}
-                <!-- Get and set functions: Textarea cannot bind to a value that is still undefined. -->
-                <Textarea {id} bind:value={() => ownText[network] ?? "", (text) => (ownText[network] = text)} rows={4} />
-              {/snippet}
+              <Textarea bind:value={ownText[network]} rows={4} />
             </Field>
           {/each}
         {/if}
@@ -144,21 +146,20 @@
       <Card title="When" level={2}>
         <RadioGroup
           legend="When"
+          hideLegend
           items={[{ value: "soon", label: "Within a minute" }, { value: "later", label: "At" }]}
           bind:value={when}
         />
         {#if when === "later"}
           <Field label="Date and time" hint="Your browser's timezone.">
-            {#snippet children({ id, describedby })}
-              <Input {id} aria-describedby={describedby} type="datetime-local" bind:value={localTime} required />
-            {/snippet}
+            <Input type="datetime-local" bind:value={localTime} required />
           </Field>
         {/if}
       </Card>
 
       {#if xCostWarning}<Alert variant="warning" title="Cost">{X_COST_WARNING}</Alert>{/if}
 
-      <!-- Alerts, not Field errors: the server's message has to be announced when it arrives. -->
+      <!-- By the button, not on a field: a server message can be about any part of the post. -->
       {#if form.errors.text}<Alert variant="danger">{form.errors.text}</Alert>{/if}
       {#if form.errors.media_ids}<Alert variant="danger">{form.errors.media_ids}</Alert>{/if}
       {#if form.errors.networks}<Alert variant="danger">Pick at least one network.</Alert>{/if}
@@ -174,11 +175,7 @@
 </Shell>
 
 <style>
-  /* The kit has no form-stack class, so the page sets its own spacing. */
   form {
-    display: flex;
-    flex-direction: column;
-    gap: var(--kiff-space-4);
     max-inline-size: 45rem;
   }
   .reply {
@@ -190,19 +187,8 @@
   .reply > :global(.kiff-field) {
     align-self: stretch;
   }
-  .networks {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--kiff-space-4);
-  }
-  .media {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--kiff-space-4);
-    margin-block-start: var(--kiff-space-2);
-  }
-  .media label {
-    display: flex;
+  /* Picture choices: the box above its thumbnail and alt text. */
+  .media :global(.kiff-check) {
     flex-direction: column;
     align-items: flex-start;
     gap: var(--kiff-space-1);

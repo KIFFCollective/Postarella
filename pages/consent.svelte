@@ -1,5 +1,6 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <script lang="ts">
+  import { Alert, Button } from "@kiffcollective/ui";
   import type { Props } from "./consent.server.ts";
   import { authClient, followRedirect } from "../client/auth.ts";
 
@@ -27,7 +28,7 @@
   <title>Approve access · Postarella</title>
 </svelte:head>
 
-<main>
+<main class="kiff-prose">
   {#if !props.valid}
     <h1>This request looks wrong</h1>
     <p>The approval link is invalid or has been changed. Start the connection again from the app.</p>
@@ -47,9 +48,11 @@
       </ul>
     {/if}
     {#if errorMessage}
-      <p role="alert">{errorMessage}</p>
+      <Alert variant="danger">{errorMessage}</Alert>
     {/if}
-    <button disabled={pending} onclick={() => answer(true)}>Approve</button>
-    <button disabled={pending} onclick={() => answer(false)}>Deny</button>
+    <div class="kiff-cluster">
+      <Button variant="primary" disabled={pending} onclick={() => answer(true)}>Approve</Button>
+      <Button disabled={pending} onclick={() => answer(false)}>Deny</Button>
+    </div>
   {/if}
 </main>

@@ -77,9 +77,8 @@ Move an item to `docs/DECISIONS.md` when it is decided, or delete it when it is 
       `injected-by-void-v1.2.1`. Leave it to Void.
 
 - [ ] **[Operator]** Judge the KIFF UI kit trial (docs/research/kiff-ui-trial.md).
-- [ ] **[Agent]** If the kit is adopted: replace the commit pin with a released version,
-      then remove the dev pre-bundling exclusions and the checkbox workaround once the
-      kit fixes them.
+- [ ] **[Agent]** If the kit is adopted: move the pin from the head of kiff-ui PR 8 to a
+      merged commit or a released version, then restyle Cellar and Connections.
 
 ## M7: before the build
 

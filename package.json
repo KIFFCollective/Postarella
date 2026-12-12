@@ -22,7 +22,7 @@
   "dependencies": {
     "@better-auth/mcp": "^1.7.30",
     "@better-auth/oauth-provider": "^1.7.30",
-    "@kiffcollective/ui": "github:KIFFCollective/kiff-ui#3ac287d1a4f7849c94d54c87cdb2e0a0a6fb21d9&path:/packages/ui",
+    "@kiffcollective/ui": "github:KIFFCollective/kiff-ui#a3558ef93720b7b62919115599a7cc11a7974b95&path:/packages/ui",
     "@lucide/svelte": "^1.90.0",
     "@modelcontextprotocol/server": "^2.4.0",
     "better-auth": "^1.7.30",

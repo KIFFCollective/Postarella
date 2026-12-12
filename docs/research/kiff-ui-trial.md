@@ -1,56 +1,60 @@
 # Trial: the KIFF UI kit on the dashboard
 
-Date: 2026-12-11. Kit: `KIFFCollective/kiff-ui` at `3ac287d`. This is a trial for the
-maintainer to judge, not a release. Screenshots are in `docs/images/kiff-ui-trial/`.
+Date: 2026-12-11. A trial for the maintainer to judge, not a release. Screenshots are in
+`docs/images/kiff-ui-trial/`.
+
+The first round used kit commit `3ac287d` and found 12 gaps. The kit fixed them in
+[kiff-ui PR 8](https://github.com/KIFFCollective/kiff-ui/pull/8). This document covers the
+second round, on that PR's head `a3558ef`. **PR 8 is not merged yet**, so the pin must move
+to a commit on the kit's `main` before this could ship.
 
 ## Recommendation
 
-Adopt it, but not yet. The shell and Compose are clearly better, mostly on phones and in
-dark mode. Before moving the other pages over, the kit should fix gaps 1 to 4 below and
-publish versions. Until then every app carries the same dev-server settings and
-workarounds.
+Adopt it, once PR 8 is merged and the kit publishes versions. The problems that made
+"not yet" the first answer are fixed: no dev-server settings, no CSS workaround, and
+sign-in, consent and Board lay out properly. What is left is publishing, the size cost, and
+restyling Cellar and Connections.
 
 ## How it is consumed
 
 ```
-"@kiffcollective/ui": "github:KIFFCollective/kiff-ui#3ac287d1a4f7849c94d54c87cdb2e0a0a6fb21d9&path:/packages/ui"
+"@kiffcollective/ui": "github:KIFFCollective/kiff-ui#a3558ef93720b7b62919115599a7cc11a7974b95&path:/packages/ui"
 ```
 
-pnpm downloads that commit from GitHub and records its integrity hash in the lockfile.
+pnpm downloads that commit from GitHub and records its integrity hash in the lockfile. No
+Vite setting is needed, and `vite.config.ts` is the same as on `main`.
 
 Drawbacks:
 
 - No versions or changelog. Upgrading means picking a commit by hand, and dependency
   tools will not offer it.
 - Installing needs GitHub to be reachable, and the commit has to stay in the repository.
-- The kit arrives as source, so it behaves differently from the kit's own demo, which
-  links it as a workspace package. Gaps 1 and 2 only show up this way.
+  A PR head can disappear if the branch is rebased and deleted.
+- On the first `vp dev` after the dependency cache is cleared, the first page did not
+  hydrate here; a reload fixed it. The kit's optional `optimizeDeps.include` did not change
+  that in this app, so it is not set. It was not compared against `main`. `vp preview` was
+  fine.
 
 ## Better
 
 - A real shell: sidebar with the current page marked, icon rail, drawer on phones, skip
-  link, theme switch with no flash.
-- Phone width works. Before, there was no viewport tag and phones showed a shrunken
-  desktop page.
-- Dark mode exists. Before, there was none.
-- Compose is grouped into Wheel, Thread, Slice it to and When, with clear fields, a
-  warning box for the X cost and an announced error box.
+  link, theme switch with no flash, Sign out at the bottom of the sidebar.
+- Phones show a phone layout, and the Board table scrolls inside itself, not the page.
+- Dark mode exists.
+- Compose is grouped into Wheel, Thread, Slice it to and When, with a warning box for the
+  X cost and an announced error box.
+- Sign-in and consent have spacing, a readable width and clear main buttons.
 
 ## Worse, or changed
 
 - More JavaScript and CSS (table below).
-- `pnpm dev` needs special settings in `vite.config.ts`.
-- Other pages were moved into the shell but not restyled:
-  - Board: tables and type look good. On a phone the queue table is wider than the
-    screen and the page scrolls sideways.
-  - Cellar: the file field and the alt text label share a line (as before), and its
-    buttons keep the browser's look (gap 4).
-  - Connections: readable, but headings, buttons and fields sit tight against each other
-    (gap 5), and headings are large.
-  - Post: same as Board.
-  - Sign in and consent: no shell, and the content now touches the window edge, because
-    the kit removes the browser's default margin.
-- The theme switch takes most of the free width in the phone top bar.
+- Cellar and Connections are in the shell but not restyled. Connections is still tight
+  (headings, buttons and fields touch), and Cellar's file field and alt text label share a
+  line, as before. `kiff-prose` or `kiff-stack` should fix both; that was not done here.
+- Sign out moved from the bottom of the Board to the sidebar, so it is now on every
+  dashboard page.
+- The Images legend can no longer hold the Cellar link, so the link is in a line below.
+- The theme switch still takes much of the phone top bar (not changed in the kit).
 
 ## Size
 
@@ -58,57 +62,52 @@ First load in a production build, KiB, raw (gzip in brackets). Includes shared c
 
 | Page    | JS before    | JS after     | CSS before | CSS after  |
 | ------- | ------------ | ------------ | ---------- | ---------- |
-| Compose | 118.7 (44.8) | 218.4 (75.3) | 0.3 (0.2)  | 53.3 (9.4) |
-| Board   | 154.3 (57.4) | 231.1 (81.4) | 0          | 52.5 (9.1) |
-| Sign in | 152.1 (56.3) | 161.3 (60.5) | 0          | 52.5 (9.1) |
+| Compose | 118.7 (44.8) | 224.7 (78.3) | 0.3 (0.2)  | 54.2 (9.5) |
+| Board   | 154.3 (57.4) | 196.5 (69.7) | 0          | 53.7 (9.3) |
+| Sign in | 152.1 (56.3) | 164.4 (62.4) | 0          | 53.7 (9.3) |
 
-The stylesheet is all or nothing: it includes pricing, chart and data table styles that
-Postarella does not use. The chart components are not in the JavaScript.
+The first round measured Compose at 75.3 and Board at 81.4 (gzip). Board is smaller now
+because the auth client loads only when Sign out is clicked. The stylesheet is still all or
+nothing, including pricing, chart and data table styles that Postarella does not use.
+
+## The gaps from the first round
+
+| #   | Gap                                       | Result here                                                                                                                                           |
+| --- | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `vp dev` broke with the kit installed     | Fixed. Settings removed. See the first-load note above.                                                                                               |
+| 2   | `.svelte.ts` broke pre-bundling           | Fixed (no error with or without pre-bundling settings).                                                                                               |
+| 3   | Oval checkboxes and radios                | Fixed. Override removed.                                                                                                                              |
+| 4   | Plain buttons unstyled beside a `<style>` | Fixed. Cellar's buttons now match.                                                                                                                    |
+| 5   | Plain markup lost its spacing             | Fixed where used (`kiff-prose`, `kiff-stack`). Pages that add no class are still tight.                                                               |
+| 6   | `Checkbox` text only, no group            | Fixed. Images and networks use `CheckboxGroup`. It lists values in click order, so Compose re-sorts them.                                             |
+| 7   | `Input` and `Textarea` binding and types  | Fixed for binding; the helper functions are gone. `bind:files` was not tried (Cellar unchanged), and `.svelte` types are not checked in this project. |
+| 8   | No visible radio legend                   | Fixed. Compose hides it (`hideLegend`) under its card title.                                                                                          |
+| 9   | `Field` errors not announced              | Fixed per the kit; the manual id wiring is gone. Compose keeps its error boxes by the button, so the error text itself was not tried.                 |
+| 10  | Rail needed icons, no sidebar footer      | Fixed. `sidebarFooter` holds Sign out.                                                                                                                |
+| 11  | No scrolling wrapper for tables           | Fixed. Board and Post use `TableScroll`.                                                                                                              |
+| 12  | README adoption notes                     | Fixed: install from GitHub and the viewport tag.                                                                                                      |
+
+## Still open
+
+- No published versions (kiff-ui PR 8 describes what publishing needs).
+- `CheckboxGroup` could offer list-order values, and a way to put markup (a link) in the
+  legend or a hint under it.
+- A disabled item and the four-image limit work, but the group has no `max` of its own.
 
 ## Own look choices kept
 
-The kit could not express these, so they stay in Postarella:
-
-- The image picker: a checkbox, a 120px uncropped thumbnail and the alt text.
-- Spacing and width of the Compose form, and the network checkboxes in a row.
+- The picture choices: box above a 120px uncropped thumbnail and its alt text.
+- The Compose form's width.
 - Cheese words in headings and buttons (copy, not style).
 - The Cellar page's own styles, untouched.
 
-## Kit gaps, bugs and friction
-
-1. **`vp dev` breaks when the kit is installed rather than linked.** With defaults, every
-   page returns 500 ("file does not exist ... in the optimize deps directory"), and pages
-   do not hydrate (504 "Outdated Optimize Dep"). The fix is in `vite.config.ts`.
-   `vp build` and `vp preview` are fine.
-2. **The kit ships `.svelte.ts`.** Pre-bundling it up front
-   (`optimizeDeps.include`) fails with a parse error in `toast.svelte.ts`. Publishing
-   compiled `.svelte.js` with types (`svelte-package`) should cure this and gap 1.
-3. **Checkboxes and radios render as tall ovals** (`kit-bug-oval-checkboxes.png`). The
-   bare-button rule in `base.css`, `button:not([class])`, matches the buttons Bits UI
-   renders, and its `min-height` wins. Postarella overrides it in `pages/layout.svelte`.
-4. **The same rule misses plain buttons in any component with a `<style>` block**,
-   because Svelte adds a class to them. Such pages get the browser's buttons.
-5. **Plain markup loses its spacing.** The reset zeroes all margins and there is no
-   stack or prose class for forms and articles.
-6. **`Checkbox` takes a text label only** (no snippet) and has no group binding. The
-   image picker stays native, and the network list needs a small function.
-7. **`Textarea` and `Input` have a `""` fallback on `value`**, so Svelte rejects binding
-   to a value that is still `undefined`. Their other props are typed `unknown`, and they
-   do not expose `bind:this` or `files`, so the Cellar upload could not use `Input`.
-8. **`RadioGroup` has no visible legend**, only an `aria-label`.
-9. **`Field` errors are not announced** (no `role="alert"`), and the caller has to wire
-   `aria-describedby` and `aria-invalid` by hand. Compose uses `Alert` for server errors.
-10. **`DashboardLayout`** always offers the icon rail, so every item needs an icon. It
-    has no sidebar footer for things like Sign out.
-11. **No scrolling wrapper for plain tables**; only `DataTable` has one.
-12. **Adoption notes in the README** cover only the workspace install. They should say
-    how to install from outside and add the viewport tag to the `head` snippet.
-
 ## What was checked
 
-`pnpm check` and `pnpm build`. In headless Edge with made-up data: two images with and
-without alt text, a reply added and another removed, per-network text, a set time,
-scheduling (checked on the post page), a server error message, the theme choice surviving
-navigation, the icon rail and the phone drawer, under `vp dev`; hydration and adding a
-reply under `vp preview`. Not checked: a real screen reader, Firefox, Safari, a real
-phone, and the Connections forms (untouched apart from the shell).
+`pnpm check` and `pnpm build`. In headless Edge with made-up data, under `vp dev`: two
+images with and without alt text, a reply added and another removed, per-network text, a
+set time, scheduling (checked on the post page), four of six images ticked out of order
+(sent in list order, a fifth refused), a server error message, the theme choice surviving
+navigation, the icon rail, the phone drawer, the consent screen for a throwaway client and
+signing out. Under `vp preview`: hydration, adding a reply and signing out. Not checked:
+pressing Approve or Deny, signing in by typing, a real screen reader, Firefox, Safari, a
+real phone, and the Connections forms (untouched apart from the shell).

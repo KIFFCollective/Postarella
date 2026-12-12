@@ -23,6 +23,7 @@
     "test",
     "auth.ts",
     "client",
+    "shared",
     "scripts"
   ]
 }

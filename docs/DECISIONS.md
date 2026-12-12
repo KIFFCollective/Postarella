@@ -477,3 +477,9 @@ entries mean YouTube and open source readiness, now M8 and M9.
   `text_overrides.<network>`, so Compose shows each message at its own box. All such
   problems in the first part are reported together. Image problems and replies (which
   have no per-network boxes in Compose) stay by the Schedule button.
+- 2026-12-12 (Operator approved the dependency): `tlds` supplies the list of top-level
+  domains, so X counting and the cost warning treat a bare domain such as `example.com`
+  as a link, following twitter-text 3.1.0's rules. X's full library was not used: it is
+  much larger and its domain list is old. Link finding moved to `shared/links.ts`, so the
+  Compose page and the server use the same rule. Mastodon and Bluesky still link only
+  http and https addresses.

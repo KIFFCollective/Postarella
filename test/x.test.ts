@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { publishToX } from "../server/adapters/x.ts";
 import { PublishError } from "../server/adapters/types.ts";
 import { testMedia } from "./support/publish-media.ts";
+import { hasLink } from "../client/x-cost.ts";
 import { checkText, countXCharacters, hasXLink } from "../server/limits.ts";
 
 function stubFetch(...responses: Response[]) {
@@ -42,6 +43,32 @@ describe("X character counting (twitter-text v3 weights)", () => {
     expect(countXCharacters(`Read https://example.com/${"a".repeat(200)}`)).toBe(5 + 23);
   });
 
+  it("counts a bare domain as a link", () => {
+    expect(countXCharacters("example.com")).toBe(23);
+    expect(countXCharacters("Read example.com/a/long/path?q=1.")).toBe(5 + 23 + 1);
+    expect(countXCharacters("(www.example.co.uk)")).toBe(1 + 23 + 1);
+    expect(countXCharacters("a.io and https://b.com/x.html")).toBe(23 + 5 + 23);
+    expect(countXCharacters("见example.com吧")).toBe(2 + 23 + 2);
+  });
+
+  it("leaves text that only looks a bit like a domain alone", () => {
+    for (const text of [
+      "me@example.com",
+      "first.last@example.com",
+      "see notes.txt",
+      "version 1.2.3",
+      "e.g. this",
+      "#example.com",
+      "a/example.com",
+      "example.comx",
+      "my_site.com",
+    ]) {
+      expect(countXCharacters(text), text).toBe(text.length);
+      expect(hasXLink(text), text).toBe(false);
+      expect(hasLink(text), text).toBe(false);
+    }
+  });
+
   it("normalises to NFC first, so a decomposed é counts once", () => {
     expect(countXCharacters("é")).toBe(1);
   });
@@ -56,6 +83,8 @@ describe("X character counting (twitter-text v3 weights)", () => {
 
   it("knows when a post contains a link (the more expensive kind)", () => {
     expect(hasXLink("See https://example.com")).toBe(true);
+    expect(hasXLink("See example.com")).toBe(true);
+    expect(hasLink("See example.com")).toBe(true);
     expect(hasXLink("No links here")).toBe(false);
   });
 });

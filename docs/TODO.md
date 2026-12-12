@@ -59,9 +59,6 @@ Move an item to `docs/DECISIONS.md` when it is decided, or delete it when it is 
       until the owner reconnects. Refresh it on a schedule if this ever bites.
 - [ ] **[Agent]** Known gap in refreshLock: linking X again while a refresh runs may
       spend the new grant's refresh token (noted on better-auth#11561).
-- [ ] **[Agent]** X counting treats bare domains ("example.com") as plain text; X counts
-      them as 23-character links and bills the post as "with URL". The Compose cost
-      warning misses them too.
 - [ ] **[Agent]** X Premium accounts may post longer text; Postarella always applies 280.
 - [ ] **[Agent]** Re-enable `.svelte` type checking when `svelte-check` supports
       TypeScript 7.

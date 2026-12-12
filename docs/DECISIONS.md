@@ -365,7 +365,7 @@ entries mean YouTube and open source readiness, now M8 and M9.
     docs.discord.com/developers (301 redirects, seen 2026-12-07).
 - 2026-12-08: M5 definition of done met on production (version 78ea224c). One post with
   an image and alt text reached Discord only, as the Operator asked:
-  https://discord.com/channels/843913843863584798/1080601874471854190/1579674712009875486. The Operator checked that the image and alt text show correctly.
+  a Discord test post (link omitted). The Operator checked that the image and alt text show correctly.
   - It reused the M4 image. A fresh `upload_media` of a Commons file got "it answered
     400" from Wikimedia, not from Postarella: upload.wikimedia.org answers 400 to
     thumbnail URLs at widths it does not pre-render (640, 800 and 1024 px gave 400;
@@ -414,11 +414,11 @@ entries mean YouTube and open source readiness, now M8 and M9.
   - Definition of done, post `01a25360-dff8-7239-877a-f17131ee82fa`, to Bluesky,
     Mastodon, Discord and X, part 2 with the link. Part 1: Bluesky
     https://bsky.app/profile/did:plc:2uyna6h7nhkctxspaqowsueo/post/3n44r56pmvg2z,
-    Discord https://discord.com/channels/843913843863584798/1080601874471854190/1579680257315709049,
+    a Discord test post (link omitted),
     Mastodon https://mastodon.social/@KIFFTesting/117748237706010353, X
     https://x.com/i/web/status/2130121537323749402. Part 2: Bluesky
     https://bsky.app/profile/did:plc:2uyna6h7nhkctxspaqowsueo/post/3n44r6xjxxy26,
-    Discord https://discord.com/channels/843913843863584798/1080601874471854190/1579680503798440147,
+    a Discord test post (link omitted),
     X https://x.com/i/web/status/2130121776449380496, Mastodon (after the retry)
     https://mastodon.social/@KIFFTesting/117748245469190601. X cost about $0.215 for
     this thread, so a self-reply with a URL is billed at the URL price ($0.20), not the

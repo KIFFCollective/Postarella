@@ -1,6 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from "vite-plus/test";
-import { checkMedia, checkText, countGraphemes } from "../server/limits.ts";
+import {
+  checkMedia,
+  checkText,
+  countGraphemes,
+  countMastodonCharacters,
+  countXCharacters,
+  MAX_IMAGES_PER_POST,
+} from "../server/limits.ts";
 
 describe("text limits", () => {
   it("accepts ordinary text", () => {
@@ -75,5 +82,69 @@ describe("media limits", () => {
     const old = { maxCharacters: 500, charactersReservedPerUrl: 23 };
     expect(checkMedia("mastodon", [png(16 * 1024 * 1024, "a".repeat(1500))], old)).toBeNull();
     expect(checkMedia("mastodon", [png(1, "a".repeat(1501))], old)).toMatch(/allows 1500/);
+  });
+});
+
+describe("MAX_IMAGES_PER_POST", () => {
+  it("is 4", () => {
+    expect(MAX_IMAGES_PER_POST).toBe(4);
+  });
+});
+
+describe("countXCharacters (X weighted counter)", () => {
+  it("counts plain ASCII as 1 per character", () => {
+    expect(countXCharacters("Hello, world!")).toBe(13);
+  });
+
+  it("counts characters outside the light ranges as 2", () => {
+    // Chinese characters are outside the [0x0000, 0x10ff] light range
+    expect(countXCharacters("中")).toBe(2);
+    // Hangul (U+1100+) is outside the light range
+    expect(countXCharacters("\u1100")).toBe(2);
+    // Arabic (U+0600+) is inside [0x0000, 0x10ff] so it counts as 1
+    // Use a character beyond 0x10ff to guarantee weight 2
+    expect(countXCharacters("\u1E00")).toBe(2);
+  });
+
+  it("counts emoji as 2", () => {
+    expect(countXCharacters("😀")).toBe(2);
+    expect(countXCharacters("👩🏽‍💻")).toBe(2);
+  });
+
+  it("counts every URL as 23 characters regardless of length", () => {
+    expect(countXCharacters("https://a.com")).toBe(23);
+    expect(countXCharacters("https://example.com/path?q=1")).toBe(23);
+  });
+
+  it("produces the same count after NFC normalisation (composed vs decomposed)", () => {
+    // Decomposed: e + combining acute (U+0065 U+0301)
+    const decomposed = "caf\u0065\u0301";
+    // Composed: e with acute (U+00E9)
+    const composed = "caf\u00e9";
+    expect(countXCharacters(decomposed)).toBe(countXCharacters(composed));
+  });
+
+  it("accepts exactly 280 weighted characters and refuses 281", () => {
+    // 280 plain ASCII = 280 weighted
+    expect(checkText("x", "a".repeat(280))).toBeNull();
+    // 279 ASCII + 1 non-light (counts as 2) = 281
+    expect(checkText("x", "a".repeat(279) + "中")).toMatch(
+      /allows 280 characters; this text counts as 281/,
+    );
+  });
+});
+
+describe("countMastodonCharacters", () => {
+  it("counts a URL as charactersReservedPerUrl", () => {
+    expect(countMastodonCharacters("https://example.com", 23)).toBe(23);
+    expect(countMastodonCharacters("https://example.com", 20)).toBe(20);
+  });
+
+  it("shortens a remote mention @user@host to @user", () => {
+    expect(countMastodonCharacters("@user@host.tld", 23)).toBe(5);
+  });
+
+  it("counts emoji and combined graphemes as one character", () => {
+    expect(countMastodonCharacters("👩🏽‍💻", 23)).toBe(1);
   });
 });

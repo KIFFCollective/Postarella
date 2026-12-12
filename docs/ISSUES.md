@@ -32,3 +32,11 @@ the M4 branch. `pnpm run dev` (varlock run -- vp dev) stops in
 in `env.ts` arrives both as a Worker binding and as a var, and the function throws on
 the duplicate. Build, tests and `void deploy` are unaffected. Likely introduced by the
 Void 1.12 → 1.13.1 bump (PR #4); not bisected.
+
+## Preview URL answers 500, so `void deploy` fails readiness
+
+Seen 2026-12-11 with Void 1.14.0. The uploaded version's preview URL returned Cloudflare's
+"Worker threw exception" on every path, including `/__void/ready`. The same version served
+normally on the workers.dev hostname with a `Cloudflare-Workers-Version-Overrides` header.
+Preview URLs produce no logs, so the cause is not known. Workaround: `preview_urls: false`
+in `void.config.ts`. Try turning it on again after a Void or Cloudflare change.

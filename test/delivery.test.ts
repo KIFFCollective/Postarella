@@ -363,6 +363,44 @@ describe("two networks, overrides, cancel and retry (M2)", () => {
     ]);
   });
 
+  it("reports each network's own text that is too long, keyed by network", async () => {
+    await connectBoth();
+    const long = "a".repeat(600);
+    await expect(
+      schedulePost(
+        database,
+        {
+          text: "Short",
+          networks: ["bluesky", "mastodon"],
+          text_overrides: { bluesky: long, mastodon: long },
+        },
+        NOW,
+      ),
+    ).rejects.toMatchObject({
+      byNetwork: {
+        bluesky: expect.stringContaining("Bluesky allows 300"),
+        mastodon: expect.stringContaining("allows 500"),
+      },
+    });
+    expect(await listQueue(database)).toEqual({ upcoming: [], recent: [] });
+  });
+
+  it("reports the network's own text even when another network also has a problem", async () => {
+    await connectBoth();
+    // Bluesky is checked first and its problem is in the main text, not in an override.
+    await expect(
+      schedulePost(
+        database,
+        {
+          text: "a".repeat(400),
+          networks: ["bluesky", "mastodon"],
+          text_overrides: { mastodon: "a".repeat(600) },
+        },
+        NOW,
+      ),
+    ).rejects.toMatchObject({ byNetwork: { mastodon: expect.stringContaining("allows 500") } });
+  });
+
   it("refuses an override for a network that is not in the list", async () => {
     await connectBoth();
     await expect(

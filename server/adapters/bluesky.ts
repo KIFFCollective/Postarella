@@ -16,7 +16,7 @@
 // simpler, and well inside Bluesky's limit of 30 sessions per 5 minutes and 300 per
 // day per account. The dispatcher sends at most 5 posts a minute to stay under it.
 
-import { findLinks } from "../links.ts";
+import { findLinks } from "../../shared/links.ts";
 import {
   PublishError,
   type PublishJob,

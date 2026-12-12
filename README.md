@@ -155,7 +155,7 @@ current ones.
 
 - **X pricing:** each part of a thread is billed as a post. Compose warns before you
   schedule a link, and `schedule_post` returns the same warning to Claude. A bare domain
-  such as `example.com` is not detected, but X still bills it as a link.
+  such as `example.com` counts as a link.
 - **X replies:** Postarella only replies to its own posts, to make threads. X restricts
   automated replies to other people.
 - **Text length:** Bluesky 300 characters, X 280 (also for Premium accounts), Discord
@@ -171,20 +171,16 @@ current ones.
 ```sh
 pnpm install
 pnpm run env               # writes .env with random local-only values
-pnpm run build
 pnpm exec void db migrate  # creates the local database
-pnpm exec vp preview       # http://localhost:4173
+pnpm run dev               # http://localhost:5173
 pnpm run check             # format, lint, type checks and unit tests
 ```
-
-`pnpm run dev` is the usual dev server, but it does not start on Void 1.13.1 (see
-`docs/ISSUES.md`), hence the build and preview steps.
 
 To try the whole Claude-style OAuth flow against a running server, create the owner
 account with `POSTARELLA_EMAIL` and `POSTARELLA_PASSWORD` from `.env`, then:
 
 ```sh
-pnpm run smoke:mcp http://localhost:4173
+pnpm run smoke:mcp http://localhost:5173
 ```
 
 Against a deployed copy, set `POSTARELLA_EMAIL` and `POSTARELLA_PASSWORD` to your owner

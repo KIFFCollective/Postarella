@@ -26,12 +26,11 @@ history if it ever regresses.
 
 ## Void 1.13.1: dev server refuses to start, "Worker var CREDENTIALS_KEY conflicts with a Cloudflare binding of the same name"
 
-**Status: not filed (candidate for Operator).** Seen 2026-12-07 on main (838faf8) and on
-the M4 branch. `pnpm run dev` (varlock run -- vp dev) stops in
-`toNativeCloudflareConfig` (`void/dist/email-cloudflare-*.mjs`): an env value declared
-in `env.ts` arrives both as a Worker binding and as a var, and the function throws on
-the duplicate. Build, tests and `void deploy` are unaffected. Likely introduced by the
-Void 1.12 → 1.13.1 bump (PR #4); not bisected.
+**Status: not filed, fixed in Void 1.14.0.** Seen 2026-12-07; `pnpm run dev` stopped with
+this error on Void 1.13.1. Checked 2026-12-12 on Void 1.14.0 (the latest release):
+`pnpm run dev` starts and serves the sign-in page. While Vite was still pre-bundling
+dependencies on the first request, the log showed Svelte
+`lifecycle_outside_component` errors; later requests rendered cleanly.
 
 ## Preview URL answers 500, so `void deploy` fails readiness
 

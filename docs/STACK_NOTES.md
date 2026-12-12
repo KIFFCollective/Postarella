@@ -116,3 +116,8 @@ Format: `- YYYY-MM-DD: what happened, what fixed it, versions involved.`
   earlier.post_id = ${deliveries.postId})`, the unqualified form silently means
   `earlier.post_id`. Write the outer column out by hand (`"deliveries"."post_id"`).
   Found by a test in Postarella M6.
+- 2026-12-12: TECH_STACK says to set `database.readReplication: false` unless the app is
+  written for replicas. Postarella leaves it unset (void 1.14.0): its database started with
+  replication off, omitting the option keeps that, and `false` would override another
+  deployer's own setting. Only its dispatcher reads from the primary. A project whose
+  database may already have replicas should still follow TECH_STACK.

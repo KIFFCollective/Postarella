@@ -468,3 +468,26 @@ entries mean YouTube and open source readiness, now M8 and M9.
   This is an exact pin, held until the kit publishes releases. `@lucide/svelte` is added
   for the sidebar icons. The commit is the merge of kiff-ui PR 8. No Vite settings or CSS workarounds are needed. Findings:
   docs/research/kiff-ui-trial.md.
+- 2026-12-12: D1 read replication stays unset in `void.config.ts`. Void's docs say new
+  databases start with it off and that omitting the option keeps the current setting, so
+  SPEC (opt-in) and the config already agree. Setting `false` would override a choice a
+  deployer made in their own account. Sending is safe either way, because the dispatcher
+  reads through a primary-first session. Only the dispatcher does: pages and MCP tools use
+  Void's request-scoped `db`, so on a database that has replicas a new request can show
+  slightly old data for a moment. This departs from TECH_STACK's advice to set `false`
+  (docs/STACK_NOTES.md).
+- 2026-12-12: A refused per-network text is reported by `OverrideTextError`, keyed
+  `text_overrides.<network>`, so Compose shows each message at its own box. These are
+  checked before the other text and image checks, so all of them in the first part are
+  reported together and none is lost to a later problem. Other problems, including those
+  in replies (which have no per-network boxes in Compose), stay by the Schedule button.
+- 2026-12-12 (Operator approved the dependency): `tlds` supplies the list of top-level
+  domains, so X counting and the cost warning treat a bare domain such as `example.com`
+  as a link, following twitter-text 3.1.0's rules. X's full library was not used: it is
+  much larger and its domain list is old. Link finding moved to `shared/links.ts`, so the
+  Compose page and the server use the same rule. Mastodon and Bluesky still link only
+  http and https addresses.
+- 2026-12-12: File names whose ending is a country domain, such as `main.py`, `run.sh` or
+  `README.md`, count as links for X. twitter-text 2.0.5 and 3.1.0 link them; only the old
+  1.14.x skipped a bare name on a country domain (except `.co` and `.tv`) with no path.
+  The aim is to count as X does, and an extra warning is safer than a missed charge.

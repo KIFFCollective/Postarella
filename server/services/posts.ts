@@ -14,7 +14,7 @@ import { z } from "zod";
 import { adapterFor } from "../adapters/index.ts";
 import { NETWORK_NAMES, NETWORKS, type Network } from "../adapters/types.ts";
 import type { Database } from "../database.ts";
-import { UserFacingError } from "../errors.ts";
+import { OverrideTextError, UserFacingError } from "../errors.ts";
 import { newId } from "../ids.ts";
 import { checkMedia, checkText, hasXLink, MAX_IMAGES_PER_POST } from "../limits.ts";
 import { isConnected, readMastodonLimits } from "./connections.ts";
@@ -176,6 +176,19 @@ export async function schedulePost(
   const mastodonLimits = networks.includes("mastodon") ? await readMastodonLimits(database) : null;
   for (const network of networks) {
     await checkNetworkCanPost(database, network, threaded);
+  }
+  // The post's own per-network text is checked first and for every network, so all of
+  // those problems are reported together. Anything else stops at the first problem.
+  const overrideProblems: Partial<Record<Network, string>> = {};
+  for (const network of networks) {
+    const text = input.text_overrides?.[network];
+    if (text === undefined) continue;
+    const problem = checkText(network, text, mastodonLimits, partMedia[0]!.length > 0);
+    if (problem) overrideProblems[network] = threaded ? `Part 1: ${problem}` : problem;
+  }
+  if (Object.keys(overrideProblems).length > 0) throw new OverrideTextError(overrideProblems);
+
+  for (const network of networks) {
     for (const [index, part] of parts.entries()) {
       const media = partMedia[index]!;
       const text = part.text_overrides?.[network] ?? part.text;

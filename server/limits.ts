@@ -4,7 +4,7 @@
 // Text is never shortened silently.
 
 import { NETWORK_NAMES, type Network } from "./adapters/types.ts";
-import { findLinks } from "./links.ts";
+import { findLinks, findXLinks } from "../shared/links.ts";
 
 // Bluesky counts graphemes (what a reader sees as one character) and also caps the
 // UTF-8 size. Source: app.bsky.feed.post lexicon (text: maxGraphemes 300,
@@ -236,16 +236,15 @@ export function countMastodonCharacters(text: string, charactersReservedPerUrl: 
 }
 
 /**
- * Counts text the way X does (twitter-text v3 weighting). Links are found with the
- * same rule as Mastodon (http and https only). X also links bare domains such as
- * "example.com"; those are counted by their characters here, so the count can be a
- * little off for them. If it is, X refuses the post and the delivery fails clearly.
+ * Counts text the way X does (twitter-text v3 weighting). Every link, including a bare
+ * domain such as "example.com", counts the same. X finds links with its own parser, so
+ * unusual text can differ; X then refuses the post and the delivery fails clearly.
  */
 export function countXCharacters(text: string): number {
   const normalized = text.normalize("NFC");
   let total = 0;
   let position = 0;
-  for (const { url, index } of findLinks(normalized)) {
+  for (const { url, index } of findXLinks(normalized)) {
     total += weighText(normalized.slice(position, index)) + X_URL_LENGTH;
     position = index + url.length;
   }
@@ -254,7 +253,7 @@ export function countXCharacters(text: string): number {
 
 /** True if X will count this text as a post "with URL", which costs more. */
 export function hasXLink(text: string): boolean {
-  return findLinks(text).length > 0;
+  return findXLinks(text.normalize("NFC")).length > 0;
 }
 
 function weighText(text: string): number {

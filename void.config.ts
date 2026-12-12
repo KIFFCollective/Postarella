@@ -15,7 +15,9 @@ export default defineConfig({
   // trap 9.22). Change them here, never in the dashboard.
   cloudflare: {
     workers_dev: true,
-    preview_urls: true,
+    // Off so `void deploy` checks a new version on the workers.dev address, using a
+    // version override. Preview URLs answer 500 for this Worker (DECISIONS.md).
+    preview_urls: false,
     // The maintainer's public hostname, on a zone in their Cloudflare account. Deploying
     // your own copy? Use a hostname on your own zone, or make this `routes: []` to use the
     // workers.dev address only (README, "Deploy").

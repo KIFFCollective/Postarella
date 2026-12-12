@@ -458,3 +458,8 @@ entries mean YouTube and open source readiness, now M8 and M9.
   all follow the request's host. Sessions and MCP tokens belong to the host that issued
   them. The route makes the file specific to one deployment, so the README tells other
   deployers to change it.
+- 2026-12-11: `preview_urls` is off. The first deploy of Void 1.14.0 stopped because the
+  new version's preview URL answered 500 on every path, while the same version answered
+  200 on the workers.dev address through a version override (`docs/ISSUES.md`). With
+  previews off, `void deploy` checks readiness the second way, before moving traffic. It
+  needs `CLOUDFLARE_WORKERS_SUBDOMAIN` in the shell. Nothing used the preview URLs.

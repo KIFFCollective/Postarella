@@ -76,9 +76,8 @@ Move an item to `docs/DECISIONS.md` when it is decided, or delete it when it is 
 - [ ] **[Agent]** The Void-managed block in `AGENTS.md` still says
       `injected-by-void-v1.2.1`. Leave it to Void.
 
-- [ ] **[Operator]** Judge the KIFF UI kit trial (docs/research/kiff-ui-trial.md).
-- [ ] **[Agent]** If the kit is adopted: move the pin from the head of kiff-ui PR 8 to a
-      merged commit or a released version, then restyle Cellar and Connections.
+- [ ] **[Agent]** KIFF UI kit: move the commit pin to a released version once one exists,
+      and restyle Cellar and Connections (docs/research/kiff-ui-trial.md).
 
 ## M7: before the build
 

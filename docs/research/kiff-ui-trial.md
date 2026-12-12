@@ -1,24 +1,23 @@
 # Trial: the KIFF UI kit on the dashboard
 
-Date: 2026-12-11. A trial for the maintainer to judge, not a release. Screenshots are in
+Date: 2026-12-11. A trial, accepted and merged by the maintainer's decision. Screenshots are in
 `docs/images/kiff-ui-trial/`.
 
 The first round used kit commit `3ac287d` and found 12 gaps. The kit fixed them in
 [kiff-ui PR 8](https://github.com/KIFFCollective/kiff-ui/pull/8). This document covers the
-second round, on that PR's head `a3558ef`. **PR 8 is not merged yet**, so the pin must move
-to a commit on the kit's `main` before this could ship.
+second round. It was run on that PR's head, `a3558ef`. PR 8 has since been merged, and the
+pin is now the merge commit `42c724f`, whose files are identical to `a3558ef`.
 
 ## Recommendation
 
-Adopt it, once PR 8 is merged and the kit publishes versions. The problems that made
-"not yet" the first answer are fixed: no dev-server settings, no CSS workaround, and
-sign-in, consent and Board lay out properly. What is left is publishing, the size cost, and
-restyling Cellar and Connections.
+Adopt it. The problems that made "not yet" the first answer are fixed: no dev-server
+settings, no CSS workaround, and sign-in, consent and Board lay out properly. What is left
+is publishing versions, the size cost, and restyling Cellar and Connections.
 
 ## How it is consumed
 
 ```
-"@kiffcollective/ui": "github:KIFFCollective/kiff-ui#a3558ef93720b7b62919115599a7cc11a7974b95&path:/packages/ui"
+"@kiffcollective/ui": "github:KIFFCollective/kiff-ui#42c724faa44a540b992fc6f5421efa6ade20d77d&path:/packages/ui"
 ```
 
 pnpm downloads that commit from GitHub and records its integrity hash in the lockfile. No
@@ -29,7 +28,6 @@ Drawbacks:
 - No versions or changelog. Upgrading means picking a commit by hand, and dependency
   tools will not offer it.
 - Installing needs GitHub to be reachable, and the commit has to stay in the repository.
-  A PR head can disappear if the branch is rebased and deleted.
 - On the first `vp dev` after the dependency cache is cleared, the first page did not
   hydrate here; a reload fixed it. The kit's optional `optimizeDeps.include` did not change
   that in this app, so it is not set. It was not compared against `main`. `vp preview` was

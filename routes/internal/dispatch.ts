@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // The dispatcher. The cron job (crons/dispatch.ts) calls this route in-process every
 // minute, through Void's server `fetch`, so the work runs inside a request and can use
 // Better Auth (`getAuth`) for X tokens. Void creates Better Auth only for requests.

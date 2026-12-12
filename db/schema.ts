@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // Drizzle schema for Postarella's own tables.
 //
 // Better Auth tables (users, sessions, OAuth clients, and so on) are not declared

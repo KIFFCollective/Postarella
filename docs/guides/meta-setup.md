@@ -19,7 +19,8 @@ written here. Sources are listed at the bottom, numbered [1] to [13].
 
 Addresses used below:
 
-- Production: `https://postarella.richard-fox-241.workers.dev`
+- Production: `https://<your-worker>.workers.dev` (replace `<your-worker>` with the
+  Worker's subdomain from your Cloudflare dashboard)
 - Local development: `http://127.0.0.1:5173` (the README already uses `127.0.0.1`
   rather than `localhost` for X)
 
@@ -154,7 +155,7 @@ docs name menus that do not always match it.
    Facebook password) [6]. These are the values for `FACEBOOK_CLIENT_ID` and
    `FACEBOOK_CLIENT_SECRET` (step 6).
 3. On the same page, fill in **Privacy Policy URL** and **App domains**
-   (`postarella.richard-fox-241.workers.dev`) if the dashboard asks. A plain page on
+   (`<your-worker>.workers.dev`) if the dashboard asks. A plain page on
    the Worker is enough for an app only you use.
 
 ### 4c. Add Facebook Login for Business
@@ -166,7 +167,7 @@ docs name menus that do not always match it.
    and **Use Strict Mode for redirect URIs** are on. Strict Mode is required for all
    apps and needs an exact match [6].
 3. In **Valid OAuth Redirect URIs** add:
-   - `https://postarella.richard-fox-241.workers.dev/api/auth/callback/facebook`
+   - `https://<your-worker>.workers.dev/api/auth/callback/facebook`
    - `http://127.0.0.1:5173/api/auth/callback/facebook` (see the note on local
      development below)
 
@@ -209,8 +210,8 @@ docs name menus that do not always match it.
    **different** from the Meta App ID and secret in 4b. They are the values for
    `INSTAGRAM_CLIENT_ID` and `INSTAGRAM_CLIENT_SECRET`.
 4. In **OAuth redirect URIs** add:
-   - `https://postarella.richard-fox-241.workers.dev/api/auth/callback/instagram`
-   - `https://postarella.richard-fox-241.workers.dev/api/auth/oauth2/callback/instagram`
+   - `https://<your-worker>.workers.dev/api/auth/callback/instagram`
+   - `https://<your-worker>.workers.dev/api/auth/oauth2/callback/instagram`
    - `http://127.0.0.1:5173/api/auth/callback/instagram`
 
    Save. Better Auth has no built-in Instagram provider, so M7 may use its generic

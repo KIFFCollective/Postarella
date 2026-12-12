@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // The adapters this version can post with. YouTube joins in a later milestone;
 // until then it is refused when a post is scheduled.
 

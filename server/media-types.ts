@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // The image types Postarella accepts in v1, and how to recognise each one from its
 // first bytes. A file's name, or the Content-Type a remote server sends, is chosen by
 // someone else, so the bytes themselves decide what a file is.

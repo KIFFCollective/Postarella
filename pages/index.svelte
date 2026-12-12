@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <script lang="ts">
   import type { Props } from "./index.server.ts";
   import { authClient } from "../client/auth.ts";

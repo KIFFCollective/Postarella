@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // OAuth discovery documents that MCP clients fetch before logging in:
 // - /.well-known/oauth-protected-resource/mcp     (RFC 9728, which server protects /mcp)
 // - /.well-known/oauth-authorization-server/...   (RFC 8414, where to log in)

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // Marks requests that the Worker makes to itself, in-process, through Void's server
 // `fetch`. The token is random, made once per Worker isolate, and kept only in
 // memory, so a caller outside the isolate cannot know it.

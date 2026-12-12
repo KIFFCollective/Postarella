@@ -56,7 +56,7 @@ Format: `- YYYY-MM-DD: what happened, what fixed it, versions involved.`
   PagePath") until the route types are regenerated. A new dynamic page needs one
   `pnpm run build` (or a dev-server start) before `pnpm run check` passes (Void 1.12.2).
 - 2026-12-03: In Git Bash on this machine, `npx void` and `npx varlock` resolve to a
-  wrong path (`X:\X\KIFF\varlock\bin\cli.js`, MODULE_NOT_FOUND). `pnpm exec void ...`
+  wrong path (`<path of another checkout>\varlock\bin\cli.js`, MODULE_NOT_FOUND). `pnpm exec void ...`
   and `pnpm exec varlock ...` work.
 - 2026-12-03: `void db execute --remote "<sql>"` runs ad hoc SQL against production D1.
   Useful for forcing a failure in a definition-of-done test without touching a secret:

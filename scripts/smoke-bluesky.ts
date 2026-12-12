@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // Manual smoke test for the Bluesky adapter: publishes one real post.
 // Use a throwaway account. Never run in CI (SPEC section 15).
 //

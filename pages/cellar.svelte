@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <script lang="ts">
   import { action, useForm } from "@void/svelte";
   import LocalTime from "../client/LocalTime.svelte";

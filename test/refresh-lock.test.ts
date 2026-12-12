@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // The refreshLock plugin, run inside a real Better Auth instance with its in-memory
 // adapter. A fake X provider counts how many times it is asked to refresh.
 

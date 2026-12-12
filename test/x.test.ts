@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { publishToX } from "../server/adapters/x.ts";
 import { PublishError } from "../server/adapters/types.ts";

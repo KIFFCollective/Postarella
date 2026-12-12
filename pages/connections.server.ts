@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // Connections: which networks are connected, and the Bluesky, Mastodon and Discord
 // forms.
 //

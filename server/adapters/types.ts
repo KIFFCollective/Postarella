@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // The shape every network adapter follows (SPEC section 10). An adapter turns one
 // delivery into one public post on one network. It never retries: a failed or
 // uncertain send is reported and the owner decides what to do (SPEC section 9).

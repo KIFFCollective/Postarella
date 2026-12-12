@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // Posts to Mastodon with an access token the owner made on their own instance
 // (Preferences → Development → New application). Mastodon's REST API, no SDK.
 //

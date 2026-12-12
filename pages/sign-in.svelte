@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <script lang="ts">
   import type { Props } from "./sign-in.server.ts";
   import { authClient, followRedirect } from "../client/auth.ts";

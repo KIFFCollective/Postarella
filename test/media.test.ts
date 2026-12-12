@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import { deliveries, posts } from "@schema";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { Database } from "../server/database.ts";

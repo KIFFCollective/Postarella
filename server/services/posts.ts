@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // Posts and their deliveries: scheduling a post, the queue, and one post's status.
 //
 // A post ("wheel") is written once. Each network it goes to gets its own delivery

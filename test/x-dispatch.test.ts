@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // Sending to X through the dispatcher, with Better Auth replaced by a small fake.
 
 import { accountTable, userTable } from "@auth-schema";

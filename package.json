@@ -20,21 +20,21 @@
     "smoke:mcp": "varlock run -- node scripts/smoke-mcp-oauth.ts"
   },
   "dependencies": {
-    "@better-auth/mcp": "^1.7.29",
-    "@better-auth/oauth-provider": "^1.7.29",
+    "@better-auth/mcp": "^1.7.30",
+    "@better-auth/oauth-provider": "^1.7.30",
     "@modelcontextprotocol/server": "^2.4.0",
-    "better-auth": "^1.7.29",
-    "hono": ">=4.13.19 <4.13.24",
+    "better-auth": "^1.7.30",
+    "hono": "^4.13.19",
     "svelte": "^5.60.2",
     "uuid": "^14.0.3",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@void/svelte": "^1.13.1",
+    "@void/svelte": "^1.14.0",
     "typescript": "^7.0.2",
     "varlock": "^1.25.0",
     "vite-plus": "^1.9.0",
-    "void": "^1.13.1"
+    "void": "^1.14.0"
   },
   "packageManager": "pnpm@12.16.1",
   "secrets": {

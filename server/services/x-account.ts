@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // Finds the owner's linked X account in Better Auth's `account` table. Kept apart
 // from x-connection.ts, which auth.ts imports (see the note there).
 

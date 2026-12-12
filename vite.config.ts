@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import { defineConfig } from "vite-plus";
 import { voidPlugin } from "void";
 import { voidSvelte } from "@void/svelte/plugin";

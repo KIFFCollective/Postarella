@@ -2,6 +2,10 @@
 
 One short entry per non-obvious choice. Newest at the bottom.
 
+This is a log, so old entries are not rewritten: where two disagree, the later one
+holds. On 2026-12-07 the milestones were renumbered, so "M5" and "M6" in earlier
+entries mean YouTube and open source readiness, now M8 and M9.
+
 - 2026-10-23: Project name is Postarella (working title). M0 is called the Cheese Knife.
 - 2026-10-23: Semantic Versioning. First release is `0.1.0` (end of M6). Dependencies
   pinned to exact versions, upgraded deliberately with an entry here. Package manager: npm.
@@ -361,7 +365,7 @@ One short entry per non-obvious choice. Newest at the bottom.
     docs.discord.com/developers (301 redirects, seen 2026-12-07).
 - 2026-12-08: M5 definition of done met on production (version 78ea224c). One post with
   an image and alt text reached Discord only, as the Operator asked:
-  https://discord.com/channels/843913843863584798/1080601874471854190/1579674712009875486. The Operator checked that the image and alt text show correctly.
+  a Discord test post (link omitted). The Operator checked that the image and alt text show correctly.
   - It reused the M4 image. A fresh `upload_media` of a Commons file got "it answered
     400" from Wikimedia, not from Postarella: upload.wikimedia.org answers 400 to
     thumbnail URLs at widths it does not pre-render (640, 800 and 1024 px gave 400;
@@ -410,11 +414,11 @@ One short entry per non-obvious choice. Newest at the bottom.
   - Definition of done, post `01a25360-dff8-7239-877a-f17131ee82fa`, to Bluesky,
     Mastodon, Discord and X, part 2 with the link. Part 1: Bluesky
     https://bsky.app/profile/did:plc:2uyna6h7nhkctxspaqowsueo/post/3n44r56pmvg2z,
-    Discord https://discord.com/channels/843913843863584798/1080601874471854190/1579680257315709049,
+    a Discord test post (link omitted),
     Mastodon https://mastodon.social/@KIFFTesting/117748237706010353, X
     https://x.com/i/web/status/2130121537323749402. Part 2: Bluesky
     https://bsky.app/profile/did:plc:2uyna6h7nhkctxspaqowsueo/post/3n44r6xjxxy26,
-    Discord https://discord.com/channels/843913843863584798/1080601874471854190/1579680503798440147,
+    a Discord test post (link omitted),
     X https://x.com/i/web/status/2130121776449380496, Mastodon (after the retry)
     https://mastodon.social/@KIFFTesting/117748245469190601. X cost about $0.215 for
     this thread, so a self-reply with a URL is billed at the URL price ($0.20), not the
@@ -424,3 +428,26 @@ One short entry per non-obvious choice. Newest at the bottom.
     reply, in reply to Mastodon part 1.
   - Deployed 2026-12-07 (2026-12-08 02:10 UTC), version fa081363, with X kept in
     threads. No migration.
+- 2026-12-09: M9 documentation was written before M7 (Meta) and M8 (YouTube) exist, so
+  the README describes only the four networks that work and calls the others planned.
+- 2026-12-09: Self-hosters deploy with `void secret put` and `void deploy`, after
+  deleting the committed `void.lock.json`, which names the maintainer's account and
+  database. The file stays committed because the maintainer's deploys need it.
+- 2026-12-09: SPDX headers are on this project's own `.ts`, `.svelte` and `.mjs`
+  files. Generated migrations and the template-owned `scripts/secrets.mjs` are left
+  alone (an update would overwrite the header).
+- 2026-12-09: `BETTER_AUTH_SECRET` was added to `env/.env.schema` so that
+  `vp preview` runs locally while `pnpm run dev` is broken (docs/ISSUES.md).
+- 2026-12-09: `void.lock.json` is no longer committed (Operator decision), replacing the
+  entry above and the "commit it" advice in Void's docs and TECH_STACK. It describes one
+  deployment, and a public repository should not carry the maintainer's. CI does not need
+  it (check and build pass without it). Whoever deploys keeps their own copy.
+- 2026-12-10: Version policy: caret ranges plus the lockfile; exact pins only for holds
+  recorded here. hono left Void's range (`>=4.13.19 <4.13.24`) for `^4.13.19`
+  (`server/user-count.ts` imports its `Context` type). `.npmrc` was already removed on
+  2026-12-02.
+- 2026-12-10: Void and @void/svelte 1.13.1 -> 1.14.0, fixing the vp dev bug ("Worker var
+  CREDENTIALS_KEY conflicts with a Cloudflare binding", docs/ISSUES.md). Void 1.14.0
+  declares `better-auth: ^1.7.30`, so better-auth and its plugins (@better-auth/mcp,
+  @better-auth/oauth-provider) moved 1.7.29 -> 1.7.30 to stay on one version. Checked:
+  `vp check`, `vp test` (195 tests), `vp build`, and the dev server start.

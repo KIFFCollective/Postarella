@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // X connection status. X tokens live in Better Auth's `account` table (encrypted by
 // `account.encryptOAuthTokens`); this file keeps the `connections` row that the
 // dashboard, the MCP tools and scheduling read, so X appears beside Bluesky and

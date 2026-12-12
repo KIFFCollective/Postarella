@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // Scheduling and sending, run against an in-memory copy of the real schema. Fetch
 // is stubbed so no test talks to Bluesky.
 

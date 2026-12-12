@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { MAX_MEDIA_BYTES, sniffImageType } from "../server/media-types.ts";
 import { checkPublicUrl, fetchPublicImage, USER_AGENT } from "../server/safe-fetch.ts";

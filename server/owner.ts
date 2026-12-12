@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // Single-owner rule: the first account created becomes the owner, and after that
 // nobody else can create an account by any route (email sign-up or social sign-in).
 //

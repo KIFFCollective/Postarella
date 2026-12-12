@@ -51,6 +51,13 @@ describe("X character counting (twitter-text v3 weights)", () => {
     expect(countXCharacters("见example.com吧")).toBe(2 + 23 + 2);
   });
 
+  it("counts file names whose ending is a country domain, as twitter-text does", () => {
+    for (const name of ["main.py", "run.sh", "README.md"]) {
+      expect(countXCharacters(name), name).toBe(23);
+      expect(hasLink(name), name).toBe(true);
+    }
+  });
+
   it("reads the scheme and domain in any case", () => {
     expect(countXCharacters("HTTPS://EXAMPLE.COM")).toBe(23);
     expect(countXCharacters("Http://Example.com/a and EXAMPLE.COM")).toBe(23 + 5 + 23);

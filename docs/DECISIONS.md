@@ -487,3 +487,7 @@ entries mean YouTube and open source readiness, now M8 and M9.
   much larger and its domain list is old. Link finding moved to `shared/links.ts`, so the
   Compose page and the server use the same rule. Mastodon and Bluesky still link only
   http and https addresses.
+- 2026-12-12: File names whose ending is a country domain, such as `main.py`, `run.sh` or
+  `README.md`, count as links for X. twitter-text 2.0.5 and 3.1.0 link them; only the old
+  1.14.x skipped a bare name on a country domain (except `.co` and `.tv`) with no path.
+  The aim is to count as X does, and an extra warning is safer than a missed charge.

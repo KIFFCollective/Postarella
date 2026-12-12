@@ -28,6 +28,7 @@ export function findLinks(text: string): FoundLink[] {
 // publishes. Only Latin letters and digits make a name, it must end in a real top-level
 // domain, and it is not a link right after "@", "#", "$", ".", "/", "-" or "_", which
 // keeps email addresses and file paths out.
+// A file name such as "main.py" is a link to X, so it is one here too (docs/DECISIONS.md).
 const LETTER = "[\\p{Script=Latin}0-9]";
 // Only a subdomain may contain "_"; the name just before the top-level domain may not.
 const SUBDOMAIN = `${LETTER}(?:[\\p{Script=Latin}0-9_-]*${LETTER})?`;

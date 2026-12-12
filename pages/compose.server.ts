@@ -8,7 +8,7 @@ import { defineHandler, type InferProps } from "void";
 import { getUser, requireAuth } from "void/auth";
 import { db } from "void/db";
 import { ValidationError } from "void/handler";
-import { UserFacingError } from "../server/errors.ts";
+import { OverrideTextError, UserFacingError } from "../server/errors.ts";
 import { listConnections } from "../server/services/connections.ts";
 import { listMedia } from "../server/services/media.ts";
 import { schedulePost, schedulePostInput } from "../server/services/posts.ts";
@@ -35,6 +35,17 @@ export const action = defineHandler.withValidator({ body: schedulePostInput })(a
     const post = await schedulePost(db, body);
     return c.redirect(`/posts/${post.id}`);
   } catch (error) {
+    if (error instanceof OverrideTextError) {
+      // Keyed like the input field, so the page can put each message at its box.
+      throw new ValidationError(
+        Object.fromEntries(
+          Object.entries(error.byNetwork).map(([network, message]) => [
+            `text_overrides.${network}`,
+            message,
+          ]),
+        ),
+      );
+    }
     if (error instanceof UserFacingError) {
       throw new ValidationError({ text: error.message });
     }

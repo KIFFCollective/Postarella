@@ -27,6 +27,11 @@
   // for replies are available through the MCP tool.
   let replies = $state<string[]>([]);
 
+  // The server keys a message about one network's own text by that input field.
+  function overrideError(network: string): string | undefined {
+    return (form.errors as Record<string, string | undefined>)[`text_overrides.${network}`];
+  }
+
   // Shown before scheduling, as the roadmap asks (M3 definition of done).
   let xCostWarning = $derived(
     form.data.networks.includes("x") &&
@@ -136,7 +141,10 @@
         <Checkbox label="Give some networks their own text" bind:checked={showOwnText} />
         {#if showOwnText}
           {#each form.data.networks as network (network)}
-            <Field label={`${NETWORK_NAMES[network] ?? network} text (leave empty to use the post)`}>
+            <Field
+              label={`${NETWORK_NAMES[network] ?? network} text (leave empty to use the post)`}
+              error={overrideError(network)}
+            >
               <Textarea bind:value={ownText[network]} rows={4} />
             </Field>
           {/each}
@@ -161,6 +169,9 @@
 
       <!-- By the button, not on a field: a server message can be about any part of the post. -->
       {#if form.errors.text}<Alert variant="danger">{form.errors.text}</Alert>{/if}
+      {#if showOwnText && form.data.networks.some((network) => overrideError(network))}
+        <Alert variant="danger">Change the network text marked above.</Alert>
+      {/if}
       {#if form.errors.media_ids}<Alert variant="danger">{form.errors.media_ids}</Alert>{/if}
       {#if form.errors.networks}<Alert variant="danger">Pick at least one network.</Alert>{/if}
       {#if form.errors.scheduled_at}<Alert variant="danger">{form.errors.scheduled_at}</Alert>{/if}

@@ -15,8 +15,6 @@ Move an item to `docs/DECISIONS.md` when it is decided, or delete it when it is 
       what becomes public, the fresh-account deploy, the name and the release itself.
 - [ ] **[Operator]** SPEC section 17 open decisions: 1 (confirm the name) and 5 (hosted
       demo? Default: no).
-- [ ] **[Agent]** `pnpm run dev` does not start on Void 1.13.1 (`docs/ISSUES.md`). Try the
-      current Void release; once it works, restore `pnpm run dev` in the README.
 
 ## Checks on the deployed site
 
@@ -57,14 +55,8 @@ Move an item to `docs/DECISIONS.md` when it is decided, or delete it when it is 
 
 - [ ] **[Agent]** Bluesky accounts on a self-hosted PDS: sign-in goes to `bsky.social`,
       which only knows Bluesky-hosted accounts. Add a "server" field if anyone needs it.
-- [ ] **[Agent]** D1 read replication: SPEC section 9 says it is on by default; Void 1.12.2
-      docs say it is opt-in and new databases start with it off. The dispatcher uses a
-      primary-first session, so it is safe either way. Decide whether to set
-      `database: { readReplication: false }`.
 - [ ] **[Agent]** If an instance changes its character limit, the stored limit is stale
       until the owner reconnects. Refresh it on a schedule if this ever bites.
-- [ ] **[Agent]** Compose shows schedule errors under the text box only; per-network
-      override errors could point at their own box.
 - [ ] **[Agent]** Known gap in refreshLock: linking X again while a refresh runs may
       spend the new grant's refresh token (noted on better-auth#11561).
 - [ ] **[Agent]** X counting treats bare domains ("example.com") as plain text; X counts

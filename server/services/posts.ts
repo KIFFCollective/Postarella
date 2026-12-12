@@ -14,7 +14,7 @@ import { z } from "zod";
 import { adapterFor } from "../adapters/index.ts";
 import { NETWORK_NAMES, NETWORKS, type Network } from "../adapters/types.ts";
 import type { Database } from "../database.ts";
-import { UserFacingError } from "../errors.ts";
+import { OverrideTextError, UserFacingError } from "../errors.ts";
 import { newId } from "../ids.ts";
 import { checkMedia, checkText, hasXLink, MAX_IMAGES_PER_POST } from "../limits.ts";
 import { isConnected, readMastodonLimits } from "./connections.ts";
@@ -174,17 +174,28 @@ export async function schedulePost(
     partMedia.push(await findMedia(database, part.media_ids ?? []));
   }
   const mastodonLimits = networks.includes("mastodon") ? await readMastodonLimits(database) : null;
+  // Problems in the post's own per-network text are collected, so all of them are
+  // reported together. Anything else stops at the first problem.
+  const overrideProblems: Partial<Record<Network, string>> = {};
   for (const network of networks) {
     await checkNetworkCanPost(database, network, threaded);
     for (const [index, part] of parts.entries()) {
       const media = partMedia[index]!;
       const text = part.text_overrides?.[network] ?? part.text;
-      const problem =
-        checkText(network, text, mastodonLimits, media.length > 0) ??
-        checkMedia(network, media, mastodonLimits);
-      if (problem) throw new UserFacingError(threaded ? `Part ${index + 1}: ${problem}` : problem);
+      const textProblem = checkText(network, text, mastodonLimits, media.length > 0);
+      const problem = textProblem ?? checkMedia(network, media, mastodonLimits);
+      if (!problem) continue;
+
+      const message = threaded ? `Part ${index + 1}: ${problem}` : problem;
+      // Only the first part has a box for each network on the Compose page.
+      if (index === 0 && textProblem && part.text_overrides?.[network] !== undefined) {
+        overrideProblems[network] = message;
+      } else {
+        throw new UserFacingError(message);
+      }
     }
   }
+  if (Object.keys(overrideProblems).length > 0) throw new OverrideTextError(overrideProblems);
 
   const postId = newId();
   const createdAt = now.toISOString();

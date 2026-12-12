@@ -468,3 +468,12 @@ entries mean YouTube and open source readiness, now M8 and M9.
   This is an exact pin, held until the kit publishes releases. `@lucide/svelte` is added
   for the sidebar icons. The commit is the merge of kiff-ui PR 8. No Vite settings or CSS workarounds are needed. Findings:
   docs/research/kiff-ui-trial.md.
+- 2026-12-12: D1 read replication stays unset in `void.config.ts`. Void's docs say new
+  databases start with it off and that omitting the option keeps the current setting, so
+  SPEC (opt-in) and the config already agree. Setting `false` would override a choice a
+  deployer made in their own account, and Postarella is safe either way: the dispatcher
+  reads through a primary-first session.
+- 2026-12-12: A refused per-network text is reported by `OverrideTextError`, keyed
+  `text_overrides.<network>`, so Compose shows each message at its own box. All such
+  problems in the first part are reported together. Image problems and replies (which
+  have no per-network boxes in Compose) stay by the Schedule button.

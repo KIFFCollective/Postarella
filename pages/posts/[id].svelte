@@ -2,7 +2,8 @@
 <script lang="ts">
   import { action } from "@void/svelte";
   import LocalTime from "../../client/LocalTime.svelte";
-  import Nav from "../../client/Nav.svelte";
+  import Shell from "../../client/Shell.svelte";
+  import { PageHeader, TableScroll } from "@kiffcollective/ui";
   import { NETWORK_NAMES } from "../../client/networks.ts";
   import type { Props } from "./[id].server.ts";
 
@@ -31,11 +32,8 @@
   <title>Post · Postarella</title>
 </svelte:head>
 
-<main>
-  <header>
-    <h1>Post</h1>
-    <Nav />
-  </header>
+<Shell current="/">
+  <PageHeader title="Post" />
 
   {#if !post}
     <p>No post with this id. It may have been typed wrong.</p>
@@ -53,42 +51,44 @@
     {/each}
 
     <h2>Slices</h2>
-    <table>
-      <thead>
-        <tr>{#if threaded}<th>Part</th>{/if}<th>Network</th><th>Scheduled</th><th>Status</th><th>Text</th><th></th></tr>
-      </thead>
-      <tbody>
-        {#each post.deliveries as slice (slice.id)}
-          <tr>
-            {#if threaded}<td>{slice.part}</td>{/if}
-            <td>{NETWORK_NAMES[slice.network] ?? slice.network}</td>
-            <td><LocalTime iso={slice.scheduledAt} /></td>
-            <td>
-              {#if slice.status === "sent" && slice.remoteUrl}
-                <a href={slice.remoteUrl} rel="noopener noreferrer" target="_blank">sent</a>
-              {:else if slice.waitingForPart}
-                waiting for part {slice.waitingForPart}
-              {:else}
-                {slice.status}
-              {/if}
-              {#if slice.error}<br /><small>{slice.error}</small>{/if}
-            </td>
-            <td>{slice.textOverride ? "Own text" : threaded ? "Part text" : "Post text"}</td>
-            <td>
-              {#if slice.status === "failed"}
-                <button onclick={() => retry(slice.network, slice.part, slice.error)}>Retry</button>
-              {/if}
-            </td>
-          </tr>
-          {#if slice.textOverride}
-            <tr><td></td><td colspan={threaded ? 5 : 4} style="white-space: pre-wrap">{slice.textOverride}</td></tr>
-          {/if}
-        {/each}
-      </tbody>
-    </table>
+    <TableScroll label="Slices">
+      <table>
+        <thead>
+          <tr>{#if threaded}<th>Part</th>{/if}<th>Network</th><th>Scheduled</th><th>Status</th><th>Text</th><th></th></tr>
+        </thead>
+        <tbody>
+          {#each post.deliveries as slice (slice.id)}
+            <tr>
+              {#if threaded}<td>{slice.part}</td>{/if}
+              <td>{NETWORK_NAMES[slice.network] ?? slice.network}</td>
+              <td><LocalTime iso={slice.scheduledAt} /></td>
+              <td>
+                {#if slice.status === "sent" && slice.remoteUrl}
+                  <a href={slice.remoteUrl} rel="noopener noreferrer" target="_blank">sent</a>
+                {:else if slice.waitingForPart}
+                  waiting for part {slice.waitingForPart}
+                {:else}
+                  {slice.status}
+                {/if}
+                {#if slice.error}<br /><small>{slice.error}</small>{/if}
+              </td>
+              <td>{slice.textOverride ? "Own text" : threaded ? "Part text" : "Post text"}</td>
+              <td>
+                {#if slice.status === "failed"}
+                  <button onclick={() => retry(slice.network, slice.part, slice.error)}>Retry</button>
+                {/if}
+              </td>
+            </tr>
+            {#if slice.textOverride}
+              <tr><td></td><td colspan={threaded ? 5 : 4} style="white-space: pre-wrap">{slice.textOverride}</td></tr>
+            {/if}
+          {/each}
+        </tbody>
+      </table>
+    </TableScroll>
 
     {#if hasPending}
       <button onclick={cancel}>Cancel unsent slices</button>
     {/if}
   {/if}
-</main>
+</Shell>

@@ -1,7 +1,8 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <script lang="ts">
   import { useForm } from "@void/svelte";
-  import Nav from "../client/Nav.svelte";
+  import { Alert, Button, Card, Checkbox, CheckboxGroup, Field, Input, PageHeader, RadioGroup, Textarea } from "@kiffcollective/ui";
+  import Shell from "../client/Shell.svelte";
   import { NETWORK_NAMES } from "../client/networks.ts";
   import { X_COST_WARNING, hasLink } from "../client/x-cost.ts";
   import type { Props } from "./compose.server.ts";
@@ -33,6 +34,20 @@
         replies.some(hasLink)),
   );
 
+  // The kit's CheckboxGroup lists values in the order they were ticked. Images and
+  // networks are sent in the order shown, so put them back in that order.
+  function inListOrder(ticked: string[], list: string[]) {
+    return list.filter((value) => ticked.includes(value));
+  }
+
+  let mediaItems = $derived(
+    media.map((item) => ({
+      value: item.id,
+      label: item.altText,
+      disabled: form.data.media_ids.length >= 4 && !form.data.media_ids.includes(item.id),
+    })),
+  );
+
   async function submit(event: SubmitEvent) {
     event.preventDefault();
     // A datetime-local value has no timezone. The browser reads it in your own
@@ -54,117 +69,135 @@
   <title>Compose · Postarella</title>
 </svelte:head>
 
-<main>
-  <header>
-    <h1>Compose</h1>
-    <Nav />
-  </header>
+<Shell current="/compose">
+  <PageHeader title="Compose" />
 
   {#if networks.length === 0}
-    <p>No networks yet. <a href="/connections">Connect one</a> first.</p>
+    <Alert>No networks yet. <a href="/connections">Connect one</a> first.</Alert>
   {:else}
-    <form onsubmit={submit}>
-      <label>
-        Post
-        <textarea bind:value={form.data.text} rows="6" required={form.data.media_ids.length === 0}></textarea>
-      </label>
+    <form class="kiff-stack" onsubmit={submit}>
+      <Card title="Wheel" level={2}>
+        <Field label="Post">
+          <Textarea bind:value={form.data.text} rows={6} required={form.data.media_ids.length === 0} />
+        </Field>
 
-      {#if media.length > 0}
-        <fieldset>
-          <legend>Images (up to 4, in this order; add more on the <a href="/cellar">Cellar</a> page)</legend>
+        {#if media.length > 0}
           <div class="media">
-            {#each media as item (item.id)}
-              <label>
-                <input
-                  type="checkbox"
-                  value={item.id}
-                  bind:group={form.data.media_ids}
-                  disabled={form.data.media_ids.length >= 4 && !form.data.media_ids.includes(item.id)}
-                />
-                <img src={`/api/media/${item.id}`} alt={item.altText} loading="lazy" />
-                <small>{item.altText || "No alt text. Add it on the Cellar page."}</small>
-              </label>
-            {/each}
+            <CheckboxGroup
+              legend="Images"
+              items={mediaItems}
+              inline
+              bind:value={
+                () => form.data.media_ids,
+                (ids) => (form.data.media_ids = inListOrder(ids, media.map((item) => item.id)))
+              }
+            >
+              {#snippet item(option)}
+                <img src={`/api/media/${option.value}`} alt={option.label} loading="lazy" />
+                <small>{option.label || "No alt text. Add it on the Cellar page."}</small>
+              {/snippet}
+            </CheckboxGroup>
           </div>
-        </fieldset>
-      {/if}
-
-      {#each replies as _, index (index)}
-        <label>
-          Reply {index + 1} (part {index + 2} of the thread)
-          <textarea bind:value={replies[index]} rows="4"></textarea>
-        </label>
-        <button type="button" onclick={() => replies.splice(index, 1)}>Remove reply {index + 1}</button>
-      {/each}
-      {#if replies.length < 9}
-        <p>
-          <button type="button" onclick={() => replies.push("")}>Add a reply</button>
-          <small>Each reply goes out after the part above it is posted, for example to put the link in a reply.</small>
-        </p>
-      {/if}
-
-      <fieldset>
-        <legend>Slice it to</legend>
-        {#each networks as network (network)}
-          <label>
-            <input type="checkbox" value={network} bind:group={form.data.networks} />
-            {NETWORK_NAMES[network] ?? network}
-          </label>
-        {/each}
-      </fieldset>
-
-      <label>
-        <input type="checkbox" bind:checked={showOwnText} />
-        Give some networks their own text
-      </label>
-      {#if showOwnText}
-        {#each form.data.networks as network (network)}
-          <label>
-            {NETWORK_NAMES[network] ?? network} text (leave empty to use the post)
-            <textarea bind:value={ownText[network]} rows="4"></textarea>
-          </label>
-        {/each}
-      {/if}
-
-      <fieldset>
-        <legend>When</legend>
-        <label><input type="radio" value="soon" bind:group={when} /> Within a minute</label>
-        <label><input type="radio" value="later" bind:group={when} /> At</label>
-        {#if when === "later"}
-          <input type="datetime-local" bind:value={localTime} required />
-          <small>Your browser's timezone.</small>
+          <p class="kiff-hint">Up to 4, sent in the order shown. Add more on the <a href="/cellar">Cellar</a> page.</p>
         {/if}
-      </fieldset>
+      </Card>
 
-      {#if xCostWarning}<p role="note"><strong>Cost:</strong> {X_COST_WARNING}</p>{/if}
+      <Card title="Thread" level={2}>
+        {#each replies as _, index (index)}
+          <div class="reply">
+            <Field label={`Reply ${index + 1} (part ${index + 2} of the thread)`}>
+              <Textarea bind:value={replies[index]} rows={4} />
+            </Field>
+            <Button variant="ghost" size="sm" onclick={() => replies.splice(index, 1)}>
+              Remove reply {index + 1}
+            </Button>
+          </div>
+        {/each}
+        {#if replies.length < 9}
+          <div class="reply">
+            <Button onclick={() => replies.push("")}>Add a reply</Button>
+            <p class="kiff-hint">Each reply goes out after the part above it is posted, for example to put the link in a reply.</p>
+          </div>
+        {/if}
+      </Card>
 
-      {#if form.errors.text}<p role="alert">{form.errors.text}</p>{/if}
-      {#if form.errors.media_ids}<p role="alert">{form.errors.media_ids}</p>{/if}
-      {#if form.errors.networks}<p role="alert">Pick at least one network.</p>{/if}
-      {#if form.errors.scheduled_at}<p role="alert">{form.errors.scheduled_at}</p>{/if}
+      <Card title="Slice it to" level={2}>
+        <CheckboxGroup
+          legend="Slice it to"
+          hideLegend
+          inline
+          items={networks.map((network) => ({ value: network, label: NETWORK_NAMES[network] ?? network }))}
+          bind:value={
+            () => form.data.networks,
+            (ticked) => (form.data.networks = inListOrder(ticked, networks))
+          }
+        />
 
-      <button disabled={form.pending || form.data.networks.length === 0}>
-        {form.pending ? "Slicing…" : "Schedule"}
-      </button>
+        <Checkbox label="Give some networks their own text" bind:checked={showOwnText} />
+        {#if showOwnText}
+          {#each form.data.networks as network (network)}
+            <Field label={`${NETWORK_NAMES[network] ?? network} text (leave empty to use the post)`}>
+              <Textarea bind:value={ownText[network]} rows={4} />
+            </Field>
+          {/each}
+        {/if}
+      </Card>
+
+      <Card title="When" level={2}>
+        <RadioGroup
+          legend="When"
+          hideLegend
+          items={[{ value: "soon", label: "Within a minute" }, { value: "later", label: "At" }]}
+          bind:value={when}
+        />
+        {#if when === "later"}
+          <Field label="Date and time" hint="Your browser's timezone.">
+            <Input type="datetime-local" bind:value={localTime} required />
+          </Field>
+        {/if}
+      </Card>
+
+      {#if xCostWarning}<Alert variant="warning" title="Cost">{X_COST_WARNING}</Alert>{/if}
+
+      <!-- By the button, not on a field: a server message can be about any part of the post. -->
+      {#if form.errors.text}<Alert variant="danger">{form.errors.text}</Alert>{/if}
+      {#if form.errors.media_ids}<Alert variant="danger">{form.errors.media_ids}</Alert>{/if}
+      {#if form.errors.networks}<Alert variant="danger">Pick at least one network.</Alert>{/if}
+      {#if form.errors.scheduled_at}<Alert variant="danger">{form.errors.scheduled_at}</Alert>{/if}
+
+      <div>
+        <Button type="submit" variant="primary" disabled={form.pending || form.data.networks.length === 0}>
+          {form.pending ? "Slicing…" : "Schedule"}
+        </Button>
+      </div>
     </form>
   {/if}
-</main>
+</Shell>
 
 <style>
-  .media {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 1rem;
+  form {
+    max-inline-size: 45rem;
   }
-  .media label {
+  .reply {
     display: flex;
     flex-direction: column;
+    align-items: flex-start;
+    gap: var(--kiff-space-2);
+  }
+  .reply > :global(.kiff-field) {
+    align-self: stretch;
+  }
+  /* Picture choices: the box above its thumbnail and alt text. */
+  .media :global(.kiff-check) {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--kiff-space-1);
     width: 120px;
   }
   .media img {
     width: 120px;
     height: 120px;
     object-fit: contain;
-    background: #eee;
+    background: var(--kiff-neutral-3);
   }
 </style>

@@ -1,7 +1,8 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <script lang="ts">
   import { Form, action, useForm } from "@void/svelte";
-  import Nav from "../client/Nav.svelte";
+  import Shell from "../client/Shell.svelte";
+  import { PageHeader } from "@kiffcollective/ui";
   import { authClient } from "../client/auth.ts";
   import type { Props } from "./connections.server.ts";
 
@@ -76,11 +77,8 @@
   <title>Connections · Postarella</title>
 </svelte:head>
 
-<main>
-  <header>
-    <h1>Connections</h1>
-    <Nav />
-  </header>
+<Shell current="/connections">
+  <PageHeader title="Connections" />
 
   <section>
     <h2>Bluesky</h2>
@@ -291,4 +289,4 @@
     <h2>YouTube</h2>
     <p>Still aging. It arrives in a later version.</p>
   </section>
-</main>
+</Shell>

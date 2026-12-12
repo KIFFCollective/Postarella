@@ -2,7 +2,8 @@
 <script lang="ts">
   import { action, useForm } from "@void/svelte";
   import LocalTime from "../client/LocalTime.svelte";
-  import Nav from "../client/Nav.svelte";
+  import Shell from "../client/Shell.svelte";
+  import { PageHeader } from "@kiffcollective/ui";
   import type { Props } from "./cellar.server.ts";
 
   let { media, maxAltText }: Props = $props();
@@ -49,11 +50,8 @@
   <title>Cellar · Postarella</title>
 </svelte:head>
 
-<main>
-  <header>
-    <h1>Cellar</h1>
-    <Nav />
-  </header>
+<Shell current="/cellar">
+  <PageHeader title="Cellar" />
 
   <form onsubmit={send}>
     <h2>Add an image</h2>
@@ -113,7 +111,7 @@
       {/each}
     </ul>
   {/if}
-</main>
+</Shell>
 
 <style>
   .media {

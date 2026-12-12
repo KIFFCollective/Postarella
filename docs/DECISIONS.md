@@ -463,3 +463,8 @@ entries mean YouTube and open source readiness, now M8 and M9.
   200 on the workers.dev address through a version override (`docs/ISSUES.md`). With
   previews off, `void deploy` checks readiness the second way, before moving traffic. It
   needs `CLOUDFLARE_WORKERS_SUBDOMAIN` in the shell. Nothing used the preview URLs.
+- 2026-12-11 (accepted after a trial): the KIFF UI kit is a git dependency pinned to
+  one commit of KIFFCollective/kiff-ui (`&path:/packages/ui`), because it is not on npm.
+  This is an exact pin, held until the kit publishes releases. `@lucide/svelte` is added
+  for the sidebar icons. The commit is the merge of kiff-ui PR 8. No Vite settings or CSS workarounds are needed. Findings:
+  docs/research/kiff-ui-trial.md.

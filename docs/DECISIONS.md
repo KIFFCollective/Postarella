@@ -451,6 +451,18 @@ entries mean YouTube and open source readiness, now M8 and M9.
   declares `better-auth: ^1.7.30`, so better-auth and its plugins (@better-auth/mcp,
   @better-auth/oauth-provider) moved 1.7.29 -> 1.7.30 to stay on one version. Checked:
   `vp check`, `vp test` (195 tests), `vp build`, and the dev server start.
+- 2026-12-11: The maintainer's deployment is served at `https://postarella.kiff.website`,
+  a Cloudflare Custom Domain listed in `void.config.ts` (`cloudflare.routes`). workers.dev
+  stays on, so clients and callbacks registered on the old address keep working. No app
+  URL variable is needed: the auth base URL, trusted origin, MCP resource and X callback
+  all follow the request's host. Sessions and MCP tokens belong to the host that issued
+  them. The route makes the file specific to one deployment, so the README tells other
+  deployers to change it.
+- 2026-12-11: `preview_urls` is off. The first deploy of Void 1.14.0 stopped because the
+  new version's preview URL answered 500 on every path, while the same version answered
+  200 on the workers.dev address through a version override (`docs/ISSUES.md`). With
+  previews off, `void deploy` checks readiness the second way, before moving traffic. It
+  needs `CLOUDFLARE_WORKERS_SUBDOMAIN` in the shell. Nothing used the preview URLs.
 - 2026-12-11 (trial, not yet accepted): the KIFF UI kit is a git dependency pinned to
   one commit of KIFFCollective/kiff-ui (`&path:/packages/ui`), because it is not on npm.
   This is an exact pin, held until the kit publishes releases. `@lucide/svelte` is added

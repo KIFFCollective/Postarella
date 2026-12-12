@@ -174,28 +174,30 @@ export async function schedulePost(
     partMedia.push(await findMedia(database, part.media_ids ?? []));
   }
   const mastodonLimits = networks.includes("mastodon") ? await readMastodonLimits(database) : null;
-  // Problems in the post's own per-network text are collected, so all of them are
-  // reported together. Anything else stops at the first problem.
-  const overrideProblems: Partial<Record<Network, string>> = {};
   for (const network of networks) {
     await checkNetworkCanPost(database, network, threaded);
+  }
+  // The post's own per-network text is checked first and for every network, so all of
+  // those problems are reported together. Anything else stops at the first problem.
+  const overrideProblems: Partial<Record<Network, string>> = {};
+  for (const network of networks) {
+    const text = input.text_overrides?.[network];
+    if (text === undefined) continue;
+    const problem = checkText(network, text, mastodonLimits, partMedia[0]!.length > 0);
+    if (problem) overrideProblems[network] = threaded ? `Part 1: ${problem}` : problem;
+  }
+  if (Object.keys(overrideProblems).length > 0) throw new OverrideTextError(overrideProblems);
+
+  for (const network of networks) {
     for (const [index, part] of parts.entries()) {
       const media = partMedia[index]!;
       const text = part.text_overrides?.[network] ?? part.text;
-      const textProblem = checkText(network, text, mastodonLimits, media.length > 0);
-      const problem = textProblem ?? checkMedia(network, media, mastodonLimits);
-      if (!problem) continue;
-
-      const message = threaded ? `Part ${index + 1}: ${problem}` : problem;
-      // Only the first part has a box for each network on the Compose page.
-      if (index === 0 && textProblem && part.text_overrides?.[network] !== undefined) {
-        overrideProblems[network] = message;
-      } else {
-        throw new UserFacingError(message);
-      }
+      const problem =
+        checkText(network, text, mastodonLimits, media.length > 0) ??
+        checkMedia(network, media, mastodonLimits);
+      if (problem) throw new UserFacingError(threaded ? `Part ${index + 1}: ${problem}` : problem);
     }
   }
-  if (Object.keys(overrideProblems).length > 0) throw new OverrideTextError(overrideProblems);
 
   const postId = newId();
   const createdAt = now.toISOString();

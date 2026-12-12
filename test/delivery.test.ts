@@ -385,6 +385,22 @@ describe("two networks, overrides, cancel and retry (M2)", () => {
     expect(await listQueue(database)).toEqual({ upcoming: [], recent: [] });
   });
 
+  it("reports the network's own text even when another network also has a problem", async () => {
+    await connectBoth();
+    // Bluesky is checked first and its problem is in the main text, not in an override.
+    await expect(
+      schedulePost(
+        database,
+        {
+          text: "a".repeat(400),
+          networks: ["bluesky", "mastodon"],
+          text_overrides: { mastodon: "a".repeat(600) },
+        },
+        NOW,
+      ),
+    ).rejects.toMatchObject({ byNetwork: { mastodon: expect.stringContaining("allows 500") } });
+  });
+
   it("refuses an override for a network that is not in the list", async () => {
     await connectBoth();
     await expect(

@@ -17,7 +17,7 @@ export interface FoundLink {
  */
 export function findLinks(text: string): FoundLink[] {
   const links: FoundLink[] = [];
-  for (const match of text.matchAll(/https?:\/\/[^\s<>"]+/g)) {
+  for (const match of text.matchAll(/https?:\/\/[^\s<>"]+/gi)) {
     const url = trimTrailingPunctuation(match[0]);
     if (URL.canParse(url)) links.push({ url, index: match.index });
   }

@@ -57,6 +57,10 @@ to connect each network again.
 **3. Deploy.** This builds, creates the D1 database and R2 bucket, applies the database
 migrations and publishes the Worker.
 
+Before the first deploy, open `void.config.ts`. `cloudflare.routes` names the maintainer's
+hostname, which your account cannot use. Set it to `routes: []` to use your workers.dev
+address, or put a hostname from a zone in your own account there.
+
 ```sh
 pnpm exec void deploy
 ```

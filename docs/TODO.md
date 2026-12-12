@@ -28,6 +28,13 @@ Move an item to `docs/DECISIONS.md` when it is decided, or delete it when it is 
 - [ ] **[Operator]** Optional: click through the dashboard in a browser, in particular the
       Cellar, Compose images and "Add a reply", and a thread's post page.
 
+## Custom domain
+
+- [ ] **[Operator]** To use `https://postarella.kiff.website`: sign in there, and add
+      `https://postarella.kiff.website/mcp` to MCP clients. Before linking X again from
+      that address, add `https://postarella.kiff.website/api/auth/callback/twitter` to the
+      X app's callback URLs. The old address keeps working.
+
 ## Decisions and review
 
 - [ ] **[Operator]** `server/owner.ts`: the owner-only rule counts users, then inserts.

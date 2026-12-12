@@ -451,3 +451,10 @@ entries mean YouTube and open source readiness, now M8 and M9.
   declares `better-auth: ^1.7.30`, so better-auth and its plugins (@better-auth/mcp,
   @better-auth/oauth-provider) moved 1.7.29 -> 1.7.30 to stay on one version. Checked:
   `vp check`, `vp test` (195 tests), `vp build`, and the dev server start.
+- 2026-12-11: The maintainer's deployment is served at `https://postarella.kiff.website`,
+  a Cloudflare Custom Domain listed in `void.config.ts` (`cloudflare.routes`). workers.dev
+  stays on, so clients and callbacks registered on the old address keep working. No app
+  URL variable is needed: the auth base URL, trusted origin, MCP resource and X callback
+  all follow the request's host. Sessions and MCP tokens belong to the host that issued
+  them. The route makes the file specific to one deployment, so the README tells other
+  deployers to change it.

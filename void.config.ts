@@ -12,11 +12,13 @@ export default defineConfig({
     compatibility_flags: ["global_fetch_strictly_public"],
   },
   // State the live traffic settings so deploys and `void secret put` agree (TECH_STACK
-  // trap 9.22). These match the deployed Worker on 2026-12-02: workers.dev and preview
-  // URLs on, no routes or custom domains.
+  // trap 9.22). Change them here, never in the dashboard.
   cloudflare: {
     workers_dev: true,
     preview_urls: true,
-    routes: [],
+    // The maintainer's public hostname, on a zone in their Cloudflare account. Deploying
+    // your own copy? Use a hostname on your own zone, or make this `routes: []` to use the
+    // workers.dev address only (README, "Deploy").
+    routes: [{ pattern: "postarella.kiff.website", custom_domain: true }],
   },
 });

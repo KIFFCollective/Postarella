@@ -37,6 +37,8 @@ Move an item to `docs/DECISIONS.md` when it is decided, or delete it when it is 
 
 ## Decisions and review
 
+- [ ] **[Operator]** M8: pick the largest YouTube video size (recommended 90 MB) and the
+      consent screen type. See "Open questions" in `docs/guides/youtube-setup.md`.
 - [ ] **[Operator]** `server/owner.ts`: the owner-only rule counts users, then inserts.
       Two sign-ups in the same instant on a brand new deploy could both pass. Accepted
       because the window closes once the owner signs up.

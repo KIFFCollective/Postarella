@@ -155,7 +155,7 @@ current ones.
 
 - **X pricing:** each part of a thread is billed as a post. Compose warns before you
   schedule a link, and `schedule_post` returns the same warning to Claude. A bare domain
-  such as `example.com` is not detected, but X still bills it as a link.
+  such as `example.com` counts as a link.
 - **X replies:** Postarella only replies to its own posts, to make threads. X restricts
   automated replies to other people.
 - **Text length:** Bluesky 300 characters, X 280 (also for Premium accounts), Discord

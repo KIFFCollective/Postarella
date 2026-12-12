@@ -2,7 +2,7 @@
 <script lang="ts">
   import { Form, action, useForm } from "@void/svelte";
   import Shell from "../client/Shell.svelte";
-  import { PageHeader } from "@kiffcollective/ui";
+  import { Alert, Button, Card, Field, Input, PageHeader } from "@kiffcollective/ui";
   import { authClient } from "../client/auth.ts";
   import type { Props } from "./connections.server.ts";
 
@@ -80,8 +80,8 @@
 <Shell current="/connections">
   <PageHeader title="Connections" />
 
-  <section>
-    <h2>Bluesky</h2>
+  <div class="kiff-stack connections">
+  <Card title="Bluesky" level={2}>
     {#if bluesky}
       <p>
         Connected as <strong>{bluesky.label}</strong>:
@@ -91,7 +91,7 @@
           Bluesky refused the app password last time. Enter a new one below.
         {/if}
       </p>
-      <button onclick={disconnectBluesky}>Disconnect</button>
+      <div><Button variant="danger" size="sm" onclick={disconnectBluesky}>Disconnect</Button></div>
     {:else}
       <p>Not connected yet.</p>
     {/if}
@@ -109,35 +109,34 @@
       them.
     </p>
 
-    <Form {form}>
-      <label>
-        Handle
-        <input
+    <Form {form} class="kiff-stack">
+      <Field label="Handle">
+        <Input
           bind:value={form.data.identifier}
           placeholder="you.bsky.social"
           autocomplete="username"
           required
         />
-      </label>
-      <label>
-        App password
-        <input
+      </Field>
+      <Field label="App password">
+        <Input
           type="password"
           bind:value={form.data.appPassword}
           placeholder="xxxx-xxxx-xxxx-xxxx"
           autocomplete="off"
           required
         />
-      </label>
-      <button disabled={form.pending}>{form.pending ? "Checking…" : "Connect"}</button>
+      </Field>
+      <div>
+        <Button type="submit" variant="primary" disabled={form.pending}>{form.pending ? "Checking…" : "Connect"}</Button>
+      </div>
     </Form>
     {#if form.recentlySuccessful}
-      <p role="status">Bluesky connected.</p>
+      <Alert variant="success">Bluesky connected.</Alert>
     {/if}
-  </section>
+  </Card>
 
-  <section>
-    <h2>Mastodon</h2>
+  <Card title="Mastodon" level={2}>
     {#if mastodon}
       <p>
         Connected as <strong>{mastodon.label}</strong>:
@@ -147,7 +146,7 @@
           Mastodon refused the access token last time. Enter a new one below.
         {/if}
       </p>
-      <button onclick={disconnectMastodon}>Disconnect</button>
+      <div><Button variant="danger" size="sm" onclick={disconnectMastodon}>Disconnect</Button></div>
     {:else}
       <p>Not connected yet.</p>
     {/if}
@@ -168,31 +167,29 @@
       token encrypted. Reconnect if your instance changes its limit.
     </p>
 
-    <Form form={mastodonForm}>
-      <label>
-        Instance
-        <input bind:value={mastodonForm.data.instanceUrl} placeholder="mastodon.social" required />
-      </label>
-      <label>
-        Access token
-        <input
+    <Form form={mastodonForm} class="kiff-stack">
+      <Field label="Instance">
+        <Input bind:value={mastodonForm.data.instanceUrl} placeholder="mastodon.social" required />
+      </Field>
+      <Field label="Access token">
+        <Input
           type="password"
           bind:value={mastodonForm.data.accessToken}
           autocomplete="off"
           required
         />
-      </label>
-      <button disabled={mastodonForm.pending}>
-        {mastodonForm.pending ? "Checking…" : "Connect"}
-      </button>
+      </Field>
+      <div>
+        <Button type="submit" variant="primary" disabled={mastodonForm.pending}>
+        {mastodonForm.pending ? "Checking…" : "Connect"}</Button>
+      </div>
     </Form>
     {#if mastodonForm.recentlySuccessful}
-      <p role="status">Mastodon connected.</p>
+      <Alert variant="success">Mastodon connected.</Alert>
     {/if}
-  </section>
+  </Card>
 
-  <section>
-    <h2>Discord</h2>
+  <Card title="Discord" level={2}>
     {#if discord}
       <p>
         Connected to the webhook <strong>{discord.label}</strong>:
@@ -202,7 +199,7 @@
           Discord refused the webhook last time; it may have been deleted. Paste a new one below.
         {/if}
       </p>
-      <button onclick={disconnectDiscord}>Disconnect</button>
+      <div><Button variant="danger" size="sm" onclick={disconnectDiscord}>Disconnect</Button></div>
     {:else}
       <p>Not connected yet.</p>
     {/if}
@@ -223,28 +220,27 @@
       but are not published to following servers.
     </p>
 
-    <Form form={discordForm}>
-      <label>
-        Webhook URL
-        <input
+    <Form form={discordForm} class="kiff-stack">
+      <Field label="Webhook URL">
+        <Input
           type="password"
           bind:value={discordForm.data.webhookUrl}
           placeholder="https://discord.com/api/webhooks/…"
           autocomplete="off"
           required
         />
-      </label>
-      <button disabled={discordForm.pending}>
-        {discordForm.pending ? "Checking…" : "Connect"}
-      </button>
+      </Field>
+      <div>
+        <Button type="submit" variant="primary" disabled={discordForm.pending}>
+        {discordForm.pending ? "Checking…" : "Connect"}</Button>
+      </div>
     </Form>
     {#if discordForm.recentlySuccessful}
-      <p role="status">Discord connected.</p>
+      <Alert variant="success">Discord connected.</Alert>
     {/if}
-  </section>
+  </Card>
 
-  <section>
-    <h2>X</h2>
+  <Card title="X" level={2}>
     {#if !xConfigured}
       <p>X is not set up on this Postarella. That is fine: it is optional.</p>
       <p>To add it, create an X developer app and give its keys to whoever runs this deploy:</p>
@@ -266,27 +262,49 @@
           X refused the saved access last time. Reconnect X.
         {/if}
       </p>
-      <button onclick={checkX}>Check</button>
-      <button onclick={connectX}>Reconnect</button>
-      <button onclick={disconnectX}>Disconnect</button>
-      {#if xChecked}<p role="status">X accepted the refresh. All good.</p>{/if}
+      <div class="kiff-cluster">
+        <Button size="sm" onclick={checkX}>Check</Button>
+        <Button size="sm" onclick={connectX}>Reconnect</Button>
+        <Button variant="danger" size="sm" onclick={disconnectX}>Disconnect</Button>
+      </div>
+      {#if xChecked}<Alert variant="success">X accepted the refresh. All good.</Alert>{/if}
     {:else}
       <p>Not connected yet.</p>
       <p>
         Postarella asks X for permission to read your profile, post and upload media for
         you. You approve it on X; Claude never sees the tokens.
       </p>
-      <button onclick={connectX}>Connect X</button>
+      <div><Button variant="primary" onclick={connectX}>Connect X</Button></div>
     {/if}
-    {#if xError}<p role="alert">{xError}</p>{/if}
+    {#if xError}<Alert variant="danger">{xError}</Alert>{/if}
     <p>
       <strong>Cost:</strong> X charges about $0.015 per post, and about $0.20 for a post
       that contains a link. Checking the connection is free.
     </p>
-  </section>
+  </Card>
 
-  <section>
-    <h2>YouTube</h2>
+  <Card title="YouTube" level={2}>
     <p>Still aging. It arrives in a later version.</p>
-  </section>
+  </Card>
+  </div>
 </Shell>
+
+<style>
+  .connections {
+    max-inline-size: 45rem;
+    overflow-wrap: anywhere;
+  }
+  .connections :global(:is(p, ol)) {
+    margin: 0;
+  }
+  /* Sub-headings stay no larger than the card title above them. */
+  .connections :global(h3) {
+    font-size: var(--kiff-text-base);
+    margin: 0;
+  }
+  /* Void's Form prints a refused connection here, with no styling of its own. */
+  .connections :global([data-void-form-error]) {
+    color: var(--kiff-danger-11);
+    font-weight: var(--kiff-weight-medium);
+  }
+</style>

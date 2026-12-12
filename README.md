@@ -6,9 +6,17 @@ A tiny, self-hosted cross-posting router for your own Cloudflare account. An AI 
 (like Claude) posts through an MCP server, and a small dashboard handles setup and shows
 the queue. Free software under AGPL-3.0-or-later.
 
-![The Board: upcoming and sent posts for each network](docs/images/board.png)
+![The Board: a list of upcoming posts, showing the time, network, text and status of each](docs/images/board.png)
 
-_The Board, shown with made-up posts and accounts._
+_See what goes out next, and where._
+
+![Compose: a post about a Saturday market, with one of three pictures ticked to go with it](docs/images/compose.png)
+
+_Write once and pick your pictures. Further down, you choose the networks and the time._
+
+![The Cellar in dark mode: three stored pictures, each with its alt text](docs/images/cellar.png)
+
+_Keep pictures with their descriptions, in light or dark. All accounts and posts shown are made up._
 
 **Status:** early, but it posts. It is not yet at its first release (`0.1.0`).
 

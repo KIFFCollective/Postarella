@@ -3,7 +3,7 @@
   import { action, useForm } from "@void/svelte";
   import LocalTime from "../client/LocalTime.svelte";
   import Shell from "../client/Shell.svelte";
-  import { PageHeader } from "@kiffcollective/ui";
+  import { Alert, Button, Card, Field, Input, PageHeader, Textarea } from "@kiffcollective/ui";
   import type { Props } from "./cellar.server.ts";
 
   let { media, maxAltText }: Props = $props();
@@ -53,84 +53,93 @@
 <Shell current="/cellar">
   <PageHeader title="Cellar" />
 
-  <form onsubmit={send}>
-    <h2>Add an image</h2>
-    <label>
-      Image (JPEG, PNG, GIF or WebP, up to 20 MB)
-      <input
-        type="file"
-        accept="image/jpeg,image/png,image/gif,image/webp"
-        bind:this={fileInput}
-        onchange={(event) => {
-          upload.data.file = event.currentTarget.files?.[0] ?? null;
-        }}
-        required
-      />
-    </label>
-    <label>
-      Alt text: describe the image for people who cannot see it
-      <textarea bind:value={upload.data.alt_text} rows="3" maxlength={maxAltText}></textarea>
-    </label>
-    <p><small>Images are sent as they are, never resized. Bluesky takes up to 2 MB, X up to 5 MB.</small></p>
-    {#if upload.errors.file}<p role="alert">{upload.errors.file}</p>{/if}
-    <button disabled={upload.pending || !upload.data.file}>
-      {upload.pending ? "Uploading…" : "Upload"}
-    </button>
-  </form>
+  <div class="kiff-stack">
+    <Card title="Add an image" level={2} class="upload">
+      <form class="kiff-stack" onsubmit={send}>
+        <Field label="Image" hint="JPEG, PNG, GIF or WebP, up to 20 MB." error={upload.errors.file}>
+          <Input
+            type="file"
+            accept="image/jpeg,image/png,image/gif,image/webp"
+            bind:ref={fileInput}
+            onchange={(event) => {
+              upload.data.file = event.currentTarget.files?.[0] ?? null;
+            }}
+            required
+          />
+        </Field>
+        <Field label="Alt text" hint="Describe the image for people who cannot see it.">
+          <Textarea bind:value={upload.data.alt_text} rows={3} maxlength={maxAltText} />
+        </Field>
+        <p class="kiff-hint">Images are sent as they are, never resized. Bluesky takes up to 2 MB, X up to 5 MB.</p>
+        <div>
+          <Button type="submit" variant="primary" disabled={upload.pending || !upload.data.file}>
+            {upload.pending ? "Uploading…" : "Upload"}
+          </Button>
+        </div>
+      </form>
+    </Card>
 
-  <h2>Stored images</h2>
-  {#if media.length === 0}
-    <p>No images yet.</p>
-  {:else}
-    <ul class="media">
-      {#each media as item (item.id)}
-        <li>
-          <img src={`/api/media/${item.id}`} alt={item.altText} loading="lazy" />
-          <div>
-            <p>
-              <code>{item.id}</code><br />
-              {item.mime}, {size(item.bytes)}, added <LocalTime iso={item.createdAt} />
-            </p>
-            {#if item.id in editing}
-              <label>
-                Alt text
-                <textarea bind:value={editing[item.id]} rows="3" maxlength={maxAltText}></textarea>
-              </label>
-              <button type="button" onclick={() => saveAlt(item.id)}>Save alt text</button>
-              <button type="button" onclick={() => delete editing[item.id]}>Cancel</button>
-            {:else}
-              <p>
-                {#if item.altText}<strong>Alt:</strong> {item.altText}{:else}<em>No alt text yet.</em>{/if}
+    <h2>Stored images</h2>
+    {#if media.length === 0}
+      <p>No images yet.</p>
+    {:else}
+      <ul class="kiff-grid media">
+        {#each media as item (item.id)}
+          <li>
+            <Card>
+              <img src={`/api/media/${item.id}`} alt={item.altText} loading="lazy" />
+              <p class="kiff-hint">
+                <code>{item.id}</code><br />
+                {item.mime}, {size(item.bytes)}, added <LocalTime iso={item.createdAt} />
               </p>
-              <button type="button" onclick={() => (editing[item.id] = item.altText)}>Edit alt text</button>
-              <button type="button" onclick={() => remove(item.id)}>Delete</button>
-            {/if}
-            {#if errors[item.id]}<p role="alert">{errors[item.id]}</p>{/if}
-          </div>
-        </li>
-      {/each}
-    </ul>
-  {/if}
+              {#if item.id in editing}
+                <Field label="Alt text">
+                  <Textarea bind:value={editing[item.id]} rows={3} maxlength={maxAltText} />
+                </Field>
+                <div class="kiff-cluster">
+                  <Button variant="primary" size="sm" onclick={() => saveAlt(item.id)}>Save alt text</Button>
+                  <Button variant="ghost" size="sm" onclick={() => delete editing[item.id]}>Cancel</Button>
+                </div>
+              {:else}
+                <p>
+                  {#if item.altText}<strong>Alt:</strong> {item.altText}{:else}<em>No alt text yet.</em>{/if}
+                </p>
+                <div class="kiff-cluster">
+                  <Button size="sm" onclick={() => (editing[item.id] = item.altText)}>Edit alt text</Button>
+                  <Button variant="danger" size="sm" onclick={() => remove(item.id)}>Delete</Button>
+                </div>
+              {/if}
+              {#if errors[item.id]}<Alert variant="danger">{errors[item.id]}</Alert>{/if}
+            </Card>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+  </div>
 </Shell>
 
 <style>
+  .kiff-stack :global(.upload) {
+    max-inline-size: 45rem;
+  }
   .media {
+    --kiff-grid-min: 15rem;
     list-style: none;
     padding: 0;
+    align-items: start;
   }
   .media li {
-    display: flex;
-    gap: 1rem;
-    align-items: flex-start;
-    margin-bottom: 1.5rem;
+    margin: 0;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+  .media p {
+    margin: 0;
   }
   .media img {
-    width: 160px;
-    height: 160px;
+    inline-size: 100%;
+    block-size: 12rem;
     object-fit: contain;
-    background: #eee;
-  }
-  textarea {
-    width: 100%;
+    background: var(--kiff-neutral-3);
   }
 </style>

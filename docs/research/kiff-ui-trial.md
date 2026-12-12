@@ -85,6 +85,21 @@ nothing, including pricing, chart and data table styles that Postarella does not
 | 11  | No scrolling wrapper for tables           | Fixed. Board and Post use `TableScroll`.                                                                                                              |
 | 12  | README adoption notes                     | Fixed: install from GitHub and the viewport tag.                                                                                                      |
 
+## Follow-up: Cellar and Connections (2026-12-12)
+
+Both pages now use the kit at the same pinned commit, so the notes above about them being
+unstyled or tight are out of date. Checked in headless Edge with made-up data: upload with
+and without alt text, editing alt text, delete, disconnecting a network, and a refused
+Discord webhook URL, at desktop and phone width in light and dark. Not checked: a
+successful connection to a real network, and X with its app keys set.
+
+New gaps in the kit:
+
+- `Input type="file"` has no styling of its own: the browser's button and text show.
+- Plain `h3` is larger than a `Card` title at `level={2}`, so Connections sets it smaller.
+- Void's `Form` prints its error unstyled; the page colors it (an app matter as much as a
+  kit one).
+
 ## Still open
 
 - No published versions (kiff-ui PR 8 describes what publishing needs).

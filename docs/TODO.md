@@ -11,8 +11,8 @@ Move an item to `docs/DECISIONS.md` when it is decided, or delete it when it is 
 
 ## First release
 
-- [ ] **[Operator]** Work through "Left for the Operator" in `docs/release-0.1.0.md`:
-      what becomes public, the fresh-account deploy, the name and the release itself.
+- [ ] **[Operator]** Work through "What the maintainer must do" in
+      `docs/release-0.1.0.md`.
 - [ ] **[Operator]** SPEC section 17 open decisions: 1 (confirm the name) and 5 (hosted
       demo? Default: no).
 
@@ -105,8 +105,8 @@ report's recommendation. Move each to `docs/DECISIONS.md` once decided.
 - [ ] **[Agent]** The Void-managed block in `AGENTS.md` still says
       `injected-by-void-v1.2.1`. Leave it to Void.
 
-- [ ] **[Agent]** KIFF UI kit: move the commit pin to a released version once one exists,
-      and restyle Cellar and Connections (docs/research/kiff-ui-trial.md).
+- [ ] **[Agent]** KIFF UI kit: move the commit pin to a released version once one exists
+      (docs/research/kiff-ui-trial.md).
 
 ## M7: before the build
 

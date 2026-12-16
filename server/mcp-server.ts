@@ -19,7 +19,7 @@ import { MAX_ALT_TEXT_LENGTH, uploadMediaFromUrl } from "./services/media.ts";
 import { getPost, listQueue, schedulePost, schedulePostInput } from "./services/posts.ts";
 
 export function createPostarellaMcpServer(): McpServer {
-  const server = new McpServer({ name: "postarella", version: "0.0.0" });
+  const server = new McpServer({ name: "postarella", version: "0.1.0" });
 
   server.registerTool(
     "list_connections",

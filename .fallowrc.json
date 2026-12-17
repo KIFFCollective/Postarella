@@ -14,13 +14,28 @@
     "void.config.ts"
   ],
   "supportEntry": ["scripts/**/*.{ts,mjs}"],
+  "ignoreDependencies": ["@auth-schema"],
   "ignoreExports": [
-    { "file": "routes/**/*.ts", "exports": ["*"] },
-    { "file": "pages/**/*.ts", "exports": ["*"] },
-    { "file": "crons/**/*.ts", "exports": ["*"] },
-    { "file": "middleware/**/*.ts", "exports": ["*"] }
+    {
+      "file": "routes/**/*.ts",
+      "exports": ["*"]
+    },
+    {
+      "file": "pages/**/*.ts",
+      "exports": ["*"]
+    },
+    {
+      "file": "crons/**/*.ts",
+      "exports": ["*"]
+    },
+    {
+      "file": "middleware/**/*.ts",
+      "exports": ["*"]
+    }
   ],
-  "rules": { "dev-dependencies-in-production": "off" },
+  "rules": {
+    "dev-dependencies-in-production": "off"
+  },
   "baselines": {
     "deadCode": "fallow-baselines/dead-code.json",
     "dupes": "fallow-baselines/dupes.json",

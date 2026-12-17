@@ -20,3 +20,6 @@ npx fallow@3.58.0 dead-code --no-baseline --save-baseline fallow-baselines/dead-
 npx fallow@3.58.0 dupes --no-baseline --save-baseline fallow-baselines/dupes.json
 npx fallow@3.58.0 health --no-baseline --save-baseline fallow-baselines/health.json
 ```
+
+`@auth-schema` is listed in `ignoreDependencies`: it points at `.void/better-auth-schema.ts`,
+which is written by `vp dev` or `vp build`, not by `void prepare`, so CI cannot resolve it.

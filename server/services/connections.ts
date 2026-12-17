@@ -24,7 +24,7 @@ import type { Database } from "../database.ts";
 import { UserFacingError } from "../errors.ts";
 import type { MastodonLimits } from "../limits.ts";
 
-export interface Connection {
+interface Connection {
   network: Network;
   label: string;
   healthy: boolean;

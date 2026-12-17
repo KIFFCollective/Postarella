@@ -491,3 +491,8 @@ entries mean YouTube and open source readiness, now M8 and M9.
   `README.md`, count as links for X. twitter-text 2.0.5 and 3.1.0 link them; only the old
   1.14.x skipped a bare name on a country domain (except `.co` and `.tv`) with no path.
   The aim is to count as X does, and an extra warning is safer than a missed charge.
+- 2026-12-16: Fallow (3.58.0, run with `npx`, not a dependency) gates CI as a ratchet using
+  committed baselines in `fallow-baselines/`: dead code, duplication and complexity fail
+  only when new. Fallow has no Void plugin, so the Void entry points are listed in
+  `.fallowrc.json`. `export` was dropped from symbols used only in their own file. See
+  `docs/FALLOW.md`.

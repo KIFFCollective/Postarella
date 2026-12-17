@@ -37,7 +37,7 @@ import { mediaForPublishing, parseMediaIds, type MediaStore } from "./media.ts";
 import { waitingForPart } from "./posts.ts";
 
 /** A delivery still "sending" after this long is assumed to have died mid-send. */
-export const STUCK_AFTER_MS = 10 * 60 * 1000;
+const STUCK_AFTER_MS = 10 * 60 * 1000;
 
 export const STUCK_MESSAGE =
   "Sending stopped part way. The post may or may not have been published; check the network before retrying.";
@@ -119,14 +119,14 @@ export async function claimDelivery(
   return claimed.length === 1;
 }
 
-export type DispatchOutcome = "sent" | "failed" | "skipped";
+type DispatchOutcome = "sent" | "failed" | "skipped";
 
 /**
  * Where the dispatcher gets each network's credentials. Bluesky and Mastodon come
  * from the encrypted `connections` row; X comes from Better Auth, which only exists
  * inside a request, so the caller supplies a function for it.
  */
-export interface CredentialSource {
+interface CredentialSource {
   /**
    * Credentials for `network`. Throws CredentialsBusyError to leave the delivery
    * pending for the next run; any other error fails the delivery.

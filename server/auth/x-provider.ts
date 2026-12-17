@@ -16,16 +16,10 @@
 
 import type { TwitterOption, TwitterProfile } from "better-auth/social-providers";
 
-export const X_TOKEN_URL = "https://api.x.com/2/oauth2/token";
-export const X_SCOPES = [
-  "tweet.read",
-  "tweet.write",
-  "users.read",
-  "media.write",
-  "offline.access",
-];
+const X_TOKEN_URL = "https://api.x.com/2/oauth2/token";
+const X_SCOPES = ["tweet.read", "tweet.write", "users.read", "media.write", "offline.access"];
 
-export interface XProviderOptions {
+interface XProviderOptions {
   clientId: string;
   clientSecret: string;
   /** Called with the X username when the owner links an account. */

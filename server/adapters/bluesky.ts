@@ -27,7 +27,7 @@ import {
 } from "./types.ts";
 
 /** Where Bluesky-hosted accounts sign in (the "entryway"). */
-export const BLUESKY_SERVICE = "https://bsky.social";
+const BLUESKY_SERVICE = "https://bsky.social";
 
 export interface BlueskyCredentials {
   /** Handle (for example "alice.bsky.social") or account email. */
@@ -35,7 +35,7 @@ export interface BlueskyCredentials {
   appPassword: string;
 }
 
-export interface BlueskySession {
+interface BlueskySession {
   accessJwt: string;
   did: string;
   handle: string;
@@ -111,7 +111,7 @@ export async function publishToBluesky(
 }
 
 /** An image in an app.bsky.embed.images embed. `alt` is required, and may be empty. */
-export interface EmbeddedImage {
+interface EmbeddedImage {
   alt: string;
   /** The blob reference uploadBlob returned, passed back unchanged. */
   image: unknown;
@@ -177,7 +177,7 @@ async function uploadBlob(session: BlueskySession, item: PublishMedia): Promise<
   return body.blob;
 }
 
-export interface LinkFacet {
+interface LinkFacet {
   index: { byteStart: number; byteEnd: number };
   features: { $type: "app.bsky.richtext.facet#link"; uri: string }[];
 }

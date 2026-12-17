@@ -9,15 +9,15 @@ import { findLinks, findXLinks } from "../shared/links.ts";
 // Bluesky counts graphemes (what a reader sees as one character) and also caps the
 // UTF-8 size. Source: app.bsky.feed.post lexicon (text: maxGraphemes 300,
 // maxLength 3000), checked 2026-12-03.
-export const BLUESKY_MAX_GRAPHEMES = 300;
-export const BLUESKY_MAX_BYTES = 3000;
+const BLUESKY_MAX_GRAPHEMES = 300;
+const BLUESKY_MAX_BYTES = 3000;
 
 // X counts "weighted" characters. Source: docs.x.com/fundamentals/counting-characters
 // and twitter-text config/v3.json (checked 2026-12-03). Text is NFC-normalised; code
 // points in these ranges count 1, all others 2; every emoji counts 2; every URL 23.
 // Accounts with X Premium may post more; Postarella always applies 280.
-export const X_MAX_WEIGHTED = 280;
-export const X_URL_LENGTH = 23;
+const X_MAX_WEIGHTED = 280;
+const X_URL_LENGTH = 23;
 const X_LIGHT_RANGES: [number, number][] = [
   [0x0000, 0x10ff],
   [0x2000, 0x200d],
@@ -48,13 +48,13 @@ export const MAX_IMAGES_PER_POST = 4;
 // Bluesky: app.bsky.embed.images allows 4 images of up to 2,000,000 bytes each
 // (lexicon in github.com/bluesky-social/atproto, packages/api/lexicons, checked
 // 2026-12-07). Alt text has no length limit there.
-export const BLUESKY_MAX_IMAGE_BYTES = 2_000_000;
+const BLUESKY_MAX_IMAGE_BYTES = 2_000_000;
 
 // X: a simple upload takes JPEG, PNG, GIF or WebP up to 5 MB; an animated GIF must be
 // the only media in its post; alt text is at most 1000 characters. Sources:
 // docs.x.com upload-media, media-upload-chunked, create-media-metadata (2026-12-07).
-export const X_MAX_IMAGE_BYTES = 5 * 1024 * 1024;
-export const X_MAX_ALT_TEXT = 1000;
+const X_MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+const X_MAX_ALT_TEXT = 1000;
 
 // Discord: message content is "up to 2000 characters" and attachment alt text "max
 // 1024 characters" (docs.discord.com, resources/webhook, checked 2026-12-07). The
@@ -63,23 +63,23 @@ export const X_MAX_ALT_TEXT = 1000;
 // safe choice. Images are capped at 8 MiB each, below Discord's 20 MiB, because every
 // image travels in one request: this keeps memory low and the request under 25 MiB
 // (Operator decision, DECISIONS 2026-12-07).
-export const DISCORD_MAX_CHARACTERS = 2000;
-export const DISCORD_MAX_ALT_TEXT = 1024;
-export const DISCORD_MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+const DISCORD_MAX_CHARACTERS = 2000;
+const DISCORD_MAX_ALT_TEXT = 1024;
+const DISCORD_MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 
 /**
  * Used only when a Mastodon connection predates M4. These are mastodon.social's
  * values from docs.joinmastodon.org/entities/Instance (checked 2026-12-07); the real
  * values are read from the instance whenever Mastodon is connected.
  */
-export const MASTODON_MEDIA_FALLBACK = {
+const MASTODON_MEDIA_FALLBACK = {
   maxMediaAttachments: 4,
   imageSizeLimit: 16 * 1024 * 1024,
   descriptionLimit: 1500,
 };
 
 /** What the limits need to know about one image. */
-export interface MediaFacts {
+interface MediaFacts {
   mime: string;
   bytes: number;
   altText: string;

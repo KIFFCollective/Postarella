@@ -36,7 +36,7 @@ export interface DiscordCredentials {
   guildId: string;
 }
 
-export interface DiscordWebhook {
+interface DiscordWebhook {
   name: string;
   guildId: string;
   channelId: string;
@@ -158,7 +158,7 @@ export async function publishToDiscord(
  * The link Discord's own "Copy Message Link" gives. The API docs do not document
  * this format; it is the one Discord's apps use (research R2).
  */
-export function messageLink(guildId: string, channelId: string, messageId: string): string {
+function messageLink(guildId: string, channelId: string, messageId: string): string {
   return `https://discord.com/channels/${guildId}/${channelId}/${messageId}`;
 }
 

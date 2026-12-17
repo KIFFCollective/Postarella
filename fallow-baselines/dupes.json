@@ -1,0 +1,16 @@
+{
+  "kind": "dupes",
+  "clone_groups": [
+    "pages/index.svelte:33-39|pages/index.svelte:57-64",
+    "server/services/deliveries.ts:184-191|server/services/deliveries.ts:68-75",
+    "scripts/secrets.mjs:308-312|scripts/secrets.mjs:340-344",
+    "server/services/posts.ts:278-283|server/services/posts.ts:286-291"
+  ],
+  "clone_fingerprints": ["dup:338c5270:2", "dup:38b2a43a:2", "dup:a2aa3004:2", "dup:651cf77c:2"],
+  "normalized_clone_fingerprints": [
+    "dup:10795f81:2",
+    "dup:98c9562c:2",
+    "dup:84aea99c:2",
+    "dup:3f747d2e:2"
+  ]
+}

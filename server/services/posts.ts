@@ -25,7 +25,7 @@ import { findExistingMedia, findMedia, parseMediaIds, type MediaView } from "./m
 const PAST_TOLERANCE_MS = 5 * 60 * 1000;
 
 /** A thread has at most this many parts, the post itself included. */
-export const MAX_PARTS = 10;
+const MAX_PARTS = 10;
 
 const textOverrides = z
   .object({
@@ -82,9 +82,9 @@ export const schedulePostInput = z.object({
         "Mastodon take threads; Discord posts them as consecutive messages.",
     ),
 });
-export type SchedulePostInput = z.infer<typeof schedulePostInput>;
+type SchedulePostInput = z.infer<typeof schedulePostInput>;
 
-export interface DeliveryView {
+interface DeliveryView {
   id: string;
   postId: string;
   network: Network;
@@ -104,12 +104,12 @@ export interface DeliveryView {
   updatedAt: string;
 }
 
-export interface QueueItem extends DeliveryView {
+interface QueueItem extends DeliveryView {
   /** The start of the post text, for lists. */
   preview: string;
 }
 
-export interface PostView {
+interface PostView {
   id: string;
   text: string;
   /** Attached images in display order. */
@@ -121,7 +121,7 @@ export interface PostView {
 }
 
 /** One later part of a thread. */
-export interface PartView {
+interface PartView {
   part: number;
   text: string;
   media: MediaView[];
@@ -132,7 +132,7 @@ export const X_COST_WARNING =
   "The X post contains a link. X charges about $0.20 for a post with a link, instead of $0.015.";
 
 /** "Media Metadata" is $0.005 per request on the same page, checked 2026-12-07. */
-export const X_ALT_TEXT_COST_WARNING =
+const X_ALT_TEXT_COST_WARNING =
   "X charges about $0.005 for each image's alt text, on top of the post itself.";
 
 /**

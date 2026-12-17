@@ -5,7 +5,7 @@
 
 import tlds from "tlds";
 
-export interface FoundLink {
+interface FoundLink {
   url: string;
   /** Position of the link in the string, in JavaScript (UTF-16) units. */
   index: number;

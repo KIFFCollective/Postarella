@@ -28,7 +28,7 @@ import {
   type ImageType,
 } from "./media-types.ts";
 
-export const FETCH_TIMEOUT_MS = 15_000;
+const FETCH_TIMEOUT_MS = 15_000;
 
 /**
  * Sent with every image request. A Worker's fetch sends no User-Agent of its own, and
@@ -36,9 +36,9 @@ export const FETCH_TIMEOUT_MS = 15_000;
  * (checked 2026-12-07). It names the software and where to find it, nothing personal.
  */
 export const USER_AGENT = "Postarella/0.0.0 (+https://github.com/KIFFCollective/Postarella)";
-export const MAX_REDIRECTS = 3;
+const MAX_REDIRECTS = 3;
 
-export interface FetchedImage {
+interface FetchedImage {
   data: Uint8Array<ArrayBuffer>;
   mime: ImageType;
 }

@@ -29,7 +29,7 @@ export interface MastodonCredentials {
   accessToken: string;
 }
 
-export interface MastodonAccount {
+interface MastodonAccount {
   /** "user@instance", for the dashboard. */
   address: string;
   limits: MastodonLimits;

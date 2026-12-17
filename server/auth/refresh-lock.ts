@@ -27,7 +27,7 @@
 import type { BetterAuthPlugin } from "better-auth";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 
-export interface RefreshLockOptions {
+interface RefreshLockOptions {
   /** How long a claimed lock lasts if it is never released. Default 30 seconds. */
   lockMs?: number;
   /**

@@ -1,0 +1,100 @@
+{
+  "kind": "health",
+  "finding_counts": {
+    "auth.ts": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "client/auth.ts": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "pages/cellar.server.ts": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "pages/cellar.svelte": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "pages/compose.svelte": {
+      "complexity_high": {
+        "count": 1
+      }
+    },
+    "pages/connections.svelte": {
+      "complexity_high": {
+        "count": 1
+      }
+    },
+    "pages/consent.server.ts": {
+      "crap_high": {
+        "count": 1
+      }
+    },
+    "pages/index.svelte": {
+      "complexity_high": {
+        "count": 1
+      }
+    },
+    "pages/posts/[id].svelte": {
+      "complexity_critical": {
+        "count": 1
+      }
+    },
+    "scripts/secrets.mjs": {
+      "complexity_critical": {
+        "count": 2
+      },
+      "crap_critical": {
+        "count": 4
+      },
+      "crap_high": {
+        "count": 2
+      },
+      "crap_moderate": {
+        "count": 7
+      }
+    },
+    "server/adapters/mastodon.ts": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "server/auth/x-provider.ts": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "server/limits.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "server/services/posts.ts": {
+      "complexity_high": {
+        "count": 1
+      }
+    }
+  },
+  "runtime_coverage_findings": [],
+  "target_keys": [
+    "server/services/posts.ts:hidden coupling",
+    "pages/posts/[id].svelte:complexity",
+    "server/limits.ts:hidden coupling",
+    "pages/compose.svelte:complexity",
+    "server/mcp-server.ts:hidden coupling",
+    "server/adapters/bluesky.ts:hidden coupling",
+    "server/adapters/index.ts:hidden coupling",
+    "pages/connections.svelte:complexity",
+    "test/delivery.test.ts:hidden coupling",
+    "test/bluesky.test.ts:hidden coupling",
+    "server/adapters/types.ts:hidden coupling",
+    "scripts/secrets.mjs:untested risk"
+  ],
+  "file_lines_categories": true
+}

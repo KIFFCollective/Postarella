@@ -53,6 +53,44 @@ Move an item to `docs/DECISIONS.md` when it is decided, or delete it when it is 
       `getAuth`) from scheduled handlers and queues in Void. Operator writes and files
       any request. Tracked on Ringmaster's upstream issues list.
 
+## R3: open decisions
+
+From `docs/research/linkedin-and-coverage.md`, section 6. None is decided. Each has the
+report's recommendation. Move each to `docs/DECISIONS.md` once decided.
+
+- [ ] **[Operator]** 1. Blog announcements (link cards, then feed intake) before or after
+      M7 and M8? Recommended: before.
+- [ ] **[Operator]** 2. Trigger: feed plus poke, signed content webhook, or both?
+      Recommended: feed plus poke only; a signed content webhook later only for a
+      platform without a feed.
+- [ ] **[Operator]** 3. RSS and Atom parsing: a small XML parser dependency, or a
+      hand-written reader? Recommended: a small, widely used, dependency-free parser with
+      a compatible license, checked at the start of the milestone; also read JSON Feed.
+- [ ] **[Operator]** 4. Default mode for a new feed: hold (pending with a cancel window)
+      or draft (waits for approval)? Recommended: draft for the first source, then hold
+      with a 15-minute delay; build hold first.
+- [ ] **[Operator]** 5. May the `{summary}` placeholder be shortened to fit a network's
+      limit (bends SPEC's "never truncates silently")? Recommended: yes, for `{summary}`
+      only, visible in the held or draft post; never the title, URL or hand-written text.
+- [ ] **[Operator]** 6. LinkedIn API Terms: read section 3.1 item 26 ("automate
+      posting"), item 20 (several apps for the same use) and section 2.2 (users' own
+      credentials), and decide whether to accept the risk. Recommended: if still unsure,
+      ask LinkedIn developer support. **LinkedIn work is blocked until this is decided.**
+- [ ] **[Operator]** 7. LinkedIn: personal profile only, or company Page too?
+      Recommended: personal first; Page only after a real Community Management API
+      approval for a registered organization.
+- [ ] **[Operator]** 8. LinkedIn tokens last 60 days with no refresh for most apps: is a
+      reconnect every 60 days acceptable? Recommended: yes, with an expiry badge and a
+      Board reminder 7 days before.
+- [ ] **[Operator]** 9. Which new networks, in what order? Recommended: Telegram,
+      Threads, LinkedIn personal; park Pinterest, Reddit and Google Business Profile; do
+      not build TikTok, Medium or Substack.
+- [ ] **[Operator]** 10. Instagram in blog announcements? Recommended: off by default
+      for feed sources (an image is required and links are not clickable).
+- [ ] **[Operator]** 11. Bluesky allows one embed per post: with images and a link, keep
+      the images or the link card? Recommended: keep the images when the owner added
+      some; otherwise the card.
+
 ## Known follow-ups, not yet scheduled
 
 - [ ] **[Agent]** Bluesky accounts on a self-hosted PDS: sign-in goes to `bsky.social`,

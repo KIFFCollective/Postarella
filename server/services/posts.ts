@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Posts and their deliveries: scheduling a post, the queue, and one post's status.
 //
-// A post ("wheel") is written once. Each network it goes to gets its own delivery
-// row ("slice"), so one network failing never holds back another.
+// A post is written once. Each network it goes to gets its own delivery
+// row, so one network failing never holds back another.
 //
 // A post can be a thread: part 1 is the post itself, and each later part replies to
 // the part before it. Every part gets one delivery per network, and the dispatcher

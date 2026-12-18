@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Compose: write a post (and optionally replies, making a thread), pick networks,
-// optionally give a network its own text, attach images from the Cellar, and choose
+// optionally give a network its own text, attach stored images, and choose
 // a time. It uses the same input schema and service as the MCP tool
 // schedule_post, so both follow the same rules.
 

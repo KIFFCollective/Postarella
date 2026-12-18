@@ -412,7 +412,7 @@ describe("two networks, overrides, cancel and retry (M2)", () => {
     ).rejects.toThrow("Mastodon is not in the list");
   });
 
-  it("sends different text to each network, and retries only the failed slice", async () => {
+  it("sends different text to each network, and retries only the failed delivery", async () => {
     await connectBoth();
     const post = await schedulePost(
       database,

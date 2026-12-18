@@ -11,23 +11,23 @@ entries mean YouTube and open source readiness, now M8 and M9.
 Entries are grouped by the date they were written, oldest first. Where two entries
 disagree, the later one holds.
 
-| Date       | What was decided                                                              |
-| ---------- | ----------------------------------------------------------------------------- |
-| 2026-10-23 | Name, auth approach, toolchain, stack choices, M0 pins                        |
-| 2026-11-01 | `global_fetch_strictly_public`, M0 done, Void upgrade, line endings           |
-| 2026-11-02 | Rate limits stored in D1                                                      |
-| 2026-11-26 | `Temporal` dropped                                                            |
-| 2026-12-01 | UUID source, X optional and token encryption, CI, Void upgrade                |
-| 2026-12-02 | Moved to the KIFF template                                                    |
-| 2026-12-03 | Infisical secrets, M1 Bluesky, M2 Mastodon, M3 X connection                   |
-| 2026-12-04 | `pnpm check`, CI triggers                                                     |
+| Date       | What was decided                                                               |
+| ---------- | ------------------------------------------------------------------------------ |
+| 2026-10-23 | Name, auth approach, toolchain, stack choices, M0 pins                         |
+| 2026-11-01 | `global_fetch_strictly_public`, M0 done, Void upgrade, line endings            |
+| 2026-11-02 | Rate limits stored in D1                                                       |
+| 2026-11-26 | `Temporal` dropped                                                             |
+| 2026-12-01 | UUID source, X optional and token encryption, CI, Void upgrade                 |
+| 2026-12-02 | Moved to the KIFF template                                                     |
+| 2026-12-03 | Infisical secrets, M1 Bluesky, M2 Mastodon, M3 X connection                    |
+| 2026-12-04 | `pnpm check`, CI triggers                                                      |
 | 2026-12-07 | Agent upstream rule, M3 done, R1 safe fetch, M4 media, R2 order, M6 real tests |
-| 2026-12-08 | M5 Discord done, M6 threads (with the M6 real tests dated 2026-12-07)         |
-| 2026-12-09 | Self-hosting commands, SPDX headers, `void.lock.json` not committed           |
-| 2026-12-10 | Version policy, Void 1.14.0                                                   |
-| 2026-12-11 | Custom domain, preview URLs off, KIFF UI kit                                  |
-| 2026-12-12 | D1 replication, text override errors, `tlds`, file names that look like links |
-| 2026-12-16 | Fallow ratchet in CI                                                          |
+| 2026-12-08 | M5 Discord done, M6 threads (with the M6 real tests dated 2026-12-07)          |
+| 2026-12-09 | Self-hosting commands, SPDX headers, `void.lock.json` not committed            |
+| 2026-12-10 | Version policy, Void 1.14.0                                                    |
+| 2026-12-11 | Custom domain, preview URLs off, KIFF UI kit                                   |
+| 2026-12-12 | D1 replication, text override errors, `tlds`, file names that look like links  |
+| 2026-12-16 | Fallow ratchet in CI                                                           |
 
 ## 2026-10-23
 

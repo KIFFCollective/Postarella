@@ -4,11 +4,11 @@
   import LocalTime from "../client/LocalTime.svelte";
   import Shell from "../client/Shell.svelte";
   import { Alert, Button, Card, Field, Input, PageHeader, Textarea } from "@kiffcollective/ui";
-  import type { Props } from "./cellar.server.ts";
+  import type { Props } from "./images.server.ts";
 
   let { media, maxAltText }: Props = $props();
 
-  const upload = useForm("/cellar?upload", { file: null as File | null, alt_text: "" });
+  const upload = useForm("/images?upload", { file: null as File | null, alt_text: "" });
   let fileInput = $state<HTMLInputElement>();
 
   // Alt text being edited, by media id, and the last error for each image.
@@ -26,7 +26,7 @@
   }
 
   async function saveAlt(id: string) {
-    const result = await action("/cellar?alt", { data: { id, alt_text: editing[id] ?? "" } });
+    const result = await action("/images?alt", { data: { id, alt_text: editing[id] ?? "" } });
     if (result.ok) {
       delete editing[id];
       delete errors[id];
@@ -37,7 +37,7 @@
 
   async function remove(id: string) {
     if (!confirm("Delete this image? Posts already sent keep their copy.")) return;
-    const result = await action("/cellar?delete", { data: { id } });
+    const result = await action("/images?delete", { data: { id } });
     if (!result.ok) errors[id] = "Not deleted. A post that has not been sent yet still uses it.";
   }
 
@@ -50,7 +50,7 @@
   <title>Cellar · Postarella</title>
 </svelte:head>
 
-<Shell current="/cellar">
+<Shell current="/images">
   <PageHeader title="Cellar" />
 
   <div class="kiff-stack">

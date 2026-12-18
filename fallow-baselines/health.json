@@ -11,12 +11,12 @@
         "count": 1
       }
     },
-    "pages/cellar.server.ts": {
+    "pages/images.server.ts": {
       "crap_moderate": {
         "count": 1
       }
     },
-    "pages/cellar.svelte": {
+    "pages/images.svelte": {
       "complexity_moderate": {
         "count": 1
       }

@@ -103,7 +103,7 @@
               {/snippet}
             </CheckboxGroup>
           </div>
-          <p class="kiff-hint">Up to 4, sent in the order shown. Add more on the <a href="/cellar">Cellar</a> page.</p>
+          <p class="kiff-hint">Up to 4, sent in the order shown. Add more on the <a href="/images">Cellar</a> page.</p>
         {/if}
       </Card>
 

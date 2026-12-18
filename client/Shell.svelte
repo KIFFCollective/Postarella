@@ -18,7 +18,7 @@
       items: [
         { href: "/", label: "Board", icon: LayoutList },
         { href: "/compose", label: "Compose", icon: SquarePen },
-        { href: "/cellar", label: "Cellar", icon: Images },
+        { href: "/images", label: "Cellar", icon: Images },
         { href: "/connections", label: "Connections", icon: Cable },
       ],
     },

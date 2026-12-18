@@ -186,8 +186,9 @@ Not in 0.1.0, so there is nothing to set up. They are planned for later releases
 **CPU caveat:** the Workers Free plan allows 10 ms of CPU time for each request and cron
 run. Cloudflare says that sign-in and server-rendered pages often take 10 to 20 ms, and
 Postarella has not been tried on a new Free account. Signing in is the likeliest problem,
-because Better Auth checks passwords with scrypt, which is CPU heavy. If you see "exceeded
-CPU" errors, you need the Workers Paid plan, from $5 a month. The Free plan also allows 5
+because Void checks passwords with scrypt, which takes about 33 ms of CPU in a local
+test of the Workers runtime. Expect to need the Workers Paid plan, from $5 a month. If
+you see "exceeded CPU" (error 1102) when you sign in, upgrade and sign in again. The Free plan also allows 5
 cron triggers per account, and Postarella uses one.
 
 X prices are from docs.x.com, checked 2026-12-16. Cloudflare limits are from its Workers

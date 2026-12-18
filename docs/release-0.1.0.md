@@ -98,11 +98,18 @@ shows, on 2026-12-17.
   2.2 ms and that Workers doing authentication or server-side rendering "typically use
   10-20 ms" (Workers limits page). Cloudflare also lets an isolate go over the limit now
   and then; only repeated overruns end a request.
-- Sign-in is the main risk. Better Auth checks the password with scrypt, set to N=16384,
-  r=16 (about 32 MiB of work, `@better-auth/utils`, `password.node.mjs`). That usually takes tens of
-  milliseconds of CPU or more on a native build, and the CPU spent inside `node:crypto` on Workers
-  counts as CPU time. It happens once per sign-in, not per page view, and the first
-  sign-up hashes once. If it fails, the owner cannot sign in on the Free plan.
+- Sign-in is the main risk. Void's own password hasher (`voidAuthPassword` in
+  `void/dist/better-auth-shared-*.mjs`, which `auth.ts` inherits from `defaults`) calls
+  `node:crypto` `scrypt` with N=16384, r=16, p=1. Void builds with `nodejs_compat`, so this is
+  the Workers implementation, and CPU spent in it counts. It runs once per sign-in, not per
+  page view, and once at the first sign-up.
+- Measured on 2026-12-18 on a developer laptop, with the workerd 1.20261207.1 binary (the
+  Workers runtime, no Cloudflare account): scrypt N=16384, r=16 takes about **33 ms** per
+  request, against 0.7 ms for an empty handler. Node 26 took about 50 ms. For comparison in
+  workerd: scrypt N=16384, r=8 17 ms; N=4096, r=8 5 ms; PBKDF2-SHA256 100,000 rounds 25 ms.
+  These are request times on a local CPU, not CPU time on Cloudflare, so treat them as
+  "about three times the limit". Sign-in is expected to fail on Free with error 1102.
+  No other password hash fits in 10 ms at a sensible cost. Details and options:
 - The cron run is probably fine. It sends at most 5 deliveries and stays under 40 outbound
   requests (`routes/internal/dispatch.ts`), and nearly all of its time is spent waiting on
   networks and D1. It does create the Better Auth object every minute, and a run with a
@@ -111,13 +118,13 @@ shows, on 2026-12-17.
   few ms at most, with more when the server renders a page, so a page view sits close to
   the limit.
 - The cron trigger limit (5 per account) is fine: Postarella uses one.
-- Not checked: how Void bundles `node:crypto` scrypt for Workers (the native Workers
-  implementation or a JavaScript copy); a JavaScript copy would be slower.
 
-What to do: the Operator deploys to a fresh Free account and signs in. If sign-in fails
-with Cloudflare error 1102, the README already says to use Workers Paid ($5 a month).
-Lowering the scrypt cost is a security change and needs a decision first, so nothing was
-changed.
+What to do: the Operator deploys to a fresh Free account and signs in, reading the CPU
+time of the sign-in request with `pnpm exec void project logs` (start it before signing
+in). If sign-in fails with Cloudflare error 1102, upgrade to Workers Paid ($5 a month) and
+sign in again. Recommended for 0.1.0: keep scrypt and state that Workers Paid is needed.
+Lowering the scrypt cost, or replacing it with a fast keyed check for the single owner, is
+a security change and needs a decision first, so nothing was changed.
 
 ## Name clearance
 

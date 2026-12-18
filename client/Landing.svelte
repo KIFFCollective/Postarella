@@ -15,10 +15,13 @@
   const repo = "https://github.com/KIFFCollective/Postarella";
   const kiffPage = "https://kiff.website/projects/postarella/";
 
+  // The kit's Navbar marks a link as the current page when its path matches. A bare
+  // "#today" has an empty path, which matches an empty `current`, so every link was
+  // marked current. A "/" path avoids that and still scrolls within this page.
   const links = [
-    { href: "#today", label: "Today" },
-    { href: "#how", label: "How it works" },
-    { href: "#self-host", label: "Self-host" },
+    { href: "/#today", label: "Today" },
+    { href: "/#how", label: "How it works" },
+    { href: "/#self-host", label: "Self-host" },
   ];
 
   const working = [
@@ -31,12 +34,12 @@
   ];
 
   const planned = [
-    "Facebook Page and Instagram (roadmap M7). Instagram will need a JPEG image.",
-    "YouTube uploads (M8).",
+    "Facebook Page and Instagram, after 0.1.0 (roadmap M7). Instagram will need a JPEG image.",
+    "YouTube uploads, after 0.1.0 (M8).",
   ];
 
   const notPlanned = [
-    "Video. No network supports it yet.",
+    "Video on Bluesky, Mastodon, Discord or X. Only the planned YouTube adapter will take video.",
     "Teams, billing or a hosted version. One deploy has one owner.",
     "Writing the posts. The AI client drafts, Postarella delivers.",
     "Analytics, timelines, DMs or likes.",
@@ -198,10 +201,12 @@ pnpm exec void secret put CREDENTIALS_KEY</code></pre>
         <li>
           <p>
             In <code>void.config.ts</code>, set <code>cloudflare.routes</code> to <code>[]</code> (the file names the
-            maintainer's hostname, which your account cannot use). Then deploy. This builds, creates the database and the
-            bucket, applies the migrations and publishes the Worker.
+            maintainer's hostname, which your account cannot use). Set <code>CLOUDFLARE_WORKERS_SUBDOMAIN</code> to your
+            account's workers.dev subdomain, which the deploy uses to check the new version. Then deploy. This builds, creates
+            the database and the bucket, applies the migrations and publishes the Worker.
           </p>
-          <pre><code>pnpm exec void deploy</code></pre>
+          <pre><code>export CLOUDFLARE_WORKERS_SUBDOMAIN=my-team
+pnpm exec void deploy</code></pre>
         </li>
         <li>
           <p>
@@ -212,7 +217,7 @@ pnpm exec void secret put CREDENTIALS_KEY</code></pre>
       </ol>
       <p>
         Each network needs its own credentials, set up in the dashboard under Connections. X needs a paid developer
-        account: about $0.015 per plain post, and about $0.20 for a post that contains a link, as of 2026-12-03. Bluesky,
+        account: about $0.015 per plain post, and about $0.20 for a post that contains a link, as checked on 2026-12-16. Bluesky,
         Mastodon and Discord are free.
       </p>
       <p>
@@ -249,7 +254,7 @@ pnpm exec void secret put CREDENTIALS_KEY</code></pre>
     >
       {#snippet brand()}<strong>Postarella</strong>{/snippet}
       {#snippet licence()}AGPL-3.0-or-later.{/snippet}
-      {#snippet legal()}Early, no tagged release. No analytics, no cookies on this page.{/snippet}
+      {#snippet legal()}Version {version}, early. No analytics, no cookies on this page.{/snippet}
     </Footer>
   {/snippet}
 </LandingLayout>

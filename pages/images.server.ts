@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Images: the stored images (called the Cellar in the dashboard). Upload an image with its alt text, change alt text, or
+// Images: the stored images. Upload an image with its alt text, change alt text, or
 // delete an image no waiting post uses. The same media service backs the MCP tool
 // upload_media, so both follow the same rules.
 

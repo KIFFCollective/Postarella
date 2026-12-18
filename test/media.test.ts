@@ -30,9 +30,9 @@ describe("saveImage", () => {
   it("stores the file under a server-chosen key with the type from its bytes", async () => {
     const saved = await saveImage(database, test.store, {
       data: TEST_IMAGES.png,
-      altText: "  A wheel of cheese  ",
+      altText: "  A blue square  ",
     });
-    expect(saved).toMatchObject({ mime: "image/png", bytes: 12, altText: "A wheel of cheese" });
+    expect(saved).toMatchObject({ mime: "image/png", bytes: 12, altText: "A blue square" });
     expect([...test.files.keys()]).toEqual([`media/${saved.id}`]);
     expect(test.files.get(`media/${saved.id}`)!.contentType).toBe("image/png");
     expect(await listMedia(database)).toEqual([saved]);

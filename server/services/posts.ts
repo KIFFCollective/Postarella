@@ -33,6 +33,8 @@ const textOverrides = z
     discord: z.string().optional(),
     mastodon: z.string().optional(),
     x: z.string().optional(),
+    // Reserved for YouTube (roadmap M8). YouTube is not available yet, so a post that
+    // names it is refused before any override is read.
     youtube: z.string().optional(),
   })
   .optional();
@@ -78,8 +80,8 @@ export const schedulePostInput = z.object({
     .describe(
       "Makes the post a thread: later posts, in order, each a reply to the one before " +
         "(for example the link in a reply rather than the first post). Each network gets " +
-        "a reply only after the post above it was sent there. Bluesky, Discord and " +
-        "Mastodon take threads; Discord posts them as consecutive messages.",
+        "a reply only after the post above it was sent there. Bluesky, Discord, " +
+        "Mastodon and X take threads; Discord posts them as consecutive messages.",
     ),
 });
 type SchedulePostInput = z.infer<typeof schedulePostInput>;

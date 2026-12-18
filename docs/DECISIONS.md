@@ -28,7 +28,7 @@ disagree, the later one holds.
 | 2026-12-11 | Custom domain, preview URLs off, KIFF UI kit                                   |
 | 2026-12-12 | D1 replication, text override errors, `tlds`, file names that look like links  |
 | 2026-12-16 | Fallow ratchet in CI                                                           |
-| 2026-12-17 | Route rename, docs layout, new tests, smoke scripts not in CI                  |
+| 2026-12-17 | Route rename, docs layout, new tests, smoke scripts, wording                   |
 
 ## 2026-10-23
 
@@ -559,7 +559,8 @@ disagree, the later one holds.
   anyone not signed in, and the Board (`client/Board.svelte`) for the signed-in owner. It
   replaces the old redirect to `/sign-in`, which stays at `/sign-in` and is linked from the
   landing page header. The landing page ships in every deploy, so a self-hoster sees it too.
-  It has no scripts, analytics or external requests. The custom domain
+  It has no analytics and makes no external requests. Its only scripts come from the UI kit: the
+  shared layout sets the theme before first paint, and the theme toggle switches it. The custom domain
   `postarella.kiff.website` was already set in `void.config.ts` (2026-12-11), so no route
   change was needed. Trade-off: the page makes no comparison with other tools, because the
   repo has no research that backs one.
@@ -575,3 +576,9 @@ disagree, the later one holds.
 - 2026-12-17: No smoke script runs in CI. `smoke-bluesky.ts` posts for real. `smoke-mcp-oauth.ts`
   needs no outside secrets but needs a running dev server, and the first Vite run can fail
   while it bundles dependencies, so a CI job would be flaky.
+- 2026-12-17: The dashboard says "Images" everywhere (nav, page title, header, links). The
+  cheese words "Cellar", "Wheel" and "Slice it to" left the dashboard, and `slice` became
+  `delivery` in the UI and code. The SPEC and older decision entries keep the old words
+  because they record history. The landing page reads the version from `package.json`, so it
+  cannot go stale. The `.agents/skills` and `.claude/skills` copies stay duplicated, because
+  pancakes writes both and `claude` needs real files in `.claude/skills`.

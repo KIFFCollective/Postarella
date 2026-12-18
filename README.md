@@ -1,6 +1,6 @@
 # Postarella
 
-> One post, every slice.
+> One post, every network.
 
 Postarella is a small cross-posting router that you run on your own Cloudflare account.
 You write a post once, and it goes to Bluesky, Mastodon, Discord and X, now or at a time you
@@ -33,7 +33,7 @@ landing page there; the owner sees the Board.
 
 Claude schedules posts through seven MCP tools (`schedule_post`, `list_queue`,
 `get_post`, `cancel_post`, `retry_failed`, `upload_media`, `list_connections`). The
-dashboard has a Board, Compose, Images (the Cellar in the dashboard), Connections and a
+dashboard has a Board, Compose, Images, Connections and a
 page per post.
 
 ## Quick start
@@ -204,7 +204,7 @@ limits page on the same day. Both can change.
   2000, Mastodon whatever your instance allows (read when you connect).
 - **Images:** at most 4 per post; JPEG, PNG, GIF or WebP. Per image: Bluesky 2 MB, X
   5 MB, Discord 8 MB, Mastodon your instance's limit. Nothing is resized or converted.
-- **Stored images:** 20 MB at most in the Cellar, whatever a network allows.
+- **Stored images:** 20 MB at most in the image store, whatever a network allows.
 - **No video** on any network.
 
 ## Run it locally

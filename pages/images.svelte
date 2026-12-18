@@ -47,11 +47,11 @@
 </script>
 
 <svelte:head>
-  <title>Cellar · Postarella</title>
+  <title>Images · Postarella</title>
 </svelte:head>
 
 <Shell current="/images">
-  <PageHeader title="Cellar" />
+  <PageHeader title="Images" />
 
   <div class="kiff-stack">
     <Card title="Add an image" level={2} class="upload">

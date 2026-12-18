@@ -12,7 +12,7 @@
   let hasPending = $derived(post?.deliveries.some((d) => d.status === "pending") ?? false);
 
   async function cancel() {
-    if (!post || !confirm("Cancel every slice of this post that has not been sent yet?")) return;
+    if (!post || !confirm("Cancel every delivery of this post that has not been sent yet?")) return;
     await action("/posts/[id]?cancel", { params: { id: post.id } });
   }
 
@@ -50,8 +50,8 @@
       {/each}
     {/each}
 
-    <h2>Slices</h2>
-    <TableScroll label="Slices">
+    <h2>Deliveries</h2>
+    <TableScroll label="Deliveries">
       <table>
         <thead>
           <tr>{#if threaded}<th>Part</th>{/if}<th>Network</th><th>Scheduled</th><th>Status</th><th>Text</th><th></th></tr>
@@ -88,7 +88,7 @@
     </TableScroll>
 
     {#if hasPending}
-      <button onclick={cancel}>Cancel unsent slices</button>
+      <button onclick={cancel}>Cancel unsent deliveries</button>
     {/if}
   {/if}
 </Shell>

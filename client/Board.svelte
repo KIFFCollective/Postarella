@@ -14,7 +14,7 @@
 </svelte:head>
 
 <Shell current="/">
-  <PageHeader title="Board" description={`One post, every slice. Hello, ${ownerName}.`} />
+  <PageHeader title="Board" description={`One post, every network. Hello, ${ownerName}.`} />
 
   {#if !hasConnections}
     <p>No networks yet. <a href="/connections">Connect a network</a> to start slicing.</p>
@@ -28,15 +28,15 @@
       <table>
         <thead><tr><th>When</th><th>Network</th><th>Post</th><th>Status</th></tr></thead>
         <tbody>
-          {#each queue.upcoming as slice (slice.id)}
+          {#each queue.upcoming as delivery (delivery.id)}
             <tr>
-              <td><LocalTime iso={slice.scheduledAt} /></td>
-              <td>{NETWORK_NAMES[slice.network] ?? slice.network}</td>
+              <td><LocalTime iso={delivery.scheduledAt} /></td>
+              <td>{NETWORK_NAMES[delivery.network] ?? delivery.network}</td>
               <td>
-                <a href={`/posts/${slice.postId}`}>{slice.preview}</a>
-                {#if slice.part > 1}<small>(part {slice.part})</small>{/if}
+                <a href={`/posts/${delivery.postId}`}>{delivery.preview}</a>
+                {#if delivery.part > 1}<small>(part {delivery.part})</small>{/if}
               </td>
-              <td>{slice.waitingForPart ? `waiting for part ${slice.waitingForPart}` : slice.status}</td>
+              <td>{delivery.waitingForPart ? `waiting for part ${delivery.waitingForPart}` : delivery.status}</td>
             </tr>
           {/each}
         </tbody>
@@ -46,27 +46,27 @@
 
   <h2>Recently</h2>
   {#if queue.recent.length === 0}
-    <p>No slices served yet.</p>
+    <p>No deliveries yet.</p>
   {:else}
     <TableScroll label="Recently sent">
       <table>
         <thead><tr><th>Updated</th><th>Network</th><th>Post</th><th>Status</th></tr></thead>
         <tbody>
-          {#each queue.recent as slice (slice.id)}
+          {#each queue.recent as delivery (delivery.id)}
             <tr>
-              <td><LocalTime iso={slice.updatedAt} /></td>
-              <td>{NETWORK_NAMES[slice.network] ?? slice.network}</td>
+              <td><LocalTime iso={delivery.updatedAt} /></td>
+              <td>{NETWORK_NAMES[delivery.network] ?? delivery.network}</td>
               <td>
-                <a href={`/posts/${slice.postId}`}>{slice.preview}</a>
-                {#if slice.part > 1}<small>(part {slice.part})</small>{/if}
+                <a href={`/posts/${delivery.postId}`}>{delivery.preview}</a>
+                {#if delivery.part > 1}<small>(part {delivery.part})</small>{/if}
               </td>
               <td>
-                {#if slice.status === "sent" && slice.remoteUrl}
-                  <a href={slice.remoteUrl} rel="noopener noreferrer" target="_blank">sent</a>
+                {#if delivery.status === "sent" && delivery.remoteUrl}
+                  <a href={delivery.remoteUrl} rel="noopener noreferrer" target="_blank">sent</a>
                 {:else}
-                  {slice.status}
+                  {delivery.status}
                 {/if}
-                {#if slice.error}<br /><small>{slice.error}</small>{/if}
+                {#if delivery.error}<br /><small>{delivery.error}</small>{/if}
               </td>
             </tr>
           {/each}

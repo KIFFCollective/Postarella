@@ -15,7 +15,7 @@ Claude posts through it.
 - Text, up to four images with alt text, scheduling and threads on all four.
 - Seven MCP tools: `schedule_post`, `list_queue`, `get_post`, `cancel_post`,
   `retry_failed`, `upload_media` and `list_connections`, behind OAuth with your consent.
-- A dashboard: the Board, Compose, the Cellar (images), Connections and a page per post.
+- A dashboard: the Board, Compose, Images, Connections and a page per post.
 - Checks each network's limits before a post is scheduled, and warns about X's price for
   posts with links.
 - One owner per deployment. Stored network credentials are encrypted.

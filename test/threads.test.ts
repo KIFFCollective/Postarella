@@ -132,7 +132,7 @@ describe("scheduling a thread", () => {
     await connectBoth();
     const image = await saveImage(database, store, {
       data: TEST_IMAGES.png,
-      altText: "A wheel of cheese",
+      altText: "A blue square",
     });
     const post = await schedulePost(
       database,

@@ -587,7 +587,7 @@ describe("Discord", () => {
 
   it("posts an image with alt text and records the message link", async () => {
     await connectDiscordWebhook();
-    const image = await saveImage(database, store, { data: TEST_IMAGES.png, altText: "A wheel" });
+    const image = await saveImage(database, store, { data: TEST_IMAGES.png, altText: "A square" });
     const post = await schedulePost(
       database,
       { text: "Fresh", networks: ["discord"], media_ids: [image.id] },
@@ -601,7 +601,7 @@ describe("Discord", () => {
     ).toBe("sent");
     const form = fetchMock.mock.calls[0]![1]!.body as FormData;
     expect(JSON.parse(form.get("payload_json") as string).attachments).toEqual([
-      { id: 0, filename: "image-1.png", description: "A wheel" },
+      { id: 0, filename: "image-1.png", description: "A square" },
     ]);
     expect((await getPost(database, post.id))!.deliveries[0]).toMatchObject({
       status: "sent",

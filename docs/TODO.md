@@ -28,7 +28,7 @@ Move an item to `docs/DECISIONS.md` when it is decided, or delete it when it is 
 - [ ] **[Operator]** Optional: add the URL as a custom connector in the claude.ai app
       (only Claude Code has been tried).
 - [ ] **[Operator]** Optional: click through the dashboard in a browser, in particular the
-      Cellar, Compose images and "Add a reply", and a thread's post page.
+      Images, Compose images and "Add a reply", and a thread's post page.
 
 ## Custom domain
 

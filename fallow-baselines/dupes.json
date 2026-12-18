@@ -1,7 +1,7 @@
 {
   "kind": "dupes",
   "clone_groups": [
-    "pages/index.svelte:33-39|pages/index.svelte:57-64",
+    "client/Board.svelte:33-39|client/Board.svelte:57-64",
     "server/services/deliveries.ts:184-191|server/services/deliveries.ts:68-75",
     "scripts/secrets.mjs:308-312|scripts/secrets.mjs:340-344",
     "server/services/posts.ts:278-283|server/services/posts.ts:286-291"

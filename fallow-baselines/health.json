@@ -36,7 +36,7 @@
         "count": 1
       }
     },
-    "pages/index.svelte": {
+    "client/Board.svelte": {
       "complexity_high": {
         "count": 1
       }

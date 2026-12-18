@@ -260,6 +260,10 @@ pnpm exec void deploy</code></pre>
 </LandingLayout>
 
 <style>
+  /* Halves the kit's fluid vertical padding between sections, at every width. */
+  :global(.kiff-section) {
+    padding-block: calc(var(--kiff-space-section) / 2);
+  }
   .landing-columns {
     display: grid;
     gap: var(--kiff-space-4);

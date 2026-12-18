@@ -6,6 +6,31 @@ This is a log, so old entries are not rewritten: where two disagree, the later o
 holds. On 2026-12-07 the milestones were renumbered, so "M5" and "M6" in earlier
 entries mean YouTube and open source readiness, now M8 and M9.
 
+## Contents
+
+Entries are grouped by the date they were written, oldest first. Where two entries
+disagree, the later one holds.
+
+| Date       | What was decided                                                              |
+| ---------- | ----------------------------------------------------------------------------- |
+| 2026-10-23 | Name, auth approach, toolchain, stack choices, M0 pins                        |
+| 2026-11-01 | `global_fetch_strictly_public`, M0 done, Void upgrade, line endings           |
+| 2026-11-02 | Rate limits stored in D1                                                      |
+| 2026-11-26 | `Temporal` dropped                                                            |
+| 2026-12-01 | UUID source, X optional and token encryption, CI, Void upgrade                |
+| 2026-12-02 | Moved to the KIFF template                                                    |
+| 2026-12-03 | Infisical secrets, M1 Bluesky, M2 Mastodon, M3 X connection                   |
+| 2026-12-04 | `pnpm check`, CI triggers                                                     |
+| 2026-12-07 | Agent upstream rule, M3 done, R1 safe fetch, M4 media, R2 order, M6 real tests |
+| 2026-12-08 | M5 Discord done, M6 threads (with the M6 real tests dated 2026-12-07)         |
+| 2026-12-09 | Self-hosting commands, SPDX headers, `void.lock.json` not committed           |
+| 2026-12-10 | Version policy, Void 1.14.0                                                   |
+| 2026-12-11 | Custom domain, preview URLs off, KIFF UI kit                                  |
+| 2026-12-12 | D1 replication, text override errors, `tlds`, file names that look like links |
+| 2026-12-16 | Fallow ratchet in CI                                                          |
+
+## 2026-10-23
+
 - 2026-10-23: Project name is Postarella (working title). M0 is called the Cheese Knife.
 - 2026-10-23: Semantic Versioning. First release is `0.1.0` (end of M6). Dependencies
   pinned to exact versions, upgraded deliberately with an entry here. Package manager: npm.
@@ -71,6 +96,9 @@ entries mean YouTube and open source readiness, now M8 and M9.
     Vitest failing when `voidPlugin()` is loaded. Candidates to file.
 - 2026-10-23: Temporal check deferred to M1, where dates are first used. Worker
   `compatibility_date` is the scaffold's 2026-02-24.
+
+## 2026-11-01
+
 - 2026-11-01: Added the `global_fetch_strictly_public` compatibility flag in
   `void.config.ts`. `requireMcpAuth` verifies tokens by fetching this Worker's own
   `/api/auth/jwks` over HTTP. Without the flag, Cloudflare sends a Worker's fetch to its
@@ -91,14 +119,23 @@ entries mean YouTube and open source readiness, now M8 and M9.
 - 2026-11-01: Added `.gitattributes` (`* text=auto eol=lf`) and `.editorconfig` (UTF-8, LF,
   two-space indent). Git for Windows sets `core.autocrlf=true`, which checked files out
   with CRLF, and `vp check` then failed on formatting. The repo already stored LF.
+
+## 2026-11-02
+
 - 2026-11-02: Rate limit counts are stored in D1 (`rateLimit: { storage: "database" }`
   in `auth.ts`), so all Worker instances share one count per client IP. Cost: one D1
   write per auth request. Better Auth updates the count with conditional writes and a
   unique key, so concurrent instances don't lose counts. Void turns rate limiting on
   only for deployed requests that have a Cloudflare client IP, so dev never writes to
   the table.
+
+## 2026-11-26
+
 - 2026-11-26: Dropped `Temporal` from the stack; we do not need it. This replaces the
   earlier `Dates: Temporal` choice and the deferred M1 runtime check.
+
+## 2026-12-01
+
 - 2026-12-01: UUID v7 IDs come from the `uuid` package, not a hand-written function.
   Installed when M1 first needs it.
 - 2026-12-01: SPEC section 17 items 2 and 3 decided. X is optional at deploy time, and
@@ -124,6 +161,9 @@ entries mean YouTube and open source readiness, now M8 and M9.
   - Builds now write to `.cloudflare/`, added to `.gitignore`.
   - Checked: `vp check`, `vp test`, `vp build`, a fresh clone with `npm ci`, and dev
     server requests for the pages, discovery URLs, JWKS, and the 401 from `/mcp`.
+
+## 2026-12-02
+
 - 2026-12-02: Brought Postarella in line with the KIFF Full Stack Cloudflare template
   (adopted with pancakes; `pancakes diff` lists what still differs).
   - npm to pnpm: `pnpm import` kept the locked versions; `package-lock.json` and
@@ -139,6 +179,9 @@ entries mean YouTube and open source readiness, now M8 and M9.
   - `.gitignore` keeps `env/.env.schema`; Oxfmt skips the files pancakes manages.
   - Checked: `pnpm install` from scratch, `vp check`, `vp test`, `vp build`,
     `pnpm peers check`, and `vp dev` (`/` redirects to `/sign-in`).
+
+## 2026-12-03
+
 - 2026-12-03: Moved to the template's Infisical secrets flow (pancakes 49a51d3 ->
   35cdfb2, TECH_STACK module 8.8). Production values live in Infisical
   `prod:/postarella`; `pnpm run deploy` pushes them to the Worker, then runs
@@ -217,7 +260,7 @@ entries mean YouTube and open source readiness, now M8 and M9.
   - Cancel and Retry buttons live on the post detail page; Board rows link there rather
     than carrying buttons of their own, to keep the Board a simple list.
 - 2026-12-03: M2 definition of done met on production. With Mastodon connected
-  (`@KIFFTesting@mastodon.social`), the stored Mastodon ciphertext was given a one-
+  (the test account), the stored Mastodon ciphertext was given a one-
   character prefix with SQL so it could not be decrypted (the token itself was never
   read or changed). Claude scheduled one post to both networks with different Mastodon
   text. Bluesky sent; Mastodon failed with "credentials could not be read". The prefix
@@ -251,16 +294,21 @@ entries mean YouTube and open source readiness, now M8 and M9.
   - Internal requests from the cron get an https placeholder MCP resource URL, because
     Void's in-process `fetch` uses `http://worker.local` in production and the MCP
     plugin refuses http. Found on the first production deploy; dev used localhost.
+
+## 2026-12-04
+
 - 2026-12-04: `pnpm check` now runs the unit tests as well, so CI no longer has a separate
   `pnpm test` step.
 - 2026-12-04: CI runs on pushes to `main` and on pull requests, so a pull request commit is
   checked once. A branch with no pull request is not checked.
+
+## 2026-12-07
+
 - 2026-12-07: Agents never post, comment or file issues in other projects. They record
   candidates (docs/TODO.md, docs/ISSUES.md) and Operator reports them by hand.
-- 2026-12-07: M3 definition of done met on production. Operator connected X as
-  `@KIFFCollective`. One plain text post scheduled through `schedule_post` for 20:51 UTC
+- 2026-12-07: M3 definition of done met on production. Operator connected X. One plain text post scheduled through `schedule_post` for 20:51 UTC
   was sent by that minute's cron run through the in-process `/internal/dispatch` route
-  (log: "Delivery 01a25243-...-3d63589f0c35: sent."), X post 2130042501709074872. It
+  (log: "Delivery <id>: sent."). It
   cost about $0.015 (no link). The Compose link warning ($0.20 instead of $0.015) is in
   the deployed bundle; it was not clicked through in a browser by an agent.
 - 2026-12-07: R1 decided by Operator (report: `docs/research/r1-safe-fetch.md`).
@@ -314,9 +362,8 @@ entries mean YouTube and open source readiness, now M8 and M9.
 - 2026-12-07: M4 definition of done met on production. One post with the public-domain
   Wikimedia Commons image `Wensleydale_cheese_2.jpg` and alt text, uploaded through
   `upload_media` and scheduled with `schedule_post`, reached all three networks:
-  Bluesky https://bsky.app/profile/did:plc:2uyna6h7nhkctxspaqowsueo/post/3n44ej3rign2l,
-  X https://x.com/i/web/status/2130064665824690178 (about $0.02: post plus alt text),
-  Mastodon https://mastodon.social/@KIFFTesting/117747376608484501.
+  Bluesky, X (about $0.02: post plus alt text) and Mastodon. Post links are not kept
+  here.
   - Mastodon first failed because the token lacked `write:media`; Operator made a new
     token with it and reconnected, and `retry_failed` sent it at 22:26 UTC. The README,
     the Connections page and the token error message now name `write:media`.
@@ -363,6 +410,9 @@ entries mean YouTube and open source readiness, now M8 and M9.
     twice. Postarella still never retries.
   - Discord's developer docs moved from discord.com/developers/docs to
     docs.discord.com/developers (301 redirects, seen 2026-12-07).
+
+## 2026-12-08
+
 - 2026-12-08: M5 definition of done met on production (version 78ea224c). One post with
   an image and alt text reached Discord only, as the Operator asked:
   a Discord test post (link omitted). The Operator checked that the image and alt text show correctly.
@@ -405,22 +455,12 @@ entries mean YouTube and open source readiness, now M8 and M9.
     `0000002f-00000013-0000513b-d1d6de84519d0391efb5e28da8193c54`).
 - 2026-12-07: M6 real tests on production (version b7956004, approved by the Operator).
   - X accepts replies to your own posts through the API, despite the 23 February 2026
-    changelog limit on programmatic replies. Test post
-    `01a2535d-6081-738b-874f-f12789b6ab59`: part 1
-    https://x.com/i/web/status/2130119755935764566, part 2
-    https://x.com/i/web/status/2130120008151793837 replies to part 1. Cost about $0.03
-    for the two posts. So X keeps `canReply: true` and stays in threads; the refusal
+    changelog limit on programmatic replies. A test thread of two posts worked: part 2
+    replied to part 1. Cost about $0.03 for the two posts. So X keeps `canReply: true` and stays in threads; the refusal
     commit was reverted before it was deployed.
-  - Definition of done, post `01a25360-dff8-7239-877a-f17131ee82fa`, to Bluesky,
-    Mastodon, Discord and X, part 2 with the link. Part 1: Bluesky
-    https://bsky.app/profile/did:plc:2uyna6h7nhkctxspaqowsueo/post/3n44r56pmvg2z,
-    a Discord test post (link omitted),
-    Mastodon https://mastodon.social/@KIFFTesting/117748237706010353, X
-    https://x.com/i/web/status/2130121537323749402. Part 2: Bluesky
-    https://bsky.app/profile/did:plc:2uyna6h7nhkctxspaqowsueo/post/3n44r6xjxxy26,
-    a Discord test post (link omitted),
-    X https://x.com/i/web/status/2130121776449380496, Mastodon (after the retry)
-    https://mastodon.social/@KIFFTesting/117748245469190601. X cost about $0.215 for
+  - Definition of done: one thread to Bluesky,
+    Mastodon, Discord and X, part 2 with the link. All parts arrived in order, and
+    Mastodon part 2 arrived after the retry. X cost about $0.215 for
     this thread, so a self-reply with a URL is billed at the URL price ($0.20), not the
     $0.01 summoned price: moving the link into a reply does not save money on X.
   - Retry: the Mastodon part 2 delivery was set to `failed` by hand in D1 (one row).
@@ -428,6 +468,9 @@ entries mean YouTube and open source readiness, now M8 and M9.
     reply, in reply to Mastodon part 1.
   - Deployed 2026-12-07 (2026-12-08 02:10 UTC), version fa081363, with X kept in
     threads. No migration.
+
+## 2026-12-09
+
 - 2026-12-09: M9 documentation was written before M7 (Meta) and M8 (YouTube) exist, so
   the README describes only the four networks that work and calls the others planned.
 - 2026-12-09: Self-hosters deploy with `void secret put` and `void deploy`, after
@@ -442,6 +485,9 @@ entries mean YouTube and open source readiness, now M8 and M9.
   entry above and the "commit it" advice in Void's docs and TECH_STACK. It describes one
   deployment, and a public repository should not carry the maintainer's. CI does not need
   it (check and build pass without it). Whoever deploys keeps their own copy.
+
+## 2026-12-10
+
 - 2026-12-10: Version policy: caret ranges plus the lockfile; exact pins only for holds
   recorded here. hono left Void's range (`>=4.13.19 <4.13.24`) for `^4.13.19`
   (`server/user-count.ts` imports its `Context` type). `.npmrc` was already removed on
@@ -451,6 +497,9 @@ entries mean YouTube and open source readiness, now M8 and M9.
   declares `better-auth: ^1.7.30`, so better-auth and its plugins (@better-auth/mcp,
   @better-auth/oauth-provider) moved 1.7.29 -> 1.7.30 to stay on one version. Checked:
   `vp check`, `vp test` (195 tests), `vp build`, and the dev server start.
+
+## 2026-12-11
+
 - 2026-12-11: The maintainer's deployment is served at `https://postarella.kiff.website`,
   a Cloudflare Custom Domain listed in `void.config.ts` (`cloudflare.routes`). workers.dev
   stays on, so clients and callbacks registered on the old address keep working. No app
@@ -468,6 +517,9 @@ entries mean YouTube and open source readiness, now M8 and M9.
   This is an exact pin, held until the kit publishes releases. `@lucide/svelte` is added
   for the sidebar icons. The commit is the merge of kiff-ui PR 8. No Vite settings or CSS workarounds are needed. Findings:
   docs/research/kiff-ui-trial.md.
+
+## 2026-12-12
+
 - 2026-12-12: D1 read replication stays unset in `void.config.ts`. Void's docs say new
   databases start with it off and that omitting the option keeps the current setting, so
   SPEC (opt-in) and the config already agree. Setting `false` would override a choice a
@@ -491,6 +543,9 @@ entries mean YouTube and open source readiness, now M8 and M9.
   `README.md`, count as links for X. twitter-text 2.0.5 and 3.1.0 link them; only the old
   1.14.x skipped a bare name on a country domain (except `.co` and `.tv`) with no path.
   The aim is to count as X does, and an extra warning is safer than a missed charge.
+
+## 2026-12-16
+
 - 2026-12-16: Fallow (3.58.0, run with `npx`, not a dependency) gates CI as a ratchet using
   committed baselines in `fallow-baselines/`: dead code, duplication and complexity fail
   only when new. Fallow has no Void plugin, so the Void entry points are listed in

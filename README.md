@@ -2,9 +2,11 @@
 
 > One post, every slice.
 
-A tiny, self-hosted cross-posting router for your own Cloudflare account. An AI client
-(like Claude) posts through an MCP server, and a small dashboard handles setup and shows
-the queue. Free software under AGPL-3.0-or-later.
+Postarella is a small cross-posting router that you run on your own Cloudflare account.
+You write a post once, and it goes to Bluesky, Mastodon, Discord and X, now or at a time you
+choose. An AI client such as Claude schedules posts through an MCP server, and a small
+dashboard handles setup and shows what is queued. It is free software under
+AGPL-3.0-or-later, and one deployment has one owner.
 
 ![The Board: a list of upcoming posts, showing the time, network, text and status of each](docs/images/board.png)
 
@@ -14,7 +16,7 @@ _See what goes out next, and where._
 
 _Write once and pick your pictures. Further down, you choose the networks and the time._
 
-![The Cellar in dark mode: three stored pictures, each with its alt text](docs/images/cellar.png)
+![The Images page in dark mode: three stored pictures, each with its alt text](docs/images/cellar.png)
 
 _Keep pictures with their descriptions, in light or dark. All accounts and posts shown are made up._
 
@@ -31,8 +33,24 @@ landing page there; the owner sees the Board.
 
 Claude schedules posts through seven MCP tools (`schedule_post`, `list_queue`,
 `get_post`, `cancel_post`, `retry_failed`, `upload_media`, `list_connections`). The
-dashboard has a Board, Compose, the Cellar (your images), Connections and a page per
-post. One deployment has one owner.
+dashboard has a Board, Compose, Images (the Cellar in the dashboard), Connections and a
+page per post.
+
+## Quick start
+
+You need a Cloudflare account with R2 enabled, Node.js 24.22+ or 26.12+, pnpm and git. The details of each
+step are under "Deploy" below.
+
+```sh
+git clone https://github.com/KIFFCollective/Postarella.git && cd Postarella
+pnpm install
+pnpm exec void connect --platform cloudflare   # sign in to Cloudflare
+pnpm exec void secret put CREDENTIALS_KEY      # paste a random 64 character hex key
+pnpm exec void deploy                          # after the one edit in void.config.ts
+```
+
+Then open the URL it prints, create the owner account straight away, and add `<your URL>/mcp`
+to Claude as a custom connector.
 
 ## Deploy
 
@@ -101,10 +119,6 @@ Then run `/mcp` in Claude Code to sign in.
 
 The deploy writes `void.lock.json`, which records your account and resource IDs. Git
 ignores it; keep it where you deploy from.
-
-`pnpm run deploy` is the maintainer's command: it first copies secrets from a secret
-store (Infisical), and skips that step on a machine with no Infisical credentials. You
-only need `pnpm exec void deploy`.
 
 To update later, run `git pull`, `pnpm install` and `pnpm exec void deploy`. If Git
 refuses to pull because you edited `void.config.ts`, copy your change aside, run
@@ -223,6 +237,8 @@ account in the environment first.
 - `docs/SPEC.md`: goals, stack, architecture and data model.
 - `docs/roadmap/`: what is planned.
 - `docs/DECISIONS.md`: why things are the way they are.
+- [`docs/README.md`](docs/README.md): a map of every document.
+- [`docs/MAINTAINING.md`](docs/MAINTAINING.md): how the maintainer deploys and keeps secrets.
 - `AGENTS.md`: the working agreement for AI coding sessions.
 
 ## License

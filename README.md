@@ -24,9 +24,10 @@ landing page there; the owner sees the Board.
 **Status:** early, but it posts. Version `0.1.0` is the first release; what is in it is in
 [`CHANGELOG.md`](CHANGELOG.md).
 
-- **Works:** Bluesky, Mastodon, Discord and X (X is optional and costs money). Text,
+- **In 0.1.0:** Bluesky, Mastodon, Discord and X (X is optional and costs money). Text,
   images with alt text, scheduling, and threads on all four.
-- **Planned, not built:** Facebook Page and Instagram (roadmap M7), YouTube (M8).
+- **Not in 0.1.0:** Facebook Page and Instagram (roadmap M7), YouTube (M8), video, and a
+  hosted demo. You run your own copy.
 
 Claude schedules posts through seven MCP tools (`schedule_post`, `list_queue`,
 `get_post`, `cancel_post`, `retry_failed`, `upload_media`, `list_connections`). The
@@ -155,7 +156,8 @@ accepts the connection.
 
 ### Facebook, Instagram and YouTube
 
-Not built yet, so there is nothing to set up. See `docs/roadmap/v1.md`.
+Not in 0.1.0, so there is nothing to set up. They are planned for later releases; see
+`docs/roadmap/v1.md`.
 
 ## What it costs
 
@@ -169,9 +171,10 @@ Not built yet, so there is nothing to set up. See `docs/roadmap/v1.md`.
 
 **CPU caveat:** the Workers Free plan allows 10 ms of CPU time for each request and cron
 run. Cloudflare says that sign-in and server-rendered pages often take 10 to 20 ms, and
-Postarella has not been tried on a new Free account. If you see "exceeded CPU" errors, you
-need the Workers Paid plan, from $5 a month. The Free plan also allows 5 cron triggers per
-account, and Postarella uses one.
+Postarella has not been tried on a new Free account. Signing in is the likeliest problem,
+because Better Auth checks passwords with scrypt, which is CPU heavy. If you see "exceeded
+CPU" errors, you need the Workers Paid plan, from $5 a month. The Free plan also allows 5
+cron triggers per account, and Postarella uses one.
 
 X prices are from docs.x.com, checked 2026-12-16. Cloudflare limits are from its Workers
 limits page on the same day. Both can change.
@@ -189,8 +192,6 @@ limits page on the same day. Both can change.
   5 MB, Discord 8 MB, Mastodon your instance's limit. Nothing is resized or converted.
 - **Stored images:** 20 MB at most in the Cellar, whatever a network allows.
 - **No video** on any network.
-- **Planned networks:** Instagram will need an image and will only accept JPEG. YouTube
-  has a daily upload quota (100 uploads by default).
 
 ## Run it locally
 

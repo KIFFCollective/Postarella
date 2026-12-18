@@ -3,8 +3,9 @@
 Roadmap M9. Checked on 2026-12-16 against `main` at `38fe1fe`. Nothing was tagged,
 released or deployed, and no repository setting was changed. The repository is public.
 
-This preparation assumes that `0.1.0` ships **without** Meta (M7) and YouTube (M8). That
-is a working assumption, not a decision: see item 1 of "What the maintainer must do".
+**Decided 2026-12-17:** `0.1.0` ships **without** Meta (M7) and YouTube (M8), and without a
+hosted demo. It has Bluesky, Mastodon, Discord and X. Meta and YouTube move to later
+releases.
 
 ## Verified without a new Cloudflare account
 
@@ -81,11 +82,42 @@ Postarella. It has not been run: the steps come from Void's docs and source. Wat
       `BETTER_AUTH_SECRET`.
 - [ ] A second `pnpm exec void deploy` also succeeds. With preview URLs off it checks the
       new version through `CLOUDFLARE_WORKERS_SUBDOMAIN`.
-- [ ] The Workers Free plan is enough: password sign-in, server-rendered pages, image
-      upload and the cron run are where its 10 ms CPU limit may bite. Correct the cost
-      table in the README either way.
+- [ ] The Workers Free plan is enough. Sign-in is the likeliest failure (see "Workers Free
+      plan CPU limit" below). Try it on Free first, and correct the README cost table
+      either way.
 - [ ] Claude connects at `<url>/mcp` and a scheduled post is sent.
 - [ ] It takes about 10 minutes.
+
+## Workers Free plan CPU limit
+
+Not measured: no deploy was made. This is what reading the code and the Cloudflare docs
+shows, on 2026-12-17.
+
+- The limit: Workers Free allows 10 ms of CPU time for each request and each cron run.
+  Waiting on `fetch()` or D1 does not count. Cloudflare says an average Worker uses about
+  2.2 ms and that Workers doing authentication or server-side rendering "typically use
+  10-20 ms" (Workers limits page). Cloudflare also lets an isolate go over the limit now
+  and then; only repeated overruns end a request.
+- Sign-in is the main risk. Better Auth checks the password with scrypt, set to N=16384,
+  r=16 (about 32 MiB of work, `@better-auth/utils`, `password.node.mjs`). That usually takes tens of
+  milliseconds of CPU or more on a native build, and the CPU spent inside `node:crypto` on Workers
+  counts as CPU time. It happens once per sign-in, not per page view, and the first
+  sign-up hashes once. If it fails, the owner cannot sign in on the Free plan.
+- The cron run is probably fine. It sends at most 5 deliveries and stays under 40 outbound
+  requests (`routes/internal/dispatch.ts`), and nearly all of its time is spent waiting on
+  networks and D1. It does create the Better Auth object every minute, and a run with a
+  token refresh does more work, so it could still go over in rare runs.
+- Pages and the MCP route verify a session or token on each request. Each of those is a
+  few ms at most, with more when the server renders a page, so a page view sits close to
+  the limit.
+- The cron trigger limit (5 per account) is fine: Postarella uses one.
+- Not checked: how Void bundles `node:crypto` scrypt for Workers (the native Workers
+  implementation or a JavaScript copy); a JavaScript copy would be slower.
+
+What to do: the Operator deploys to a fresh Free account and signs in. If sign-in fails
+with Cloudflare error 1102, the README already says to use Workers Paid ($5 a month).
+Lowering the scrypt cost is a security change and needs a decision first, so nothing was
+changed.
 
 ## Name clearance
 
@@ -117,7 +149,7 @@ empty deployment.
 
 ## What the maintainer must do
 
-1. Decide whether `0.1.0` ships now, without Meta and YouTube, or waits for them.
+1. (Decided 2026-12-17: ships without Meta and YouTube.)
 2. Run the fresh-account deploy walkthrough above and report any snag.
 3. Search `postarella` in the UK IPO, EUIPO and USPTO registers, then confirm the name
    (SPEC section 17 item 1) and whether to buy a domain.

@@ -24,11 +24,15 @@ Claude posts through it.
 
 - Facebook Page and Instagram.
 - YouTube, and video on any network.
+- A hosted demo. You run your own copy on your own Cloudflare account.
+- Both Meta and YouTube are planned for later releases.
 
 ### Known limits
 
 - Bluesky accounts on a self-hosted PDS cannot connect.
 - X posts are held to 280 characters, also for Premium accounts.
 - Images are never resized or converted.
+- The Cloudflare Workers Free plan may be too small: signing in may exceed its 10 ms CPU
+  limit. Nobody has tried a fresh Free account yet. Workers Paid costs $5 a month.
 
 See "Deploy", "What it costs" and "Known limits" in the [README](README.md).

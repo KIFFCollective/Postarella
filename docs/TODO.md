@@ -109,7 +109,8 @@ report's recommendation. Move each to `docs/DECISIONS.md` once decided.
 - [ ] **[Agent]** The Void-managed block in `AGENTS.md` still says
       `injected-by-void-v1.2.1`. Leave it to Void.
 
-- [ ] **[Agent]** KIFF UI kit: move the commit pin to a released version once one exists
+- [ ] **[Agent]** KIFF UI kit: the pin is now the kiff-ui tag `v0.0.0` (the same commit as
+      before). When the kit publishes to npm, move to a caret range on the npm package
       (docs/research/kiff-ui-trial.md).
 
 ## M7: before the build (not in 0.1.0)

@@ -177,7 +177,7 @@ importers:
         specifier: ^1.7.30
         version: 1.7.30(@better-auth/core@1.7.30(@better-auth/utils@0.5.2)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.9.1)(better-call@1.4.6(zod@4.6.7))(jose@6.2.19)(kysely@0.29.9)(nanostores@1.5.5))(@better-auth/utils@0.5.2)(@better-fetch/fetch@1.3.3)(better-auth@1.7.30(@opentelemetry/api@1.9.1)(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261207.1)(@opentelemetry/api@1.9.1)(better-sqlite3@13.2.0)(kysely@0.29.9)(mysql2@3.26.0(@types/node@26.6.11))(pg@8.23.1))(mysql2@3.26.0(@types/node@26.6.11))(pg@8.23.1)(svelte@5.61.0)(vitest@5.1.2))(better-call@1.4.6(zod@4.6.7))
       '@kiffcollective/ui':
-        specifier: github:KIFFCollective/kiff-ui#42c724faa44a540b992fc6f5421efa6ade20d77d&path:/packages/ui
+        specifier: github:KIFFCollective/kiff-ui#v0.0.0&path:/packages/ui
         version: https://codeload.github.com/KIFFCollective/kiff-ui/tar.gz/42c724faa44a540b992fc6f5421efa6ade20d77d#path:/packages/ui(@internationalized/date@3.12.4)(svelte@5.61.0)
       '@lucide/svelte':
         specifier: ^1.91.0

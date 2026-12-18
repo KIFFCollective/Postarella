@@ -582,3 +582,9 @@ disagree, the later one holds.
   because they record history. The landing page reads the version from `package.json`, so it
   cannot go stale. The `.agents/skills` and `.claude/skills` copies stay duplicated, because
   pancakes writes both and `claude` needs real files in `.claude/skills`.
+- 2026-12-17: `@kiffcollective/ui` is pinned to the kiff-ui tag `v0.0.0` instead of a commit
+  hash. The tag is annotated and points at the commit that was pinned before
+  (42c724f), so the lockfile still resolves to the same code. kiff-ui had no tags and its
+  package version is 0.0.0, so the tag follows `v<package version>`. A tag can be moved by
+  someone with push access, so the lockfile commit hash is what makes installs repeatable.
+  The next step is publishing the kit to npm and using a caret range.

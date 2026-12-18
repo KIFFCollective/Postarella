@@ -28,6 +28,7 @@ disagree, the later one holds.
 | 2026-12-11 | Custom domain, preview URLs off, KIFF UI kit                                   |
 | 2026-12-12 | D1 replication, text override errors, `tlds`, file names that look like links  |
 | 2026-12-16 | Fallow ratchet in CI                                                           |
+| 2026-12-17 | Route rename, docs layout, new tests, smoke scripts not in CI                  |
 
 ## 2026-10-23
 
@@ -552,6 +553,8 @@ disagree, the later one holds.
   `.fallowrc.json`. `export` was dropped from symbols used only in their own file. See
   `docs/FALLOW.md`.
 
+## 2026-12-17
+
 - 2026-12-17: The root route `/` is the public landing page (`client/Landing.svelte`) for
   anyone not signed in, and the Board (`client/Board.svelte`) for the signed-in owner. It
   replaces the old redirect to `/sign-in`, which stays at `/sign-in` and is linked from the
@@ -560,3 +563,15 @@ disagree, the later one holds.
   `postarella.kiff.website` was already set in `void.config.ts` (2026-12-11), so no route
   change was needed. Trade-off: the page makes no comparison with other tools, because the
   repo has no research that backs one.
+- 2026-12-17: The dashboard page `/cellar` is now `/images`, with no redirect, because 0.1.0 is
+  unreleased and no one has the old address saved. The nav label "Cellar" stays, since
+  cheese names are allowed in dashboard copy. Code comments and variables lost cheese names.
+- 2026-12-17: `docs/TECH_STACK.md` stays in `docs/`. Pancakes manages it and AGENTS.md,
+  `env.ts`, `scripts/secrets.mjs` and the skills point at it. `docs/README.md` maps the docs
+  and `docs/research/README.md` indexes the research reports.
+- 2026-12-17: New tests cover the MCP tools, the cron dispatch route, the internal-request
+  guard and the owner-only sign-in. Owner-only sign-in is tested on the `auth.ts`
+  configuration with a mocked `defineAuth`, not through a real Better Auth sign-up.
+- 2026-12-17: No smoke script runs in CI. `smoke-bluesky.ts` posts for real. `smoke-mcp-oauth.ts`
+  needs no outside secrets but needs a running dev server, and the first Vite run can fail
+  while it bundles dependencies, so a CI job would be flaky.

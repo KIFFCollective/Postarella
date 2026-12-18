@@ -230,6 +230,9 @@ pnpm run smoke:mcp http://localhost:5173
 Against a deployed copy, set `POSTARELLA_EMAIL` and `POSTARELLA_PASSWORD` to your owner
 account in the environment first.
 
+`scripts/smoke-bluesky.ts` posts one real post to a throwaway Bluesky account. See
+[`docs/MAINTAINING.md`](docs/MAINTAINING.md).
+
 ## More
 
 - [`CONTRIBUTING.md`](CONTRIBUTING.md): how to contribute.

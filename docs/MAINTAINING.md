@@ -39,4 +39,8 @@ callback URLs.
 
 - `POSTARELLA_EMAIL=... POSTARELLA_PASSWORD=... pnpm run smoke:mcp https://<your-url>`
   runs the whole OAuth and MCP flow. Each run registers one extra OAuth client.
+- `BLUESKY_SMOKE_IDENTIFIER=... BLUESKY_SMOKE_APP_PASSWORD=... node scripts/smoke-bluesky.ts`
+  publishes one real post to a throwaway Bluesky account and prints its link, so you can
+  check that the link in the text is clickable. It needs a real app password, so it never
+  runs in CI.
 - Releases: see `docs/release-0.1.0.md` for the checklist.

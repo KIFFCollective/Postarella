@@ -24,6 +24,8 @@ export default defineConfig({
     routes: [{ pattern: "postarella.kiff.website", custom_domain: true }],
   },
   head: {
+    // Screen readers pick their pronunciation from the page language.
+    htmlAttrs: { lang: "en" },
     meta: [
       // The kit's narrow-screen layout needs this.
       { name: "viewport", content: "width=device-width, initial-scale=1" },

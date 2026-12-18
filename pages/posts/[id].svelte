@@ -12,7 +12,7 @@
   let hasPending = $derived(post?.deliveries.some((d) => d.status === "pending") ?? false);
 
   async function cancel() {
-    if (!post || !confirm("Cancel every slice of this post that has not been sent yet?")) return;
+    if (!post || !confirm("Cancel every delivery of this post that has not been sent yet?")) return;
     await action("/posts/[id]?cancel", { params: { id: post.id } });
   }
 
@@ -50,37 +50,37 @@
       {/each}
     {/each}
 
-    <h2>Slices</h2>
-    <TableScroll label="Slices">
+    <h2>Deliveries</h2>
+    <TableScroll label="Deliveries">
       <table>
         <thead>
           <tr>{#if threaded}<th>Part</th>{/if}<th>Network</th><th>Scheduled</th><th>Status</th><th>Text</th><th></th></tr>
         </thead>
         <tbody>
-          {#each post.deliveries as slice (slice.id)}
+          {#each post.deliveries as delivery (delivery.id)}
             <tr>
-              {#if threaded}<td>{slice.part}</td>{/if}
-              <td>{NETWORK_NAMES[slice.network] ?? slice.network}</td>
-              <td><LocalTime iso={slice.scheduledAt} /></td>
+              {#if threaded}<td>{delivery.part}</td>{/if}
+              <td>{NETWORK_NAMES[delivery.network] ?? delivery.network}</td>
+              <td><LocalTime iso={delivery.scheduledAt} /></td>
               <td>
-                {#if slice.status === "sent" && slice.remoteUrl}
-                  <a href={slice.remoteUrl} rel="noopener noreferrer" target="_blank">sent</a>
-                {:else if slice.waitingForPart}
-                  waiting for part {slice.waitingForPart}
+                {#if delivery.status === "sent" && delivery.remoteUrl}
+                  <a href={delivery.remoteUrl} rel="noopener noreferrer" target="_blank">sent</a>
+                {:else if delivery.waitingForPart}
+                  waiting for part {delivery.waitingForPart}
                 {:else}
-                  {slice.status}
+                  {delivery.status}
                 {/if}
-                {#if slice.error}<br /><small>{slice.error}</small>{/if}
+                {#if delivery.error}<br /><small>{delivery.error}</small>{/if}
               </td>
-              <td>{slice.textOverride ? "Own text" : threaded ? "Part text" : "Post text"}</td>
+              <td>{delivery.textOverride ? "Own text" : threaded ? "Part text" : "Post text"}</td>
               <td>
-                {#if slice.status === "failed"}
-                  <button onclick={() => retry(slice.network, slice.part, slice.error)}>Retry</button>
+                {#if delivery.status === "failed"}
+                  <button onclick={() => retry(delivery.network, delivery.part, delivery.error)}>Retry</button>
                 {/if}
               </td>
             </tr>
-            {#if slice.textOverride}
-              <tr><td></td><td colspan={threaded ? 5 : 4} style="white-space: pre-wrap">{slice.textOverride}</td></tr>
+            {#if delivery.textOverride}
+              <tr><td></td><td colspan={threaded ? 5 : 4} style="white-space: pre-wrap">{delivery.textOverride}</td></tr>
             {/if}
           {/each}
         </tbody>
@@ -88,7 +88,7 @@
     </TableScroll>
 
     {#if hasPending}
-      <button onclick={cancel}>Cancel unsent slices</button>
+      <button onclick={cancel}>Cancel unsent deliveries</button>
     {/if}
   {/if}
 </Shell>

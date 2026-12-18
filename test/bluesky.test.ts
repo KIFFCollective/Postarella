@@ -173,7 +173,7 @@ describe("publishing", () => {
       Response.json({ blob: blobRef(2) }),
       Response.json({ uri: `at://${DID}/app.bsky.feed.post/abc`, cid: "cid" }),
     );
-    const first = testMedia("image/png", "A wheel of brie");
+    const first = testMedia("image/png", "A blue square");
     const second = testMedia("image/jpeg", "");
 
     await publishToBluesky(
@@ -197,7 +197,7 @@ describe("publishing", () => {
     expect(record.embed).toEqual({
       $type: "app.bsky.embed.images",
       images: [
-        { alt: "A wheel of brie", image: blobRef(1) },
+        { alt: "A blue square", image: blobRef(1) },
         { alt: "", image: blobRef(2) },
       ],
     });

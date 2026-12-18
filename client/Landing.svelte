@@ -1,11 +1,13 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <!--
   The public landing page, shown at "/" to anyone who is not signed in. It is plain
-  server-rendered HTML from the UI kit, so it reads fine without JavaScript. No scripts
-  of its own, no analytics, no external requests.
+  server-rendered HTML from the UI kit, so it reads fine without JavaScript. The only
+  scripts are the kit's: the layout's theme setup and the theme toggle. No analytics, no
+  external requests.
   Keep every claim here backed by README.md, docs/SPEC.md or the roadmap.
 -->
 <script lang="ts">
+  import { version } from "../package.json";
   import { Badge, Button, Footer, Hero, LandingLayout, Navbar, Section, ThemeToggle } from "@kiffcollective/ui";
 
   let { hasOwner }: { hasOwner: boolean } = $props();
@@ -24,14 +26,13 @@
     "Text, up to four images with alt text, and threads, on all four.",
     "Scheduling, with per-network status. A failed network is retried on its own.",
     "Seven MCP tools: schedule_post, list_queue, get_post, cancel_post, retry_failed, upload_media and list_connections.",
-    "A dashboard: Board (the queue), Compose, Cellar (your images), Connections and a page per post.",
+    "A dashboard: Board (the queue), Compose, Images, Connections and a page per post.",
     "One owner per deploy. The first account created is the owner, and sign-up then closes.",
   ];
 
   const planned = [
     "Facebook Page and Instagram (roadmap M7). Instagram will need a JPEG image.",
     "YouTube uploads (M8).",
-    "A tagged first release, 0.1.0. Until 1.0.0, minor versions may break things.",
   ];
 
   const notPlanned = [
@@ -124,8 +125,8 @@
       </div>
     </div>
     <p class="landing-note">
-      <strong>Status:</strong> early. No release is tagged yet (the package version is 0.0.0, and 0.1.0 is the first planned
-      release). Expect rough edges. It has been run on the maintainer's own deploy, and a clean deploy on a fresh Cloudflare
+      <strong>Status:</strong> early. This is version {version}, which covers Bluesky, Mastodon, Discord and X.
+      Until 1.0.0, minor versions may break things, so expect rough edges. It has been run on the maintainer's own deploy, and a clean deploy on a fresh Cloudflare
       account is still on the roadmap checklist.
     </p>
   </Section>
@@ -241,7 +242,7 @@ pnpm exec void secret put CREDENTIALS_KEY</code></pre>
 
   {#snippet footer()}
     <Footer
-      tagline="One post, every slice."
+      tagline="One post, every network."
       githubUrl={repo}
       docsUrl="{repo}#readme"
       licenceUrl="https://www.gnu.org/licenses/agpl-3.0.html"

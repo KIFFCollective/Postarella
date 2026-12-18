@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The root route. Signed out, it is the public landing page. Signed in, it is the Board:
 // upcoming and recent deliveries, plus how to connect Claude. Each row links to its post,
-// where slices can be canceled or retried.
+// where deliveries can be canceled or retried.
 
 import { defineHandler } from "void";
 import { getUser } from "void/auth";

@@ -16,7 +16,7 @@
   );
 
   async function disconnectBluesky() {
-    if (!confirm("Disconnect Bluesky? Scheduled Bluesky slices will fail until you reconnect.")) {
+    if (!confirm("Disconnect Bluesky? Scheduled Bluesky deliveries will fail until you reconnect.")) {
       return;
     }
     await action("/connections?disconnectBluesky");
@@ -33,7 +33,7 @@
   }
 
   async function disconnectX() {
-    if (!confirm("Disconnect X? Scheduled X slices will fail until you reconnect.")) return;
+    if (!confirm("Disconnect X? Scheduled X deliveries will fail until you reconnect.")) return;
     await action("/connections?disconnectX");
   }
 
@@ -52,7 +52,7 @@
   );
 
   async function disconnectMastodon() {
-    if (!confirm("Disconnect Mastodon? Scheduled Mastodon slices will fail until you reconnect.")) {
+    if (!confirm("Disconnect Mastodon? Scheduled Mastodon deliveries will fail until you reconnect.")) {
       return;
     }
     await action("/connections?disconnectMastodon");
@@ -66,7 +66,7 @@
   );
 
   async function disconnectDiscord() {
-    if (!confirm("Disconnect Discord? Scheduled Discord slices will fail until you reconnect.")) {
+    if (!confirm("Disconnect Discord? Scheduled Discord deliveries will fail until you reconnect.")) {
       return;
     }
     await action("/connections?disconnectDiscord");

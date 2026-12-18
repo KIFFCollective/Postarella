@@ -11,10 +11,14 @@ Move an item to `docs/DECISIONS.md` when it is decided, or delete it when it is 
 
 ## First release
 
-- [ ] **[Operator]** Work through "Left for the Operator" in `docs/release-0.1.0.md`:
-      what becomes public, the fresh-account deploy, the name and the release itself.
+- [ ] **[Operator]** Work through "What the maintainer must do" in
+      `docs/release-0.1.0.md`.
 - [ ] **[Operator]** SPEC section 17 open decisions: 1 (confirm the name) and 5 (hosted
-      demo? Default: no).
+      demo? Default: no, and `0.1.0` does not include one).
+- [ ] **[Operator]** Decide whether to add a copyright holder notice to `LICENSE.md`.
+- [ ] **[Operator]** Run the fresh-account deploy, on the Workers Free plan first, and
+      report whether sign-in hits the 10 ms CPU limit (`docs/release-0.1.0.md`, "Workers
+      Free plan CPU limit").
 
 ## Checks on the deployed site
 
@@ -24,7 +28,7 @@ Move an item to `docs/DECISIONS.md` when it is decided, or delete it when it is 
 - [ ] **[Operator]** Optional: add the URL as a custom connector in the claude.ai app
       (only Claude Code has been tried).
 - [ ] **[Operator]** Optional: click through the dashboard in a browser, in particular the
-      Cellar, Compose images and "Add a reply", and a thread's post page.
+      Images, Compose images and "Add a reply", and a thread's post page.
 
 ## Custom domain
 
@@ -105,10 +109,10 @@ report's recommendation. Move each to `docs/DECISIONS.md` once decided.
 - [ ] **[Agent]** The Void-managed block in `AGENTS.md` still says
       `injected-by-void-v1.2.1`. Leave it to Void.
 
-- [ ] **[Agent]** KIFF UI kit: move the commit pin to a released version once one exists,
-      and restyle Cellar and Connections (docs/research/kiff-ui-trial.md).
+- [ ] **[Agent]** KIFF UI kit: move the commit pin to a released version once one exists
+      (docs/research/kiff-ui-trial.md).
 
-## M7: before the build
+## M7: before the build (not in 0.1.0)
 
 - [ ] **[Operator]** Prepare Meta by hand with `docs/guides/meta-setup.md`: Page,
       professional Instagram account, Business-type app with Facebook Login for

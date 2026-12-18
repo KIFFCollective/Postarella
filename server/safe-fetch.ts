@@ -35,7 +35,7 @@ const FETCH_TIMEOUT_MS = 15_000;
  * some hosts refuse such requests: Wikimedia answers 403 under its User-Agent policy
  * (checked 2026-12-07). It names the software and where to find it, nothing personal.
  */
-export const USER_AGENT = "Postarella/0.0.0 (+https://github.com/KIFFCollective/Postarella)";
+export const USER_AGENT = "Postarella/0.1.0 (+https://github.com/KIFFCollective/Postarella)";
 const MAX_REDIRECTS = 3;
 
 interface FetchedImage {

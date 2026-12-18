@@ -11,7 +11,7 @@
 
 import { index, integer, primaryKey, sqliteTable, text } from "void/schema-d1";
 
-/** A post before it is divided per network (a "wheel" in the dashboard). */
+/** A post before it is divided per network. */
 export const posts = sqliteTable("posts", {
   id: text("id").primaryKey(),
   body: text("body").notNull(),
@@ -40,7 +40,7 @@ export const postParts = sqliteTable(
 );
 
 /**
- * One part of a post going to one network (a "slice"). Its status follows SPEC
+ * One part of a post going to one network. Its status follows SPEC
  * section 9. A thread has one delivery per network per part.
  */
 export const deliveries = sqliteTable(

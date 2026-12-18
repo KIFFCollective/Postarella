@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Serves one stored image to the signed-in owner, for thumbnails on the Cellar and
+// Serves one stored image to the signed-in owner, for thumbnails on the Images page and
 // Compose pages. Networks never fetch from here: the dispatcher reads R2 directly.
 //
 // Uploaded files are served the way Void's storage guide recommends: `nosniff` so a

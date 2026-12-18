@@ -81,7 +81,7 @@
     <Alert>No networks yet. <a href="/connections">Connect one</a> first.</Alert>
   {:else}
     <form class="kiff-stack" onsubmit={submit}>
-      <Card title="Wheel" level={2}>
+      <Card title="Images" level={2}>
         <Field label="Post">
           <Textarea bind:value={form.data.text} rows={6} required={form.data.media_ids.length === 0} />
         </Field>
@@ -99,11 +99,11 @@
             >
               {#snippet item(option)}
                 <img src={`/api/media/${option.value}`} alt={option.label} loading="lazy" />
-                <small>{option.label || "No alt text. Add it on the Cellar page."}</small>
+                <small>{option.label || "No alt text. Add it on the Images page."}</small>
               {/snippet}
             </CheckboxGroup>
           </div>
-          <p class="kiff-hint">Up to 4, sent in the order shown. Add more on the <a href="/cellar">Cellar</a> page.</p>
+          <p class="kiff-hint">Up to 4, sent in the order shown. Add more on the <a href="/images">Images</a> page.</p>
         {/if}
       </Card>
 
@@ -126,9 +126,9 @@
         {/if}
       </Card>
 
-      <Card title="Slice it to" level={2}>
+      <Card title="Post to" level={2}>
         <CheckboxGroup
-          legend="Slice it to"
+          legend="Post to"
           hideLegend
           inline
           items={networks.map((network) => ({ value: network, label: NETWORK_NAMES[network] ?? network }))}

@@ -21,7 +21,7 @@ Files: this spec is the stable contract. Work is split into sessions:
 - `docs/TODO.md`: open work flagged [Operator] or [Agent]
 
 Versioning: Postarella follows Semantic Versioning (https://semver.org). The first
-release (end of v1, M9) is `0.1.0`. Until `1.0.0`, minor versions may break things.
+release is `0.1.0` (M0 to M6 and M9; M7 Meta and M8 YouTube come after it). Until `1.0.0`, minor versions may break things.
 
 ## 1. Vocabulary (dashboard and docs only)
 

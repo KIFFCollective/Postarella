@@ -92,7 +92,9 @@ step("authorize -> consent page", consentUrl.pathname === "/consent", `[${author
 
 // 4. The consent page renders the client's name for the owner.
 const consentHtml = await (await fetch(consentUrl, { headers: { cookie } })).text();
-const heading = /<h1>([^<]*)<\/h1>/.exec(consentHtml)?.[1] ?? "(no heading)";
+// Svelte puts HTML comments around the client's name, so take them out before reading it.
+const heading =
+  /<h1>(.*?)<\/h1>/s.exec(consentHtml.replace(/<!--.*?-->/gs, ""))?.[1] ?? "(no heading)";
 step("consent page renders", heading.includes("Postarella smoke test"), heading);
 
 // 5. Approve, sending the signed query the way the consent page does.

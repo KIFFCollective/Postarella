@@ -1,10 +1,12 @@
 # Postarella
 
-> One post, every slice.
+> One post, every network.
 
-A tiny, self-hosted cross-posting router for your own Cloudflare account. An AI client
-(like Claude) posts through an MCP server, and a small dashboard handles setup and shows
-the queue. Free software under AGPL-3.0-or-later.
+Postarella is a small cross-posting router that you run on your own Cloudflare account.
+You write a post once, and it goes to Bluesky, Mastodon, Discord and X, now or at a time you
+choose. An AI client such as Claude schedules posts through an MCP server, and a small
+dashboard handles setup and shows what is queued. It is free software under
+AGPL-3.0-or-later, and one deployment has one owner.
 
 ![The Board: a list of upcoming posts, showing the time, network, text and status of each](docs/images/board.png)
 
@@ -14,23 +16,41 @@ _See what goes out next, and where._
 
 _Write once and pick your pictures. Further down, you choose the networks and the time._
 
-![The Cellar in dark mode: three stored pictures, each with its alt text](docs/images/cellar.png)
+![The Images page in dark mode: three stored pictures, each with its alt text](docs/images/cellar.png)
 
 _Keep pictures with their descriptions, in light or dark. All accounts and posts shown are made up._
 
 The maintainer's own deploy is at https://postarella.kiff.website. Visitors who are not signed in see a
 landing page there; the owner sees the Board.
 
-**Status:** early, but it posts. It is not yet at its first release (`0.1.0`).
+**Status:** early, but it posts. Version `0.1.0` is the first release; what is in it is in
+[`CHANGELOG.md`](CHANGELOG.md).
 
-- **Works:** Bluesky, Mastodon, Discord and X (X is optional and costs money). Text,
+- **In 0.1.0:** Bluesky, Mastodon, Discord and X (X is optional and costs money). Text,
   images with alt text, scheduling, and threads on all four.
-- **Planned, not built:** Facebook Page and Instagram (roadmap M7), YouTube (M8).
+- **Not in 0.1.0:** Facebook Page and Instagram (roadmap M7), YouTube (M8), video, and a
+  hosted demo. You run your own copy.
 
 Claude schedules posts through seven MCP tools (`schedule_post`, `list_queue`,
 `get_post`, `cancel_post`, `retry_failed`, `upload_media`, `list_connections`). The
-dashboard has a Board, Compose, the Cellar (your images), Connections and a page per
-post. One deployment has one owner.
+dashboard has a Board, Compose, Images, Connections and a
+page per post.
+
+## Quick start
+
+You need a Cloudflare account with R2 enabled, Node.js 24.22+ or 26.12+, pnpm and git. The details of each
+step are under "Deploy" below.
+
+```sh
+git clone https://github.com/KIFFCollective/Postarella.git && cd Postarella
+pnpm install
+pnpm exec void connect --platform cloudflare   # sign in to Cloudflare
+pnpm exec void secret put CREDENTIALS_KEY      # paste a random 64 character hex key
+pnpm exec void deploy                          # after the one edit in void.config.ts
+```
+
+Then open the URL it prints, create the owner account straight away, and add `<your URL>/mcp`
+to Claude as a custom connector.
 
 ## Deploy
 
@@ -73,7 +93,12 @@ hostname, which your account cannot use. Set it to `routes: []` to use your work
 address, or put a hostname from a zone in your own account there. Preview URLs are off, so
 also set `CLOUDFLARE_WORKERS_SUBDOMAIN` in your shell to your account's workers.dev
 subdomain (the dashboard shows it under **Workers & Pages**), which the deploy uses to
-check the new version.
+check the new version:
+
+```sh
+export CLOUDFLARE_WORKERS_SUBDOMAIN=my-team     # macOS and Linux
+$env:CLOUDFLARE_WORKERS_SUBDOMAIN = "my-team"   # Windows PowerShell
+```
 
 ```sh
 pnpm exec void deploy
@@ -84,14 +109,20 @@ up. The first account is the owner and sign-up closes after it. Until you do thi
 anyone who finds the URL could claim it.
 
 **5. Connect Claude.** Add `<your URL>/mcp` to Claude as a custom connector, sign in and
-approve it.
+approve it. In Claude Code:
+
+```sh
+claude mcp add --transport http postarella <your URL>/mcp
+```
+
+Then run `/mcp` in Claude Code to sign in.
 
 The deploy writes `void.lock.json`, which records your account and resource IDs. Git
 ignores it; keep it where you deploy from.
 
-Use `pnpm exec void deploy`, not `pnpm run deploy`: the latter first copies secrets from
-the maintainer's secret store (Infisical) and fails without access to one. To update
-later, `git pull`, `pnpm install` and `pnpm exec void deploy`.
+To update later, run `git pull`, `pnpm install` and `pnpm exec void deploy`. If Git
+refuses to pull because you edited `void.config.ts`, copy your change aside, run
+`git checkout void.config.ts`, pull and make the change again.
 
 ## Connecting networks
 
@@ -139,20 +170,28 @@ accepts the connection.
 
 ### Facebook, Instagram and YouTube
 
-Not built yet, so there is nothing to set up. See `docs/roadmap/v1.md`.
+Not in 0.1.0, so there is nothing to set up. They are planned for later releases; see
+`docs/roadmap/v1.md`.
 
 ## What it costs
 
-| Service                    | Cost                                                   |
-| -------------------------- | ------------------------------------------------------ |
-| Cloudflare                 | The free plans are meant to be enough for personal use |
-| Bluesky, Mastodon, Discord | Free                                                   |
-| X, plain post              | About **$0.015** per post                              |
-| X, post containing a link  | About **$0.20** per post, roughly 13 times more        |
-| X, connecting the account  | About $0.01, once (one profile lookup)                 |
+| Service                    | Cost                                            |
+| -------------------------- | ----------------------------------------------- |
+| Cloudflare Workers, D1, R2 | Free plans, with the CPU caveat below           |
+| Bluesky, Mastodon, Discord | Free                                            |
+| X, plain post              | About **$0.015** per post                       |
+| X, post containing a link  | About **$0.20** per post, roughly 13 times more |
+| X, connecting the account  | About $0.01, once (one profile lookup)          |
 
-X prices are from docs.x.com on 2026-12-03. X can change them; its console shows the
-current ones.
+**CPU caveat:** the Workers Free plan allows 10 ms of CPU time for each request and cron
+run. Cloudflare says that sign-in and server-rendered pages often take 10 to 20 ms, and
+Postarella has not been tried on a new Free account. Signing in is the likeliest problem,
+because Better Auth checks passwords with scrypt, which is CPU heavy. If you see "exceeded
+CPU" errors, you need the Workers Paid plan, from $5 a month. The Free plan also allows 5
+cron triggers per account, and Postarella uses one.
+
+X prices are from docs.x.com, checked 2026-12-16. Cloudflare limits are from its Workers
+limits page on the same day. Both can change.
 
 ## Known limits
 
@@ -165,9 +204,8 @@ current ones.
   2000, Mastodon whatever your instance allows (read when you connect).
 - **Images:** at most 4 per post; JPEG, PNG, GIF or WebP. Per image: Bluesky 2 MB, X
   5 MB, Discord 8 MB, Mastodon your instance's limit. Nothing is resized or converted.
+- **Stored images:** 20 MB at most in the image store, whatever a network allows.
 - **No video** on any network.
-- **Planned networks:** Instagram will need an image and will only accept JPEG. YouTube
-  has a daily upload quota (100 uploads by default).
 
 ## Run it locally
 
@@ -179,6 +217,9 @@ pnpm run dev               # http://localhost:5173
 pnpm run check             # format, lint, type checks and unit tests
 ```
 
+The first visit to a page under `pnpm run dev` can fail while Vite is still bundling the
+dependencies. Reload the page.
+
 To try the whole Claude-style OAuth flow against a running server, create the owner
 account with `POSTARELLA_EMAIL` and `POSTARELLA_PASSWORD` from `.env`, then:
 
@@ -189,6 +230,9 @@ pnpm run smoke:mcp http://localhost:5173
 Against a deployed copy, set `POSTARELLA_EMAIL` and `POSTARELLA_PASSWORD` to your owner
 account in the environment first.
 
+`scripts/smoke-bluesky.ts` posts one real post to a throwaway Bluesky account. See
+[`docs/MAINTAINING.md`](docs/MAINTAINING.md).
+
 ## More
 
 - [`CONTRIBUTING.md`](CONTRIBUTING.md): how to contribute.
@@ -196,6 +240,8 @@ account in the environment first.
 - `docs/SPEC.md`: goals, stack, architecture and data model.
 - `docs/roadmap/`: what is planned.
 - `docs/DECISIONS.md`: why things are the way they are.
+- [`docs/README.md`](docs/README.md): a map of every document.
+- [`docs/MAINTAINING.md`](docs/MAINTAINING.md): how the maintainer deploys and keeps secrets.
 - `AGENTS.md`: the working agreement for AI coding sessions.
 
 ## License

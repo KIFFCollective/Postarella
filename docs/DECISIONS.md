@@ -496,3 +496,12 @@ entries mean YouTube and open source readiness, now M8 and M9.
   only when new. Fallow has no Void plugin, so the Void entry points are listed in
   `.fallowrc.json`. `export` was dropped from symbols used only in their own file. See
   `docs/FALLOW.md`.
+
+- 2026-12-17: The root route `/` is the public landing page (`client/Landing.svelte`) for
+  anyone not signed in, and the Board (`client/Board.svelte`) for the signed-in owner. It
+  replaces the old redirect to `/sign-in`, which stays at `/sign-in` and is linked from the
+  landing page header. The landing page ships in every deploy, so a self-hoster sees it too.
+  It has no scripts, analytics or external requests. The custom domain
+  `postarella.kiff.website` was already set in `void.config.ts` (2026-12-11), so no route
+  change was needed. Trade-off: the page makes no comparison with other tools, because the
+  repo has no research that backs one.

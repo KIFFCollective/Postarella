@@ -18,6 +18,9 @@ _Write once and pick your pictures. Further down, you choose the networks and th
 
 _Keep pictures with their descriptions, in light or dark. All accounts and posts shown are made up._
 
+The maintainer's own deploy is at https://postarella.kiff.website. Visitors who are not signed in see a
+landing page there; the owner sees the Board.
+
 **Status:** early, but it posts. It is not yet at its first release (`0.1.0`).
 
 - **Works:** Bluesky, Mastodon, Discord and X (X is optional and costs money). Text,

@@ -189,8 +189,8 @@ importers:
         specifier: ^1.7.30
         version: 1.7.30(@opentelemetry/api@1.9.1)(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261207.1)(@opentelemetry/api@1.9.1)(better-sqlite3@13.2.0)(kysely@0.29.9)(mysql2@3.26.0(@types/node@26.6.11))(pg@8.23.1))(mysql2@3.26.0(@types/node@26.6.11))(pg@8.23.1)(svelte@5.61.0)(vitest@5.1.2)
       hono:
-        specifier: ^4.13.19
-        version: 4.13.19
+        specifier: ^5.0.3
+        version: 5.0.3
       svelte:
         specifier: ^5.61.0
         version: 5.61.0
@@ -2355,6 +2355,10 @@ packages:
   hono@4.13.19:
     resolution: {integrity: sha512-KmXvQAXwcAHV+muzbIwoJ23niEB5nMoDVr9WcRkU8mvjUECm/1+7v4Jgp7P7a+H6MLFrh+vXrGonGrGS+RQfkA==}
     engines: {node: '>=16.9.0'}
+
+  hono@5.0.3:
+    resolution: {integrity: sha512-2xMH6gh8+aX9cAOtx+IflNZIwEHP5tvs7ENACWW07kyAIAdSqKl3XkfcTvZLfIgmAuPvhOSVcCW6toMOMpHANw==}
+    engines: {node: '>=22.12.0'}
 
   iconv-lite@0.7.3:
     resolution: {integrity: sha512-IKXpvIzjnC9XTAUbVBcMfGS0EPaIXtW6v+zr+RRp+hqULEpo0owZax6wyRwPOJbWbzjYspQwusTsfVr0ifh4uQ==}
@@ -4612,6 +4616,8 @@ snapshots:
   has-flag@5.0.1: {}
 
   hono@4.13.19: {}
+
+  hono@5.0.3: {}
 
   iconv-lite@0.7.3:
     dependencies:

@@ -23,21 +23,21 @@
     "@better-auth/mcp": "^1.7.30",
     "@better-auth/oauth-provider": "^1.7.30",
     "@kiffcollective/ui": "github:KIFFCollective/kiff-ui#v0.0.0&path:/packages/ui",
-    "@lucide/svelte": "^1.91.0",
-    "@modelcontextprotocol/server": "^2.5.0",
+    "@lucide/svelte": "^1.94.0",
+    "@modelcontextprotocol/server": "^2.6.0",
     "better-auth": "^1.7.30",
     "hono": "^4.13.19",
-    "svelte": "^5.61.0",
+    "svelte": "^5.61.1",
     "tlds": "^1.261.0",
     "uuid": "^14.0.3",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@void/svelte": "^1.14.0",
-    "typescript": "^7.0.2",
+    "@void/svelte": "^1.18.1",
+    "typescript": "^7.1.2",
     "varlock": "^1.26.0",
-    "vite-plus": "^1.10.0",
-    "void": "^1.14.0"
+    "vite-plus": "^1.11.0",
+    "void": "^1.18.1"
   },
   "packageManager": "pnpm@12.16.1",
   "secrets": {

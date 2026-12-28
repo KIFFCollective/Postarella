@@ -21,7 +21,10 @@
   async function retry(network: string, part: number, error: string | null) {
     if (!post) return;
     // A stuck send may already be live; make the owner look first.
-    if (error?.includes("may or may not") && !confirm("This may already be published. Retry anyway?")) {
+    if (
+      error?.includes("may or may not") &&
+      !confirm("This may already be published. Retry anyway?")
+    ) {
       return;
     }
     await action("/posts/[id]?retry", { params: { id: post.id }, data: { network, part } });
@@ -54,7 +57,14 @@
     <TableScroll label="Deliveries">
       <table>
         <thead>
-          <tr>{#if threaded}<th>Part</th>{/if}<th>Network</th><th>Scheduled</th><th>Status</th><th>Text</th><th></th></tr>
+          <tr>
+            {#if threaded}<th>Part</th>{/if}
+            <th>Network</th>
+            <th>Scheduled</th>
+            <th>Status</th>
+            <th>Text</th>
+            <th></th>
+          </tr>
         </thead>
         <tbody>
           {#each post.deliveries as delivery (delivery.id)}
@@ -75,12 +85,19 @@
               <td>{delivery.textOverride ? "Own text" : threaded ? "Part text" : "Post text"}</td>
               <td>
                 {#if delivery.status === "failed"}
-                  <button onclick={() => retry(delivery.network, delivery.part, delivery.error)}>Retry</button>
+                  <button onclick={() => retry(delivery.network, delivery.part, delivery.error)}>
+                    Retry
+                  </button>
                 {/if}
               </td>
             </tr>
             {#if delivery.textOverride}
-              <tr><td></td><td colspan={threaded ? 5 : 4} style="white-space: pre-wrap">{delivery.textOverride}</td></tr>
+              <tr>
+                <td></td>
+                <td colspan={threaded ? 5 : 4} style="white-space: pre-wrap">
+                  {delivery.textOverride}
+                </td>
+              </tr>
             {/if}
           {/each}
         </tbody>

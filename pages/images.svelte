@@ -42,7 +42,9 @@
   }
 
   function size(bytes: number): string {
-    return bytes < 1024 * 1024 ? `${Math.ceil(bytes / 1024)} KB` : `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    return bytes < 1024 * 1024
+      ? `${Math.ceil(bytes / 1024)} KB`
+      : `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   }
 </script>
 
@@ -70,7 +72,9 @@
         <Field label="Alt text" hint="Describe the image for people who cannot see it.">
           <Textarea bind:value={upload.data.alt_text} rows={3} maxlength={maxAltText} />
         </Field>
-        <p class="kiff-hint">Images are sent as they are, never resized. Bluesky takes up to 2 MB, X up to 5 MB.</p>
+        <p class="kiff-hint">
+          Images are sent as they are, never resized. Bluesky takes up to 2 MB, X up to 5 MB.
+        </p>
         <div>
           <Button type="submit" variant="primary" disabled={upload.pending || !upload.data.file}>
             {upload.pending ? "Uploading…" : "Upload"}
@@ -97,15 +101,25 @@
                   <Textarea bind:value={editing[item.id]} rows={3} maxlength={maxAltText} />
                 </Field>
                 <div class="kiff-cluster">
-                  <Button variant="primary" size="sm" onclick={() => saveAlt(item.id)}>Save alt text</Button>
-                  <Button variant="ghost" size="sm" onclick={() => delete editing[item.id]}>Cancel</Button>
+                  <Button variant="primary" size="sm" onclick={() => saveAlt(item.id)}>
+                    Save alt text
+                  </Button>
+                  <Button variant="ghost" size="sm" onclick={() => delete editing[item.id]}>
+                    Cancel
+                  </Button>
                 </div>
               {:else}
                 <p>
-                  {#if item.altText}<strong>Alt:</strong> {item.altText}{:else}<em>No alt text yet.</em>{/if}
+                  {#if item.altText}
+                    <strong>Alt:</strong> {item.altText}
+                  {:else}
+                    <em>No alt text yet.</em>
+                  {/if}
                 </p>
                 <div class="kiff-cluster">
-                  <Button size="sm" onclick={() => (editing[item.id] = item.altText)}>Edit alt text</Button>
+                  <Button size="sm" onclick={() => (editing[item.id] = item.altText)}>
+                    Edit alt text
+                  </Button>
                   <Button variant="danger" size="sm" onclick={() => remove(item.id)}>Delete</Button>
                 </div>
               {/if}

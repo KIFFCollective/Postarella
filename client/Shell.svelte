@@ -36,7 +36,12 @@
   {#snippet brand()}Postarella{/snippet}
   {#snippet actions()}<ThemeToggle />{/snippet}
   {#snippet sidebarFooter({ rail })}
-    <Button variant="ghost" icon={rail} aria-label={rail ? "Sign out" : undefined} onclick={signOut}>
+    <Button
+      variant="ghost"
+      icon={rail}
+      aria-label={rail ? "Sign out" : undefined}
+      onclick={signOut}
+    >
       <LogOut aria-hidden="true" size={20} />
       {#if !rail}Sign out{/if}
     </Button>

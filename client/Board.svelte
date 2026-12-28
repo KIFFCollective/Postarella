@@ -26,7 +26,14 @@
   {:else}
     <TableScroll label="Coming up">
       <table>
-        <thead><tr><th>When</th><th>Network</th><th>Post</th><th>Status</th></tr></thead>
+        <thead>
+          <tr>
+            <th>When</th>
+            <th>Network</th>
+            <th>Post</th>
+            <th>Status</th>
+          </tr>
+        </thead>
         <tbody>
           {#each queue.upcoming as delivery (delivery.id)}
             <tr>
@@ -36,7 +43,11 @@
                 <a href={`/posts/${delivery.postId}`}>{delivery.preview}</a>
                 {#if delivery.part > 1}<small>(part {delivery.part})</small>{/if}
               </td>
-              <td>{delivery.waitingForPart ? `waiting for part ${delivery.waitingForPart}` : delivery.status}</td>
+              <td>
+                {delivery.waitingForPart
+                  ? `waiting for part ${delivery.waitingForPart}`
+                  : delivery.status}
+              </td>
             </tr>
           {/each}
         </tbody>
@@ -50,7 +61,14 @@
   {:else}
     <TableScroll label="Recently sent">
       <table>
-        <thead><tr><th>Updated</th><th>Network</th><th>Post</th><th>Status</th></tr></thead>
+        <thead>
+          <tr>
+            <th>Updated</th>
+            <th>Network</th>
+            <th>Post</th>
+            <th>Status</th>
+          </tr>
+        </thead>
         <tbody>
           {#each queue.recent as delivery (delivery.id)}
             <tr>

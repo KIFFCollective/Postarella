@@ -1,7 +1,18 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <script lang="ts">
   import { useForm } from "@void/svelte";
-  import { Alert, Button, Card, Checkbox, CheckboxGroup, Field, Input, PageHeader, RadioGroup, Textarea } from "@kiffcollective/ui";
+  import {
+    Alert,
+    Button,
+    Card,
+    Checkbox,
+    CheckboxGroup,
+    Field,
+    Input,
+    PageHeader,
+    RadioGroup,
+    Textarea,
+  } from "@kiffcollective/ui";
   import Shell from "../client/Shell.svelte";
   import { NETWORK_NAMES } from "../client/networks.ts";
   import { X_COST_WARNING, hasLink } from "../client/x-cost.ts";
@@ -62,7 +73,8 @@
       when === "later" && localTime ? new Date(localTime).toISOString() : undefined;
     form.data.text_overrides = Object.fromEntries(
       Object.entries(ownText).filter(
-        ([network, text]) => showOwnText && form.data.networks.includes(network) && text.trim() !== "",
+        ([network, text]) =>
+          showOwnText && form.data.networks.includes(network) && text.trim() !== "",
       ),
     );
     form.data.replies = replies.filter((text) => text.trim() !== "").map((text) => ({ text }));
@@ -83,7 +95,11 @@
     <form class="kiff-stack" onsubmit={submit}>
       <Card title="Images" level={2}>
         <Field label="Post">
-          <Textarea bind:value={form.data.text} rows={6} required={form.data.media_ids.length === 0} />
+          <Textarea
+            bind:value={form.data.text}
+            rows={6}
+            required={form.data.media_ids.length === 0}
+          />
         </Field>
 
         {#if media.length > 0}
@@ -94,7 +110,11 @@
               inline
               bind:value={
                 () => form.data.media_ids,
-                (ids) => (form.data.media_ids = inListOrder(ids, media.map((item) => item.id)))
+                (ids) =>
+                  (form.data.media_ids = inListOrder(
+                    ids,
+                    media.map((item) => item.id),
+                  ))
               }
             >
               {#snippet item(option)}
@@ -103,7 +123,9 @@
               {/snippet}
             </CheckboxGroup>
           </div>
-          <p class="kiff-hint">Up to 4, sent in the order shown. Add more on the <a href="/images">Images</a> page.</p>
+          <p class="kiff-hint">
+            Up to 4, sent in the order shown. Add more on the <a href="/images">Images</a> page.
+          </p>
         {/if}
       </Card>
 
@@ -121,7 +143,10 @@
         {#if replies.length < 9}
           <div class="reply">
             <Button onclick={() => replies.push("")}>Add a reply</Button>
-            <p class="kiff-hint">Each reply goes out after the part above it is posted, for example to put the link in a reply.</p>
+            <p class="kiff-hint">
+              Each reply goes out after the part above it is posted, for example to put the link in
+              a reply.
+            </p>
           </div>
         {/if}
       </Card>
@@ -131,7 +156,10 @@
           legend="Post to"
           hideLegend
           inline
-          items={networks.map((network) => ({ value: network, label: NETWORK_NAMES[network] ?? network }))}
+          items={networks.map((network) => ({
+            value: network,
+            label: NETWORK_NAMES[network] ?? network,
+          }))}
           bind:value={
             () => form.data.networks,
             (ticked) => (form.data.networks = inListOrder(ticked, networks))
@@ -155,7 +183,10 @@
         <RadioGroup
           legend="When"
           hideLegend
-          items={[{ value: "soon", label: "Within a minute" }, { value: "later", label: "At" }]}
+          items={[
+            { value: "soon", label: "Within a minute" },
+            { value: "later", label: "At" },
+          ]}
           bind:value={when}
         />
         {#if when === "later"}
@@ -177,7 +208,11 @@
       {#if form.errors.scheduled_at}<Alert variant="danger">{form.errors.scheduled_at}</Alert>{/if}
 
       <div>
-        <Button type="submit" variant="primary" disabled={form.pending || form.data.networks.length === 0}>
+        <Button
+          type="submit"
+          variant="primary"
+          disabled={form.pending || form.data.networks.length === 0}
+        >
           {form.pending ? "Slicing…" : "Schedule"}
         </Button>
       </div>

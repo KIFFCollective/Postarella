@@ -31,14 +31,18 @@
 <main class="kiff-prose">
   {#if !props.valid}
     <h1>This request looks wrong</h1>
-    <p>The approval link is invalid or has been changed. Start the connection again from the app.</p>
+    <p>
+      The approval link is invalid or has been changed. Start the connection again from the app.
+    </p>
   {:else}
     <h1>Let {props.clientName} use your Postarella?</h1>
     <p>
-      It will be able to call Postarella's tools for you, such as listing connections and,
-      later, scheduling posts. It never sees your network passwords or tokens.
+      It will be able to call Postarella's tools for you, such as listing connections and, later,
+      scheduling posts. It never sees your network passwords or tokens.
     </p>
-    <p><small>Client ID: <code>{props.clientId}</code></small></p>
+    <p>
+      <small>Client ID: <code>{props.clientId}</code></small>
+    </p>
     {#if props.scopes.length > 0}
       <p>Requested permissions:</p>
       <ul>

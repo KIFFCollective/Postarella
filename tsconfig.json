@@ -9,7 +9,12 @@
     "skipLibCheck": true,
     "types": ["void/env"],
     "allowImportingTsExtensions": true,
-    "noEmit": true
+    "noEmit": true,
+    "paths": {
+      "@auth-schema": ["./.void/better-auth-schema.ts"],
+      "@schema": ["./db/schema.ts"],
+      "@schema/*": ["./db/schema/*"]
+    }
   },
   "include": [
     "src",

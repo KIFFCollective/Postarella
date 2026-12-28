@@ -43,8 +43,8 @@
   {:else}
     <h1>Create the owner account</h1>
     <p>
-      This is a fresh Postarella. The first account becomes the owner, and sign-up closes
-      right after. Nobody else can make an account here.
+      This is a fresh Postarella. The first account becomes the owner, and sign-up closes right
+      after. Nobody else can make an account here.
     </p>
   {/if}
 
@@ -52,7 +52,9 @@
     {#if !hasOwner}
       <Field label="Name"><Input bind:value={name} autocomplete="name" required /></Field>
     {/if}
-    <Field label="Email"><Input type="email" bind:value={email} autocomplete="email" required /></Field>
+    <Field label="Email">
+      <Input type="email" bind:value={email} autocomplete="email" required />
+    </Field>
     <Field label="Password">
       <Input
         type="password"
@@ -65,6 +67,8 @@
     {#if errorMessage}
       <p role="alert">{errorMessage}</p>
     {/if}
-    <Button type="submit" variant="primary" disabled={pending}>{hasOwner ? "Sign in" : "Create owner account"}</Button>
+    <Button type="submit" variant="primary" disabled={pending}>
+      {hasOwner ? "Sign in" : "Create owner account"}
+    </Button>
   </form>
 </main>

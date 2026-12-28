@@ -15,7 +15,7 @@ const { default: buildAuth } = await import("../auth.ts");
 
 type Build = (input: {
   defaults: Record<string, unknown>;
-  request: Request;
+  origin: string;
   env: Record<string, unknown>;
 }) => {
   socialProviders: Record<string, unknown>;
@@ -33,7 +33,7 @@ type Build = (input: {
 function config(env: Record<string, unknown> = {}) {
   return (buildAuth as unknown as Build)({
     defaults: {},
-    request: new Request("https://example.com/api/auth/sign-up/email"),
+    origin: "https://example.com",
     env,
   });
 }

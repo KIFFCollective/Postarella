@@ -121,3 +121,4 @@ Format: `- YYYY-MM-DD: what happened, what fixed it, versions involved.`
   replication off, omitting the option keeps that, and `false` would override another
   deployer's own setting. Only its dispatcher reads from the primary. A project whose
   database may already have replicas should still follow TECH_STACK.
+- 2026-12-29: On a new checkout or in CI, `void secret list` and `put` (so `secrets push`) fail with "Not logged in. Run `void account login` first." even for a direct Cloudflare app: they have no `--platform` flag and read only the ignored `.void/project.json` (void 1.20.0). Fix: write `{"platform":"cloudflare"}` there before `scripts/secrets.mjs`. The template should do this itself.

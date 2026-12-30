@@ -14,6 +14,9 @@ export default defineConfig({
   // State the live traffic settings so deploys and `void secret put` agree (TECH_STACK
   // trap 9.22). Change them here, never in the dashboard.
   cloudflare: {
+    // The maintainer's Cloudflare account. Deploying your own copy? Use your own account ID,
+    // and delete void.lock.json (README, "Deploy").
+    account_id: "2410c4a296b515d5b4d9084926ecc4f2",
     workers_dev: true,
     // Off so `void deploy` checks a new version on the workers.dev address, using a
     // version override. Preview URLs answer 500 for this Worker (DECISIONS.md).

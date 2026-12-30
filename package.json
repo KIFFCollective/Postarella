@@ -14,9 +14,9 @@
     "test": "vp test run",
     "env": "varlock load --format env > .env",
     "db:generate": "void db generate",
-    "deploy": "node scripts/secrets.mjs push && void deploy",
+    "deploy": "node scripts/select-platform.mjs && node scripts/secrets.mjs push && void deploy --platform cloudflare",
     "postinstall": "void prepare",
-    "secrets": "node scripts/secrets.mjs",
+    "secrets": "node scripts/select-platform.mjs && node scripts/secrets.mjs",
     "smoke:mcp": "varlock run -- node scripts/smoke-mcp-oauth.ts"
   },
   "dependencies": {

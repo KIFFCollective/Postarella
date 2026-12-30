@@ -1,0 +1,80 @@
+# Deploys every merge to main, after the same checks a pull request runs (ci.yml).
+# The only trigger is a push to main: this repository is public, and code from a pull
+# request must never run with the production credentials.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# One run at a time, checks included, so an older commit can never deploy after a newer
+# one. A running deploy is never cancelled, because it may be applying migrations.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    uses: ./.github/workflows/ci.yml
+
+  # A job-level `if` cannot read secrets, so this job checks for them first. The deploy
+  # job is then skipped, not failed, while the environment is not set up.
+  ready:
+    needs: checks
+    runs-on: ubuntu-latest
+    environment: production
+    outputs:
+      deploy: ${{ steps.secrets.outputs.deploy }}
+    steps:
+      - id: secrets
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          INFISICAL_CLIENT_ID: ${{ secrets.INFISICAL_CLIENT_ID }}
+          INFISICAL_CLIENT_SECRET: ${{ secrets.INFISICAL_CLIENT_SECRET }}
+        run: |
+          missing=""
+          for name in CLOUDFLARE_API_TOKEN INFISICAL_CLIENT_ID INFISICAL_CLIENT_SECRET; do
+            if [ -z "${!name}" ]; then missing="$missing $name"; fi
+          done
+          if [ -n "$missing" ]; then
+            echo "::notice title=Deploy skipped::Not set in the production environment:$missing"
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  deploy:
+    needs: ready
+    if: needs.ready.outputs.deploy == 'true'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          check-latest: true
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec void prepare
+
+      # Pushes the Infisical secrets to the Worker, then builds, migrates and deploys.
+      - run: pnpm run deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_WORKERS_SUBDOMAIN: ${{ secrets.CLOUDFLARE_WORKERS_SUBDOMAIN }}
+          INFISICAL_CLIENT_ID: ${{ secrets.INFISICAL_CLIENT_ID }}
+          INFISICAL_CLIENT_SECRET: ${{ secrets.INFISICAL_CLIENT_SECRET }}
+
+      # This job cannot commit, so a lock file changed by the deploy must not go unnoticed.
+      - name: Check that the deploy did not change void.lock.json
+        run: |
+          if ! git diff --exit-code void.lock.json; then
+            echo "::error::The deploy changed void.lock.json. Apply the diff above and commit it."
+            exit 1
+          fi

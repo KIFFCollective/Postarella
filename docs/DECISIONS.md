@@ -599,3 +599,8 @@ disagree, the later one holds.
   reads `.void/project.json`, which Git ignores, so `scripts/select-platform.mjs` writes that
   file when it is missing. It is separate from `scripts/secrets.mjs` because template updates
   overwrite that one.
+- 2026-12-29: A push to main deploys through `.github/workflows/deploy.yml`, which calls
+  `ci.yml` first, so `ci.yml` no longer has its own push trigger. A separate job checks for
+  the secrets so the deploy job can be skipped. With required reviewers on the `production`
+  environment, each of the two jobs asks for approval. A deploy that changes
+  `void.lock.json` fails the run after deploying, because CI cannot commit it.

@@ -151,6 +151,18 @@ pnpm run deploy
 
 A deploy can change `void.lock.json`. Commit it when it does.
 
+The repository also deploys itself: `.github/workflows/deploy.yml` runs on every push to
+`main`, after the CI checks, with the values above (`CLOUDFLARE_API_TOKEN`,
+`CLOUDFLARE_WORKERS_SUBDOMAIN` and the Infisical pair) stored as secrets in a GitHub
+Environment named `production`. Without them the deploy job is skipped.
+
+```mermaid
+flowchart LR
+  push[Push to main] --> checks[CI checks] --> ready{Secrets set?}
+  ready -- yes --> deploy[pnpm run deploy]
+  ready -- no --> skip[Skipped with a notice]
+```
+
 ## Connecting networks
 
 Open **Connections** in the dashboard. Claude never sees any network credentials.

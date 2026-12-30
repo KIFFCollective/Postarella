@@ -58,9 +58,8 @@ Run `pnpm check` to type-check, lint and test in one command, instead of running
 
 - Never commit credentials. Never print or log secret values, and never echo them in
   tool results.
-- `void.lock.json` is not in Git. A new checkout or worktree has none: before deploying
-  the existing project, copy it from the maintainer's main checkout
-  (docs/release-0.1.0.md, "Deploying the existing project").
+- `void.lock.json` is committed. Commit it again whenever a deploy changes it, and never
+  reorder its migration entries.
 - You make, store and deploy secrets yourself, for development and production. Follow
   the newsecret skill and `docs/TECH_STACK.md`. Do not ask the maintainer for a value
   you can generate. Development values go in `env/.env.schema` as

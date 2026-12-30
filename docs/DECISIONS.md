@@ -588,3 +588,14 @@ disagree, the later one holds.
   package version is 0.0.0, so the tag follows `v<package version>`. A tag can be moved by
   someone with push access, so the lockfile commit hash is what makes installs repeatable.
   The next step is publishing the kit to npm and using a caret range.
+
+## 2026-12-29
+
+- 2026-12-29: `void.lock.json` is committed again and `cloudflare.account_id` is pinned
+  (Operator decision), replacing the 2026-12-09 entry. A new machine or CI can then deploy
+  with environment variables only. The file holds identifiers, not credentials. Self-hosters
+  delete it and set their own account.
+- 2026-12-29: Deploy scripts pass `--platform cloudflare`. `void secret` has no such flag and
+  reads `.void/project.json`, which Git ignores, so `scripts/select-platform.mjs` writes that
+  file when it is missing. It is separate from `scripts/secrets.mjs` because template updates
+  overwrite that one.

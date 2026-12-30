@@ -44,9 +44,10 @@ step are under "Deploy" below.
 ```sh
 git clone https://github.com/KIFFCollective/Postarella.git && cd Postarella
 pnpm install
+# First make void.config.ts and void.lock.json your own ("Deploy", step 1).
 pnpm exec void connect --platform cloudflare   # sign in to Cloudflare
 pnpm exec void secret put CREDENTIALS_KEY      # paste a random 64 character hex key
-pnpm exec void deploy                          # after the one edit in void.config.ts
+pnpm exec void deploy --platform cloudflare
 ```
 
 Then open the URL it prints, create the owner account straight away, and add `<your URL>/mcp`
@@ -68,7 +69,16 @@ cd Postarella
 pnpm install
 ```
 
-**1. Sign in to Cloudflare.** This opens your browser.
+**1. Make the configuration your own.** The repository holds the maintainer's deployment:
+
+- Delete `void.lock.json`. It records their account and resources.
+- In `void.config.ts`, remove the `cloudflare.account_id` line, or set it to your own
+  account ID.
+- In `void.config.ts`, `cloudflare.routes` names their hostname, which your account cannot
+  use. Set it to `routes: []` to use your workers.dev address, or put a hostname from a zone
+  in your own account there.
+
+**Then sign in to Cloudflare.** This opens your browser.
 
 ```sh
 pnpm exec void connect --platform cloudflare
@@ -88,10 +98,8 @@ to connect each network again.
 **3. Deploy.** This builds, creates the D1 database and R2 bucket, applies the database
 migrations and publishes the Worker.
 
-Before the first deploy, open `void.config.ts`. `cloudflare.routes` names the maintainer's
-hostname, which your account cannot use. Set it to `routes: []` to use your workers.dev
-address, or put a hostname from a zone in your own account there. Preview URLs are off, so
-also set `CLOUDFLARE_WORKERS_SUBDOMAIN` in your shell to your account's workers.dev
+Preview URLs are off, so
+set `CLOUDFLARE_WORKERS_SUBDOMAIN` in your shell to your account's workers.dev
 subdomain (the dashboard shows it under **Workers & Pages**), which the deploy uses to
 check the new version:
 
@@ -101,7 +109,7 @@ $env:CLOUDFLARE_WORKERS_SUBDOMAIN = "my-team"   # Windows PowerShell
 ```
 
 ```sh
-pnpm exec void deploy
+pnpm exec void deploy --platform cloudflare
 ```
 
 **4. Create the owner account straight away.** Open the URL the deploy printed and sign
@@ -117,12 +125,31 @@ claude mcp add --transport http postarella <your URL>/mcp
 
 Then run `/mcp` in Claude Code to sign in.
 
-The deploy writes `void.lock.json`, which records your account and resource IDs. Git
-ignores it; keep it where you deploy from.
+The deploy writes `void.lock.json`, which records your account and resource IDs. Commit it
+in your copy, together with your `void.config.ts` changes.
 
-To update later, run `git pull`, `pnpm install` and `pnpm exec void deploy`. If Git
-refuses to pull because you edited `void.config.ts`, copy your change aside, run
-`git checkout void.config.ts`, pull and make the change again.
+To update later, run `git pull`, `pnpm install` and `pnpm exec void deploy --platform
+cloudflare`. If the pull conflicts in `void.config.ts` or `void.lock.json`, keep your own
+version of the account, hostname and resource IDs.
+
+### Deploy from a new machine or CI
+
+Everything the deploy needs about the Cloudflare account is in Git (`void.config.ts` and
+`void.lock.json`), so nothing is copied by hand and neither `void account login` nor
+`void cloudflare login` is needed. Set these in the environment:
+
+| Name                                             | Needed for                                                    |
+| ------------------------------------------------ | ------------------------------------------------------------- |
+| `CLOUDFLARE_API_TOKEN`                           | A token for the account in `void.config.ts`                   |
+| `CLOUDFLARE_WORKERS_SUBDOMAIN`                   | The account's workers.dev subdomain, to check the new version |
+| `INFISICAL_CLIENT_ID`, `INFISICAL_CLIENT_SECRET` | Pushing production secrets. Without them the push is skipped. |
+
+```sh
+pnpm install --frozen-lockfile
+pnpm run deploy
+```
+
+A deploy can change `void.lock.json`. Commit it when it does.
 
 ## Connecting networks
 
@@ -159,7 +186,7 @@ Optional. X is the only network that charges per post, so a deploy works without
    ```sh
    pnpm exec void secret put X_CLIENT_ID
    pnpm exec void secret put X_CLIENT_SECRET
-   pnpm exec void deploy
+   pnpm exec void deploy --platform cloudflare
    ```
 
 5. On the Connections page, click **Connect X** and approve on X. Postarella asks for

@@ -78,9 +78,9 @@ Postarella. It has not been run: the steps come from Void's docs and source. Wat
 - [ ] A new account may be asked to choose a `workers.dev` subdomain.
 - [ ] `void secret put CREDENTIALS_KEY` works before the Worker exists (Void creates a
       placeholder Worker that the first deploy replaces).
-- [ ] With no `void.lock.json`, the deploy creates D1, R2, the cron trigger and
+- [ ] After deleting `void.lock.json` (README, "Deploy", step 1), the deploy creates D1, R2, the cron trigger and
       `BETTER_AUTH_SECRET`.
-- [ ] A second `pnpm exec void deploy` also succeeds. With preview URLs off it checks the
+- [ ] A second `pnpm exec void deploy --platform cloudflare` also succeeds. With preview URLs off it checks the
       new version through `CLOUDFLARE_WORKERS_SUBDOMAIN`.
 - [ ] The Workers Free plan is enough. Sign-in is the likeliest failure (see "Workers Free
       plan CPU limit" below). Try it on Free first, and correct the README cost table
@@ -134,25 +134,10 @@ EUIPO, USPTO) could not be searched by an agent.
 
 ## Deploying the existing project
 
-`void.lock.json` stopped being committed after `8e79005`. It is not a secret, but it names
-the maintainer's account and database.
-
-**Pulling that change deletes the file** from a checkout that had it unchanged. (With local
-changes to it, Git refuses to pull; copy the file aside first.) Put it back with:
-
-```sh
-git show 8e79005:void.lock.json > void.lock.json
-```
-
-Git now ignores it, so it stays. A new clone or worktree has none: copy it from a checkout
-that does, which is also the newer copy if a deploy has changed it since.
-
-Restore it **before** `pnpm run deploy`. If it is lost altogether, Void 1.13.1's source
-shows that `void deploy` asks which account to use, adopts the D1 database and R2 bucket by
-name (`postarella-db`, `postarella-storage`) and writes a new file; this has not been run.
-In that case run `pnpm exec void deploy` once before using `pnpm run deploy`, whose secrets
-step reads the Worker name from the file. Choosing the wrong account creates a second,
-empty deployment.
+`void.lock.json` is committed again (docs/DECISIONS.md, 2026-12-29) and
+`cloudflare.account_id` is pinned in `void.config.ts`, so a new clone needs no copied file.
+See README, "Deploy from a new machine or CI". A checkout that still has an untracked
+`void.lock.json` must move it aside before pulling.
 
 ## What the maintainer must do
 
